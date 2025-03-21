@@ -208,8 +208,8 @@ type EquipmentItem struct {
 			MinValue      int    `json:"min_value"`
 		} `json:"damage"`
 		Dps struct {
-			DisplayString string `json:"display_string"`
-			Value         int    `json:"value"`
+			DisplayString string  `json:"display_string"`
+			Value         float32 `json:"value"`
 		} `json:"dps"`
 	} `json:"weapon"`
 }
