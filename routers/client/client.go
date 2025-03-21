@@ -3,6 +3,7 @@ package ImplClient
 import (
 	"MythicStone/routers/Response"
 	"MythicStone/services/clientService"
+	"MythicStone/storage/locals"
 	"MythicStone/utils/log"
 	"github.com/gin-gonic/gin"
 )
@@ -12,9 +13,9 @@ func Login(c *gin.Context) {
 	header := c.GetHeader("Authorization")
 	var uid string
 	var token string
-
+	resp := Response.Response{}
 	if header == "mythicstone.plus" {
-		resp := Response.Response{}
+
 		var err error
 		uid, err = clientService.FirstTimeLogin() // HL
 
@@ -48,7 +49,7 @@ func Login(c *gin.Context) {
 		}
 
 		if req.UID == "" {
-			log.Error(c.Request.RemoteAddr, "'s uid is empty!!")
+			//log.Warn(c.Request.RemoteAddr, "'s uid is empty!!")
 			resp := Response.Response{}
 			resp.Message = &Response.Message{
 				Level: Response.Error,
@@ -61,6 +62,12 @@ func Login(c *gin.Context) {
 		uid = req.UID
 
 	}
+	if obj := locals.GetUser(uid); obj == nil {
+		resp.AddError("Invalid UID")
+		c.JSON(200, resp)
+		c.Abort()
+		return
+	}
 
 	token, err := clientService.SignToken(uid)
 	if err != nil {
@@ -69,7 +76,6 @@ func Login(c *gin.Context) {
 
 	c.SetCookie("token", token, 3600, "/", "localhost", false, true)
 
-	resp := Response.Response{}
 	resp.Data = struct {
 		UID   string `json:"uid"`
 		Token string `json:"token"`

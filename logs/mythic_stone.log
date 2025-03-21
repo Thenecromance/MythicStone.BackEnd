@@ -329,3 +329,383 @@ net/http.serverHandler.ServeHTTP
 	/usr/local/go/src/net/http/server.go:3210
 net/http.(*conn).serve
 	/usr/local/go/src/net/http/server.go:2092
+2025-03-21T17:14:37.183+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:14:38.617+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1434 ms
+2025-03-21T17:14:38.916+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 299 ms
+2025-03-21T17:14:39.088+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 171 ms
+2025-03-21T17:14:39.410+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 322 ms
+2025-03-21T17:14:39.826+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 415 ms
+2025-03-21T17:14:39.826+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.643314963s
+2025-03-21T17:14:39.826+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:14:40.024+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.841043568s
+2025-03-21T17:14:40.024+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:14:40.026+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.7653ms
+2025-03-21T17:14:40.031+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:14:40.031+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:14:40.062+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:14:40.062+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:14:40.066+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:14:40.613+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:14:40.613+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:14:40.613+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:14:40.613+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:14:40.613+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:14:41.271+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:14:41.271+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:14:41.271+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:14:45.372+0800	[31merror[0m	gin@v1.10.0/context.go:185	127.0.0.1:54375's uid is empty!!
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.CustomRecoveryWithWriter.func1
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/recovery.go:102
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.LoggerWithConfig.func1
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/logger.go:249
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.(*Engine).handleHTTPRequest
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/gin.go:633
+github.com/gin-gonic/gin.(*Engine).ServeHTTP
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/gin.go:589
+net/http.serverHandler.ServeHTTP
+	/usr/local/go/src/net/http/server.go:3210
+net/http.(*conn).serve
+	/usr/local/go/src/net/http/server.go:2092
+2025-03-21T17:15:20.345+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:15:21.683+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1338 ms
+2025-03-21T17:15:21.968+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 284 ms
+2025-03-21T17:15:22.123+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 154 ms
+2025-03-21T17:15:22.453+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 330 ms
+2025-03-21T17:15:22.717+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 264 ms
+2025-03-21T17:15:22.717+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.372040113s
+2025-03-21T17:15:22.717+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:15:22.774+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.428994713s
+2025-03-21T17:15:22.774+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:15:22.776+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.9748ms
+2025-03-21T17:15:22.781+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:15:22.781+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:15:22.882+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:15:22.882+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:15:22.885+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:15:23.469+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:15:23.469+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:15:23.469+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:15:23.469+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:15:23.469+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:15:23.469+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:15:23.470+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:15:23.470+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:15:23.470+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:15:23.470+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:15:23.470+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:15:23.470+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:15:24.036+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:15:24.036+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:15:24.037+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:15:26.032+0800	[33mwarn[0m	gin@v1.10.0/context.go:185	127.0.0.1:60869's uid is empty!!
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.CustomRecoveryWithWriter.func1
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/recovery.go:102
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.LoggerWithConfig.func1
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/logger.go:249
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.(*Engine).handleHTTPRequest
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/gin.go:633
+github.com/gin-gonic/gin.(*Engine).ServeHTTP
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/gin.go:589
+net/http.serverHandler.ServeHTTP
+	/usr/local/go/src/net/http/server.go:3210
+net/http.(*conn).serve
+	/usr/local/go/src/net/http/server.go:2092
+2025-03-21T17:15:35.656+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:15:36.943+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1287 ms
+2025-03-21T17:15:37.208+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 264 ms
+2025-03-21T17:15:37.363+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 154 ms
+2025-03-21T17:15:37.653+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 289 ms
+2025-03-21T17:15:38.059+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 406 ms
+2025-03-21T17:15:38.059+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.403478013s
+2025-03-21T17:15:38.059+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:15:38.122+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.466255413s
+2025-03-21T17:15:38.122+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:15:38.124+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.6324ms
+2025-03-21T17:15:38.131+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:15:38.131+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:15:38.175+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:15:38.175+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:15:38.178+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:15:38.841+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:15:38.841+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:15:38.841+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:15:38.841+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:15:38.841+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:15:39.387+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:15:39.388+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:15:39.388+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:18:11.919+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:18:13.352+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1433 ms
+2025-03-21T17:18:13.645+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 293 ms
+2025-03-21T17:18:13.790+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 144 ms
+2025-03-21T17:18:14.081+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 291 ms
+2025-03-21T17:18:14.358+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 276 ms
+2025-03-21T17:18:14.358+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.439047698s
+2025-03-21T17:18:14.358+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:18:14.430+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.511191898s
+2025-03-21T17:18:14.430+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:18:14.432+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.9416ms
+2025-03-21T17:18:14.437+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:18:14.437+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:18:14.587+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:18:14.587+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:18:14.598+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:18:15.137+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:18:15.137+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:18:15.137+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:18:15.137+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:44	register black list service took 200ns
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:45	register playerService service took 0s
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:18:15.137+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:18:15.672+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:18:15.672+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:18:15.672+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:18:20.536+0800	[34minfo[0m	clientService/clientService.go:150	sign token took 3.6346ms
+2025-03-21T17:18:29.513+0800	[34minfo[0m	clientService/clientService.go:150	sign token took 2.4903ms
+2025-03-21T17:18:54.389+0800	[34minfo[0m	dungeonService/dungeon.go:49	dungeons info has been updated from remote , cost time:100ns
+2025-03-21T17:20:44.788+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:20:46.213+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1424 ms
+2025-03-21T17:20:46.515+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 301 ms
+2025-03-21T17:20:46.659+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 144 ms
+2025-03-21T17:20:47.093+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 433 ms
+2025-03-21T17:20:47.496+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 402 ms
+2025-03-21T17:20:47.496+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.70714869s
+2025-03-21T17:20:47.496+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:20:47.562+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.773428789s
+2025-03-21T17:20:47.562+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:20:47.564+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.7425ms
+2025-03-21T17:20:47.569+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:20:47.569+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:20:47.726+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:20:47.726+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:20:47.729+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:20:48.266+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:20:48.267+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:20:48.267+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:20:48.267+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:20:48.267+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 19.5µs
+2025-03-21T17:20:48.804+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:20:48.804+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:20:48.805+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:20:51.907+0800	[34minfo[0m	clientService/clientService.go:150	sign token took 9.6837ms
+2025-03-21T17:21:53.880+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:21:55.318+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1437 ms
+2025-03-21T17:21:55.745+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 427 ms
+2025-03-21T17:21:55.899+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 153 ms
+2025-03-21T17:21:56.184+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 284 ms
+2025-03-21T17:21:56.453+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 268 ms
+2025-03-21T17:21:56.453+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.573675496s
+2025-03-21T17:21:56.453+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:21:56.511+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.631583095s
+2025-03-21T17:21:56.511+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:21:56.514+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:2.5466ms
+2025-03-21T17:21:56.519+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:21:56.519+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:21:56.726+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:21:56.727+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:21:56.730+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:21:57.264+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:21:57.264+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:21:57.264+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:21:57.264+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:21:57.264+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:21:57.264+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:21:57.264+0800	[34minfo[0m	Server/main.go:44	register black list service took 0s
+2025-03-21T17:21:57.264+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:21:57.264+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:21:57.265+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:21:57.265+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:21:57.265+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:21:57.798+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:21:57.798+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:21:57.798+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:21:59.355+0800	[34minfo[0m	locals/user.go:38	get user by uuid: &{0  false 0}
+2025-03-21T17:21:59.357+0800	[34minfo[0m	locals/user.go:45	get user by uuid: &{0  false 0}
+2025-03-21T17:21:59.358+0800	[34minfo[0m	clientService/clientService.go:150	sign token took 2.9856ms
+2025-03-21T17:22:35.252+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:22:36.536+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1283 ms
+2025-03-21T17:22:36.935+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 399 ms
+2025-03-21T17:22:37.092+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 156 ms
+2025-03-21T17:22:37.373+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 280 ms
+2025-03-21T17:22:37.637+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 264 ms
+2025-03-21T17:22:37.637+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.384985896s
+2025-03-21T17:22:37.637+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:22:37.703+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.450883696s
+2025-03-21T17:22:37.703+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:22:37.705+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.6507ms
+2025-03-21T17:22:37.710+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:22:37.710+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:22:37.942+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:22:37.943+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:22:37.945+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:22:38.465+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:22:38.465+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:22:38.465+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:22:38.465+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:22:38.465+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:22:38.990+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:22:38.990+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:22:38.990+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:23:01.230+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:23:02.554+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1324 ms
+2025-03-21T17:23:02.833+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 278 ms
+2025-03-21T17:23:02.992+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 159 ms
+2025-03-21T17:23:03.282+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 289 ms
+2025-03-21T17:23:03.548+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 265 ms
+2025-03-21T17:23:03.548+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.318584457s
+2025-03-21T17:23:03.548+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:23:03.611+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.381277361s
+2025-03-21T17:23:03.611+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:23:03.612+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.3696ms
+2025-03-21T17:23:03.617+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:23:03.618+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:23:03.713+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:23:03.713+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:23:03.716+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:23:04.252+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:23:04.252+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:23:04.252+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:23:04.252+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:23:04.252+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:23:04.787+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:23:04.787+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:23:04.788+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:23:05.356+0800	[31merror[0m	db/user.go:26	record not found
+MythicStone/storage/locals/db.GetUserByUUID
+	/root/go/MythicStone/Server/storage/locals/db/user.go:26
+MythicStone/storage/locals.GetUser
+	/root/go/MythicStone/Server/storage/locals/user.go:38
+MythicStone/routers/client.Login
+	/root/go/MythicStone/Server/routers/client/client.go:65
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.CustomRecoveryWithWriter.func1
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/recovery.go:102
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.LoggerWithConfig.func1
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/logger.go:249
+github.com/gin-gonic/gin.(*Context).Next
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/context.go:185
+github.com/gin-gonic/gin.(*Engine).handleHTTPRequest
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/gin.go:633
+github.com/gin-gonic/gin.(*Engine).ServeHTTP
+	/root/go/pkg/mod/github.com/gin-gonic/gin@v1.10.0/gin.go:589
+net/http.serverHandler.ServeHTTP
+	/usr/local/go/src/net/http/server.go:3210
+net/http.(*conn).serve
+	/usr/local/go/src/net/http/server.go:2092
+2025-03-21T17:23:46.262+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:23:47.530+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1267 ms
+2025-03-21T17:23:47.898+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 367 ms
+2025-03-21T17:23:48.054+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 156 ms
+2025-03-21T17:23:48.344+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 290 ms
+2025-03-21T17:23:48.607+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 263 ms
+2025-03-21T17:23:48.607+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.345184554s
+2025-03-21T17:23:48.607+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:23:48.672+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.410404053s
+2025-03-21T17:23:48.673+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:23:48.674+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.5865ms
+2025-03-21T17:23:48.679+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:23:48.679+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:23:49.014+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:23:49.014+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:23:49.018+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:23:49.554+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:23:49.554+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:23:49.554+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:23:49.554+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:44	register black list service took 0s
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:23:49.554+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 0s
+2025-03-21T17:23:50.081+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:23:50.082+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:23:50.082+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001
+2025-03-21T17:25:31.572+0800	[34minfo[0m	token/Auth.go:81	request new token authorization from blizzard API Server
+2025-03-21T17:25:32.982+0800	[34minfo[0m	ClassesConverter/Converter.go:28	Class data initialized, duration: 1409 ms
+2025-03-21T17:25:33.271+0800	[34minfo[0m	RacesConverter/Converter.go:27	Race data initialized, duration: 288 ms
+2025-03-21T17:25:33.433+0800	[34minfo[0m	ServerConverter/Converter.go:53	Server List data initialized, duration: 161 ms
+2025-03-21T17:25:33.721+0800	[34minfo[0m	SpecializationConverter/converter.go:27	Specialization data initialized, duration: 287 ms
+2025-03-21T17:25:34.045+0800	[34minfo[0m	DungeonNameConverter/Converter.go:28	Class data initialized, duration: 324 ms
+2025-03-21T17:25:34.045+0800	[34minfo[0m	Converters/Converters.go:24	Converters initialized, duration: 2.472938802s
+2025-03-21T17:25:34.045+0800	[34minfo[0m	Server/main.go:22	start to initialize gorm...
+2025-03-21T17:25:34.107+0800	[34minfo[0m	Server/main.go:22	finish to initialize gorm cost:2.534580802s
+2025-03-21T17:25:34.107+0800	[34minfo[0m	Server/main.go:22	start to initialize redis...
+2025-03-21T17:25:34.109+0800	[34minfo[0m	Server/main.go:22	finish to initialize redis cost:1.8364ms
+2025-03-21T17:25:34.114+0800	[34minfo[0m	initialize/init.go:40	initialize client service...
+2025-03-21T17:25:34.114+0800	[34minfo[0m	initialize/init.go:40	generate rsa key...
+2025-03-21T17:25:34.169+0800	[34minfo[0m	initialize/init.go:40	generate rsa key done
+2025-03-21T17:25:34.169+0800	[34minfo[0m	initialize/init.go:40	start to initialize jwt tokenSigner...
+2025-03-21T17:25:34.172+0800	[34minfo[0m	initialize/init.go:40	initialize client service done
+2025-03-21T17:25:34.743+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:25:34.743+0800	[34minfo[0m	initialize/init.go:45	global.SeasonId:14
+2025-03-21T17:25:34.743+0800	[34minfo[0m	initialize/init.go:45	Current PeriodID: 1001
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:37	register ClientService service routes...
+2025-03-21T17:25:34.744+0800	[34minfo[0m	dungeonService/dungeon.go:49	start to update dungeons info from remote by API
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:37	register ClientService service took 100ns
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:44	register black list service routes...
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:44	register black list service took 100ns
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:45	register playerService service routes...
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:45	register playerService service took 100ns
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:46	register dungeonService service routes...
+2025-03-21T17:25:34.744+0800	[34minfo[0m	Server/main.go:46	register dungeonService service took 100ns
+2025-03-21T17:25:35.274+0800	[34minfo[0m	remote/dungeon.go:12	{"_links":{"self":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/season/14?namespace=dynamic-us"}},"id":14,"start_timestamp":1741100400000,"periods":[{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1001?namespace=dynamic-us"},"id":1001},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1002?namespace=dynamic-us"},"id":1002},{"key":{"href":"https://us.api.blizzard.com/data/wow/mythic-keystone/period/1003?namespace=dynamic-us"},"id":1003}],"season_name":"史诗钥石地下城（地心之战 赛季 2）"}
+2025-03-21T17:25:35.274+0800	[34minfo[0m	runtime/asm_amd64.s:1700	global.SeasonId:14
+2025-03-21T17:25:35.274+0800	[34minfo[0m	runtime/asm_amd64.s:1700	Current PeriodID: 1001

@@ -23,7 +23,9 @@ func MarkUIDInUse(user *model.User) {
 
 func GetUserByUUID(uuid string) *model.User {
 	usr := &model.User{}
-	global.DB.Where("uuid = ?", uuid).First(&usr)
+	if err := global.DB.Where("uuid = ?", uuid).First(&usr).Error; err != nil {
+		return nil
+	}
 	return usr
 }
 
