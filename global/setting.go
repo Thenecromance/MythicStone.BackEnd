@@ -1,0 +1,27 @@
+package global
+
+import (
+	logConfig "MythicStone/utils/log/config"
+)
+
+var (
+	Setting Settings
+)
+
+type Settings struct {
+	SQL             sqlSetting                `yaml:"sql"`
+	Redis           redisSetting              `yaml:"redis"`
+	Token           BlizzardToken             `yaml:"token"`
+	CurseForgeToken string                    `yaml:"curseforge"`
+	Log             logConfig.CustomZapConfig `yaml:"log"`
+}
+
+func DefaultSetting() Settings {
+	return Settings{
+		Redis:           defaultRedisSetting(),
+		SQL:             defaultSqlSetting(),
+		Token:           defaultBlizzardToken(),
+		Log:             logConfig.DefaultZapConfig(),
+		CurseForgeToken: "",
+	}
+}

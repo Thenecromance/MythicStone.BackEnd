@@ -1,0 +1,49 @@
+sql:
+    username: root
+    password: lYT19950817@admin
+    host: 127.0.0.1
+    port: "3306"
+    db_name: mythic_stone
+    default_string_size: 256
+    disable_datetime_precision: true
+    dont_support_rename_index: true
+    dont_support_rename_column: true
+    skip_initialize_with_version: false
+redis:
+    addr: localhost:6379
+    password: ""
+    db: 0
+    max_retries: 0
+token:
+    client_id: 241a2e8a57b54928bb0b4443f42e91e8
+    token: 780wvxdu4wvsJY2TVIQTVZUCADgGzBD2
+curseforge: $2a$10$HoxYP1.yDjgBFU1.Tn.Q6OJpSZGd3dyTNJeV1u9YW4i2rYHTOhqLG
+log:
+    folder: logs
+    level: info
+    development: true
+    disableCaller: false
+    disableStacktrace: false
+    encoding: console
+    encoderConfig:
+        messageKey: msg
+        levelKey: level
+        timeKey: time
+        nameKey: logger
+        callerKey: caller
+        functionKey: ""
+        stacktraceKey: stacktrace
+        skipLineEnding: false
+        lineEnding: ""
+        levelEncoder: lowercaseColor
+        timeEncoder: ISO8601
+        durationEncoder: seconds
+        callerEncoder: short
+        consoleSeparator: ""
+    outputPaths:
+        - stdout
+        - logs/mythic_stone.log
+    errorOutputPaths:
+        - stderr
+        - logs/mythic_stone_err.log
+    initialFields: {}
