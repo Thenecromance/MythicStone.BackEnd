@@ -22,6 +22,5 @@
 Please check https://pkg.go.dev/github.com/gin-gonic/gin#readme-don-t-trust-all-proxies for details.
 [GIN-debug] Environment variable PORT is undefined. Using port :8080 by default
 [GIN-debug] Listening and serving HTTP on :8080
-[GIN] 2025/03/21 - 15:58:25 | 401 |       14.82ms |       127.0.0.1 | GET      "/api/v1/player/info?name=%E9%BB%91%E8%89%B2%E5%8D%B7%E5%8D%B7%E6%AF%9B&realm=%E5%B8%83%E5%85%B0%E5%8D%A1%E5%BE%B7"
-[GIN] 2025/03/21 - 15:58:31 | 401 |        15.3µs |       127.0.0.1 | GET      "/api/v1/player/info?name=%E9%BB%91%E8%89%B2%E5%8D%B7%E5%8D%B7%E6%AF%9B&realm=%E5%B8%83%E5%85%B0%E5%8D%A1%E5%BE%B7"
-[GIN] 2025/03/21 - 15:58:35 | 401 |          31µs |       127.0.0.1 | GET      "/api/v1/player/info?name=%E9%BB%91%E8%89%B2%E5%8D%B7%E5%8D%B7%E6%AF%9B&realm=%E5%B8%83%E5%85%B0%E5%8D%A1%E5%BE%B7"
+[GIN] 2025/03/21 - 17:06:11 | 200 |     10.0853ms |       127.0.0.1 | POST     "/client/login"
+[GIN] 2025/03/21 - 17:07:23 | 200 |       133.4µs |       127.0.0.1 | POST     "/client/login"
