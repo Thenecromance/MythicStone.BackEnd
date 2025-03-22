@@ -12,12 +12,10 @@ func PlayerIsInBlackList(uid int, name, realm string) *wow.SuspendedPlayer {
 	return result
 }
 
-func AddPlayerToBlackList(uid, bnetId int, UserName, Realm, reason string, expireTime int64) bool {
+func AddPlayerToBlackList(uid, bnetId int, UserName, Realm, reason string) bool {
 	data := wow.SuspendedPlayer{
 		BNetID:   bnetId,
 		ClientID: uid,
-
-		ExpireTime: expireTime,
 	}
 	data.UserName = UserName
 	data.Realm = Realm

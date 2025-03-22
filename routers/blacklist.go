@@ -18,7 +18,7 @@ func RegisterBlackListService(root *gin.RouterGroup) {
 
 func setupBlackList(root *gin.RouterGroup) {
 	//root.GET("/search", blacklist.GetBlackList)
-	root.POST("/add", blacklist.AddBlackList)
-	root.GET("/list", blacklist.GetBlackList)
+	root.POST("/", blacklist.AddBlackList)
+	root.GET("/", blacklist.GetBlackList)
 	root.DELETE("/", blacklist.RemoveFromBlackList)
 }

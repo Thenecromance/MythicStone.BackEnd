@@ -20,7 +20,7 @@ token:
 curseforge: $2a$10$HoxYP1.yDjgBFU1.Tn.Q6OJpSZGd3dyTNJeV1u9YW4i2rYHTOhqLG
 log:
     folder: logs
-    level: info
+    level: debug
     development: true
     disableCaller: false
     disableStacktrace: false

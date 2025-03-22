@@ -13,12 +13,16 @@ import (
 
 // user add target player to the blacklist
 
+type BlackListOperationResult struct {
+	Success bool
+	Message string
+}
+
 func AddBlackList(c *gin.Context) {
 	var Input struct {
-		Name       string `form:"name"`
-		Realm      string `form:"realm"`
-		Reason     string `form:"reason"`
-		ExpireTime int64  `form:"expire_time"`
+		Name   string `form:"name"`
+		Realm  string `form:"realm"`
+		Reason string `form:"reason"`
 	}
 	var resp Response.Response
 
@@ -49,21 +53,21 @@ func AddBlackList(c *gin.Context) {
 	}
 	user := data.(*model.User)
 
-	if user.RoleLevel != 9 {
-		//if expire time larger than 30 days, set it to 30 days
-		if Input.ExpireTime > 2592000000 {
-			Input.ExpireTime = 2592000000
+	if blackListService.AddPlayerToBlackList(user.ID, info.BNetID, Input.Name, Input.Realm, Input.Reason) {
+		resp.AddMessage(Response.Success, fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm))
+		resp.Data = BlackListOperationResult{
+			Success: true,
+			Message: fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm),
+		}
+	} else {
+		resp.AddError("Something goes wrong....")
+		resp.Data = BlackListOperationResult{
+			Success: false,
+			Message: "fail to add player to the blacklist",
 		}
 	}
 
-	if blackListService.AddPlayerToBlackList(user.ID, info.BNetID, Input.Name, Input.Realm, Input.Reason, Input.ExpireTime) {
-
-		resp.AddMessage(Response.Success, fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm))
-		c.JSON(200, resp)
-	} else {
-		resp.AddError("Something goes wrong....")
-		c.JSON(400, resp)
-	}
+	c.JSON(400, resp)
 }
 
 func GetBlackList(c *gin.Context) {
@@ -132,9 +136,15 @@ func RemoveFromBlackList(c *gin.Context) {
 		return
 	}
 
-	blackListService.RemovePlayerFromBlackList(data.(*model.User).ID, result.BNetID)
-
-	resp.AddMessage(Response.Success, "Player has been removed from the blacklist")
+	if blackListService.RemovePlayerFromBlackList(data.(*model.User).ID, result.BNetID) {
+		resp.AddMessage(Response.Success, "Player has been removed from the blacklist")
+	} else {
+		resp.AddError("Something goes wrong....")
+		resp.Data = BlackListOperationResult{
+			Success: false,
+			Message: "fail to remove player from the blacklist, please Contact the admin",
+		}
+	}
 	c.JSON(200, resp)
 	return
 
