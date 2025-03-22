@@ -55,19 +55,11 @@ func AddBlackList(c *gin.Context) {
 
 	if blackListService.AddPlayerToBlackList(user.ID, info.BNetID, Input.Name, Input.Realm, Input.Reason) {
 		resp.AddMessage(Response.Success, fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm))
-		resp.Data = BlackListOperationResult{
-			Success: true,
-			Message: fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm),
-		}
 	} else {
-		resp.AddError("Something goes wrong....")
-		resp.Data = BlackListOperationResult{
-			Success: false,
-			Message: "fail to add player to the blacklist",
-		}
+		resp.AddError("fail to add player to the blacklist")
 	}
 
-	c.JSON(400, resp)
+	c.JSON(200, resp)
 }
 
 func GetBlackList(c *gin.Context) {
