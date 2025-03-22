@@ -14,7 +14,7 @@ func Login(c *gin.Context) {
 	var uid string
 	var token string
 	resp := Response.Response{}
-	if header == "mythicstone.plus" {
+	if header == "mythicstone.plus.user" {
 
 		var err error
 		uid, err = clientService.FirstTimeLogin() // HL

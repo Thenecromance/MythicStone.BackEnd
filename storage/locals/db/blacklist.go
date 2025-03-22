@@ -22,7 +22,9 @@ func GetBannedInfo(userID int, bid int) *wow.SuspendedPlayer {
 
 func SavePlayerBannedInfo(info *wow.SuspendedPlayer) {
 	Debug("store player banned info",
-		global.DB.Clauses(clause.OnConflict{UpdateAll: false}).Create(info))
+		global.DB.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "client_id"}, {Name: "b_net_id"}}, // need to check the user id and bnet id
+			UpdateAll: false}).Create(info))
 }
 
 func GetBlackList(uid int) []*wow.SuspendedPlayer {

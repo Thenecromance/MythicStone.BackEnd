@@ -22,8 +22,8 @@ type SuspendedPlayerResponse struct {
 	Reason string `json:"reason"` // why you want to add this player to the black list
 }
 type SuspendedPlayer struct {
-	BNetID   int `json:"id" gorm:"primary_key"` // target player which you want to add to the black list
-	ClientID int `json:"client_id"`             // who submit this report to the system // default 0 means system
+	BNetID   int `json:"id" gorm:"primary_key"`        // target player which you want to add to the black list
+	ClientID int `json:"client_id" gorm:"primary_key"` // who submit this report to the system // default 0 means system
 	SuspendedPlayerResponse
 
 	model.Timer
