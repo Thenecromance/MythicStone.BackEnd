@@ -72,7 +72,6 @@ func AddBlackList(c *gin.Context) {
 
 func GetBlackList(c *gin.Context) {
 	var resp Response.Response
-
 	data, ok := c.Get("userID")
 	if !ok {
 		resp.AddError("you don't have permission to access this api")

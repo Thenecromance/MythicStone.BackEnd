@@ -487,3 +487,5 @@ FodyWeavers.xsd
 
 logs
 *.log
+
+*.yaml

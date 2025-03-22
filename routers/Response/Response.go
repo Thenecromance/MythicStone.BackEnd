@@ -7,6 +7,7 @@ type PlayerResponse struct {
 	Best     *playerModel.BestScoreBase               `json:"best_score"`
 	ThisWeek *playerModel.ThisWeekDungeonSummaryBase  `json:"current_period"`
 	Current  *playerModel.RoleDungeonScoreSummaryBase `json:"current"`
+	Hero     string                                   `json:"hero"`
 }
 
 const (

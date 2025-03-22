@@ -10,6 +10,7 @@ import (
 	"MythicStone/services/opScoreService"
 	"MythicStone/services/playerService"
 	"MythicStone/utils/log"
+	"fmt"
 	"github.com/gin-gonic/gin"
 )
 
@@ -328,11 +329,13 @@ func PlayerDetails(c *gin.Context) {
 	ctx := playerService.DefaultCtx()
 	info, best, thisWeek, roleScore := playerService.GetPlayerDetail(ctx, Input.Name, Input.Realm)
 
+	link := fmt.Sprintf("https://www.wowhead.com/character/#/%s/%s", ServerConverter.NameToSlug(Input.Realm), Input.Name)
 	resp := Response.PlayerResponse{
 		Info:     info,
 		Best:     best,
 		ThisWeek: thisWeek,
 		Current:  roleScore,
+		Hero:     link,
 	}
 	c.JSON(200, &resp)
 	return

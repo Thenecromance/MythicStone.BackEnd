@@ -83,10 +83,14 @@ func MiddleWare() gin.HandlerFunc {
 		}
 
 		jwtToken := c.GetHeader("Authorization")
+
 		if jwtToken == "" {
-			c.JSON(401, gin.H{"error": "invalid token"})
+			jwtToken, _ = c.Cookie("token")
+
+		}
+		if jwtToken == "" {
+			c.JSON(401, gin.H{"error": "no token"})
 			c.Abort()
-			return
 		}
 
 		token, err := jwt.Parse(jwtToken,
