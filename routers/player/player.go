@@ -63,11 +63,11 @@ func PlayerBaseInfo(c *gin.Context) {
 		Level     int    `json:"level"`      // character level
 		ItemLevel int    `json:"item_level"` // Equipment level
 
-		BestRating    float32 `json:"best_rating"`     // if true means this character is allowed to login
-		LastLoginTime int64   `json:"last_login_time"` // playerService last login time
-		Rating        float32 `json:"rating"`          // Dungeon Score
-		OpScore       float32 `json:"op_score"`        // Operation Score
-		BannedInfo    *wow.SuspendedPlayerResponse
+		BestRating    float32                      `json:"best_rating"`     // if true means this character is allowed to login
+		LastLoginTime int64                        `json:"last_login_time"` // playerService last login time
+		Rating        float32                      `json:"rating"`          // Dungeon Score
+		OpScore       float32                      `json:"op_score"`        // Operation Score
+		BannedInfo    *wow.SuspendedPlayerResponse `json:"banned_info"`
 	}
 
 	response.Name = data.Name
