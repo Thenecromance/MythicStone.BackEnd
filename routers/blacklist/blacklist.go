@@ -56,6 +56,11 @@ func AddBlackList(c *gin.Context) {
 
 	if blackListService.AddPlayerToBlackList(user.ID, info.BNetID, Input.Name, Input.Realm, Input.Reason) {
 		resp.AddMessage(Response.Success, fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm))
+		resp.Data = BlackListOperationResult{
+			Success: true,
+			Message: fmt.Sprintf("%s-%s has been added to the blacklist", Input.Name, Input.Realm),
+		}
+
 	} else {
 		resp.AddError("fail to add player to the blacklist")
 	}
@@ -130,6 +135,12 @@ func RemoveFromBlackList(c *gin.Context) {
 
 	if blackListService.RemovePlayerFromBlackList(data.(*model.User).ID, result.BNetID) {
 		resp.AddMessage(Response.Success, "Player has been removed from the blacklist")
+		resp.Data = BlackListOperationResult{
+			//Name:  Input.Name,
+			//Realm: Input.Realm,
+			Success: true,
+			Message: "Player has been removed from the blacklist",
+		}
 	} else {
 		resp.AddError("Something goes wrong....")
 		resp.Data = BlackListOperationResult{
