@@ -16,11 +16,6 @@ func RegisterClientService(root *gin.RouterGroup) {
 }
 
 func setupClient(root *gin.RouterGroup) {
+	root.POST("/register", ImplClient.Register)
 	root.POST("/login", ImplClient.Login)
-	//root.GET("/info", Implplayer.PlayerBaseInfo)
-	//root.GET("/best", Implplayer.PlayerBestScore)
-	//root.GET("/period", Implplayer.PlayerThisWeekBestScore)
-	//root.GET("/op", Implplayer.PlayerOpScore)
-	//root.GET("/op/detail", Implplayer.PlayerOpScoreDetail)
-
 }

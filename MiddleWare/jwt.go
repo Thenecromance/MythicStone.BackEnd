@@ -1,6 +1,7 @@
 package MiddleWare
 
 import (
+	ContextKey "MythicStone/global/Context"
 	"MythicStone/utils/log"
 	"crypto/rand"
 	"crypto/rsa"
@@ -34,7 +35,7 @@ func JWT() gin.HandlerFunc {
 			return
 		}
 		if token.Valid {
-			c.Set("userID", token.Claims.(jwt.MapClaims)["userID"])
+			c.Set(ContextKey.UserID, token.Claims.(jwt.MapClaims)["userID"])
 			c.Next()
 		} else {
 			c.JSON(401, gin.H{"error": "invalid token"})
@@ -50,7 +51,7 @@ func SignToken(userID string) (string, error) {
 		log.Infof("sign token took %s", time.Since(start))
 	}()
 	claims := token.Claims.(jwt.MapClaims)
-	claims["userID"] = userID
+	claims[ContextKey.UserID] = userID
 	tokenString, err := token.SignedString(key)
 
 	//log.Debug(key.PublicKey)
@@ -65,12 +66,12 @@ func Parse(t string) {
 	j, _ := jwt.Parse(t, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
 			log.Errorf("Unexpected signing method: %v", token.Header["alg"])
-			return nil, fmt.Errorf("Unexpected signing method: %v", token.Header["alg"])
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 
 		return key, nil
 	})
 	if claims, ok := j.Claims.(jwt.MapClaims); ok {
-		fmt.Println(claims["userID"])
+		fmt.Println(claims[ContextKey.UserID])
 	}
 }

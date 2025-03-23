@@ -2,6 +2,7 @@ package clientService
 
 import (
 	"MythicStone/global"
+	ContextKey "MythicStone/global/Context"
 	"MythicStone/model"
 	"MythicStone/storage/locals"
 	"MythicStone/storage/locals/db"
@@ -26,20 +27,20 @@ func createPlayerTokens() {
 		_ = global.DB.Migrator().CreateTable(&model.User{})
 		global.DB.CreateInBatches(db.CreateBatchesUsers(1000), 1000)
 
-		log.Info("create default admin role user and system user")
-		// create default admin role user
-		role := model.User{
-			UUID:        "admin",
-			HasBeenUsed: true,
-			RoleLevel:   7,
-		}
-		global.DB.Create(&role)
-		sys := model.User{
-			UUID:        "Thenecromance",
-			HasBeenUsed: true,
-			RoleLevel:   10,
-		}
-		global.DB.Create(&sys)
+		//log.Info("create default admin role user and system user")
+		//// create default admin role user
+		//role := model.User{
+		//	UUID:        "admin",
+		//	HasBeenUsed: true,
+		//	RoleLevel:   7,
+		//}
+		//global.DB.Create(&role)
+		//sys := model.User{
+		//	UUID:        "Thenecromance",
+		//	HasBeenUsed: true,
+		//	RoleLevel:   10,
+		//}
+		//global.DB.Create(&sys)
 	}
 
 }
@@ -67,29 +68,16 @@ func Initialize() error {
 
 func MiddleWare() gin.HandlerFunc {
 	return func(c *gin.Context) {
-
-		// temp use a simple header to bypass jwt
-		{
-			header := c.GetHeader("MythicStone")
-			if header == "admin" {
-				c.Set("Role", "admin")
-				c.Next()
-				return
-			} else if header == "Thenecromance950817" {
-				c.Set("Role", "system")
-				c.Next()
-				return
-			}
-		}
-
 		jwtToken := c.GetHeader("Authorization")
 
 		if jwtToken == "" {
+			log.Info("no token in header, try to get token from cookie")
 			jwtToken, _ = c.Cookie("token")
-
 		}
+
 		if jwtToken == "" {
-			c.JSON(401, gin.H{"error": "no token"})
+
+			c.JSON(401, gin.H{"error": "token not found"})
 			c.Abort()
 		}
 
@@ -110,18 +98,16 @@ func MiddleWare() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+
 		if token.Valid {
-
 			uid := token.Claims.(jwt.MapClaims)["userID"].(string)
-
 			user := locals.GetUser(uid)
 			if user == nil {
 				c.JSON(401, gin.H{"error": "invalid token"})
 				c.Abort()
 				return
 			}
-
-			c.Set("userID", user)
+			c.Set(ContextKey.UserID, user)
 			c.Next()
 		} else {
 			c.JSON(401, gin.H{"error": "invalid token"})
@@ -154,11 +140,12 @@ func SignToken(userID string) (string, error) {
 	return tokenString, nil
 }
 
-func FirstTimeLogin() (string, error) {
+func RequestNewUID() (string, error) {
 
 	uid := locals.ClientRequestNewUID()
 	if uid == "" {
-		return "", fmt.Errorf("no uid can provide")
+		return "", fmt.Errorf("system has reached the limit of user")
 	}
 	return uid, nil
+
 }

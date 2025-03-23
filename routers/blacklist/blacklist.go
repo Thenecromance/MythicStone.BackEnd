@@ -1,6 +1,7 @@
 package blacklist
 
 import (
+	ContextKey "MythicStone/global/Context"
 	"MythicStone/model"
 	"MythicStone/model/wow"
 	"MythicStone/routers/Response"
@@ -32,7 +33,7 @@ func AddBlackList(c *gin.Context) {
 		return
 	}
 
-	data, ok := c.Get("userID")
+	data, ok := c.Get(ContextKey.UserID)
 	if !ok {
 		resp.AddError("you don't have permission to access this api")
 		c.JSON(200, resp)
@@ -64,7 +65,7 @@ func AddBlackList(c *gin.Context) {
 
 func GetBlackList(c *gin.Context) {
 	var resp Response.Response
-	data, ok := c.Get("userID")
+	data, ok := c.Get(ContextKey.UserID)
 	if !ok {
 		resp.AddError("you don't have permission to access this api")
 		c.JSON(200, resp)
@@ -107,7 +108,7 @@ func RemoveFromBlackList(c *gin.Context) {
 		return
 	}
 
-	data, ok := c.Get("userID")
+	data, ok := c.Get(ContextKey.UserID)
 	if !ok {
 		resp.AddError("you don't have permission to access this api")
 		c.JSON(200, resp)

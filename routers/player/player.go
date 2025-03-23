@@ -94,7 +94,7 @@ func PlayerBaseInfo(c *gin.Context) {
 		response.BestRating = float32(bScore.Rating)
 	}
 
-	if uData, ok := c.Get("userID"); ok {
+	if uData, ok := c.Get(ContextKey.UserID); ok {
 		user := uData.(*model.User)
 		banInfo := blackListService.PlayerIsInBlackList(user.ID, Input.Name, Input.Realm)
 		if banInfo != nil {
