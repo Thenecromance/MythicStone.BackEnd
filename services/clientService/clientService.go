@@ -81,16 +81,22 @@ func MiddleWare() gin.HandlerFunc {
 			c.Abort()
 		}
 
-		token, err := jwt.Parse(jwtToken,
-			func(token *jwt.Token) (interface{}, error) {
-				if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
-					return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-				}
-				return &key.PublicKey, nil
-			},
-			//jwt.WithExpirationRequired(),
-			//jwt.WithIssuer("MythicStone"),
-		)
+		if len(jwtToken) < 7 || jwtToken[:7] != "Bearer " {
+			c.JSON(401, gin.H{"error": "invalid token"})
+			c.Abort()
+			return
+		}
+		jwtToken = jwtToken[7:] // remove "Bearer "
+
+		parseByRsa := func(token *jwt.Token) (interface{}, error) {
+			if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
+			return &key.PublicKey, nil
+		}
+
+		token, err := jwt.Parse(jwtToken, parseByRsa) //jwt.WithExpirationRequired(),
+		//jwt.WithIssuer("MythicStone"),
 
 		if err != nil {
 			log.Error(err)

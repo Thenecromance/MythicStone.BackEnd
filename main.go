@@ -34,16 +34,20 @@ func main() {
 
 	{
 		e := Core.GetEngine()
-		routers.RegisterClientService(e.Group("/client"))
+		{
+			cli := e.Group("/client")
+			routers.RegisterClientService(cli)
+		}
 
 		api := e.Group("/api")
+		api.Use(clientService.MiddleWare()) // use jwt middleware
+
 		v1 := api.Group("/v1")
-
-		v1.Use(clientService.MiddleWare()) // use jwt middleware
-
-		routers.RegisterBlackListService(v1)
-		routers.RegisterPlayerService(v1)
-		routers.RegisterDungeonService(v1)
+		{
+			routers.RegisterBlackListService(v1)
+			routers.RegisterPlayerService(v1)
+			routers.RegisterDungeonService(v1)
+		}
 	}
 
 	Core.Run()

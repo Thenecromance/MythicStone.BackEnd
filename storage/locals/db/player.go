@@ -22,6 +22,9 @@ func StorePlayerInfo(info *playerModel.PlayerInfo) {
 
 func GetPlayerInfoByName(name, slug string) *playerModel.PlayerInfo {
 	var player playerModel.PlayerInfo
+
+	global.DB.Where("name = ? and realm = ?", name, slug).Find(&player)
+
 	Debug(fmt.Sprintf("Search player info %s-%s", name, slug),
 		global.DB.Where("name = ? and realm = ?", name, slug).First(&player))
 	return &player

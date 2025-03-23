@@ -4,6 +4,8 @@ import (
 	"MythicStone/utils/log"
 	"github.com/gin-gonic/gin"
 	"github.com/robfig/cron/v3"
+	"io"
+	"os"
 )
 
 type Core struct {
@@ -35,10 +37,10 @@ func (c *Core) GetEngine() *gin.Engine {
 }
 
 func New() *Core {
-	//gin.DisableConsoleColor()
-	//// 记录到文件。
-	//f, _ := os.Create("logs/gin.log")
-	//gin.DefaultWriter = io.MultiWriter(f)
+	gin.DisableConsoleColor()
+	// 记录到文件。
+	f, _ := os.Create("logs/gin.log")
+	gin.DefaultWriter = io.MultiWriter(f)
 
 	s := cron.New()
 	c := &Core{
