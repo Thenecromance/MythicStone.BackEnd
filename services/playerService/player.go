@@ -143,3 +143,14 @@ func GetPlayerSpecialization(token string) *gameModel.SpecializationsCN {
 func GetPlayerToken(ctx context.Context, name, server string) string {
 	return getPlayerToken(ctx, name, server)
 }
+
+func GetPlayerRating(name, server string) {
+	log.Info("Request Player Rating for ", name, server)
+	slug := ServerConverter.NameToSlug(server)
+	info := GetPlayerInfo(context.Background(), name, slug)
+	if info == nil {
+		return
+	}
+
+	_ = remoteUpdatePlayerDungeonInfo(context.Background(), name, server)
+}

@@ -49,10 +49,9 @@ func UpdatePlayerOpScore() {
 	log.Debug("UpdatePlayerOpScore")
 	for _, v := range mod.GetCNDB() {
 		tmp := v.(*wowopModel.PlayerScoreSummary)
-
 		cacheMap[fmt.Sprintf("%s-%s", tmp.PlayerName, tmp.RealmName)] = calculate(tmp)
-
 	}
+	log.Debug("UpdatePlayerOpScore finish")
 }
 
 func GetPlayerOpScoreSummary(name, server string) float32 {
@@ -65,4 +64,8 @@ func GetPlayerOpScoreSummary(name, server string) float32 {
 
 func GetPlayerOpScoreDetail(name, server string) *playerModel.OpScore {
 	return cacheMap[fmt.Sprintf("%s-%s", name, server)]
+}
+
+func GetAllCache() map[string]*playerModel.OpScore {
+	return cacheMap
 }

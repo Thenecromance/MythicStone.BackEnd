@@ -1,6 +1,7 @@
 package wowAPI
 
 import (
+	"MythicStone/wow/ratedClient"
 	"MythicStone/wow/wowAPI/token"
 	"io"
 	"net/http"
@@ -9,9 +10,7 @@ import (
 func requestWithToken(req *http.Request) []byte {
 	req.Header.Add("Authorization", "Bearer "+token.GetToken())
 
-	client := &http.Client{}
-
-	resp, err := client.Do(req)
+	resp, err := ratedClient.Do(req, ratedClient.NetEase)
 
 	if err != nil {
 		return nil

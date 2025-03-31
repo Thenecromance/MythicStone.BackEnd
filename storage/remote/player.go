@@ -51,6 +51,7 @@ func GetPlayerInfo(name, slug string) (data *playerModel.PlayerInfo, token strin
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(buf, &response); err != nil {
+		log.Info("error unmarshalling player info response: ", string(buf))
 		log.Error(err)
 		return
 	}
