@@ -117,7 +117,7 @@ func GetDungeonSeasonInfo() *dungeonModel.CurrentSeasonInfo {
 
 	return &dungeonModel.CurrentSeasonInfo{
 		SeasonID: detail.SeasonID,
-		PeriodID: detail.Periods[0].PeriodID,
+		PeriodID: detail.Periods[len(detail.Periods)-1].PeriodID,
 		Name:     detail.SeasonName,
 	}
 	//return

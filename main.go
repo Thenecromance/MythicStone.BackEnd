@@ -10,10 +10,6 @@ import (
 	"MythicStone/utils/Config"
 )
 
-func init() {
-
-}
-
 func main() {
 	if err := Config.Initialize(); err != nil {
 		panic(err)
