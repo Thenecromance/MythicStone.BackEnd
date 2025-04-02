@@ -11,7 +11,8 @@ var (
 type Settings struct {
 	SQL             sqlSetting                `yaml:"sql"`
 	Redis           redisSetting              `yaml:"redis"`
-	Token           BlizzardToken             `yaml:"token"`
+	Token           BlizzardToken             `yaml:"blizzard"`
+	WCLToken        WarCraftLogToken          `yaml:"wcl"`
 	CurseForgeToken string                    `yaml:"curseforge"`
 	Log             logConfig.CustomZapConfig `yaml:"log"`
 }

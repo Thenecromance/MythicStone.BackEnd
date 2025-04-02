@@ -21,10 +21,19 @@ func init() {
 	initClients()
 }
 func initClients() {
-	clis = make([]*safeClient, 3)
+	clis = make([]*safeClient, EOF)
 	clis[UnLimited] = &safeClient{cli: &http.Client{}}
 	clis[NetEase] = &safeClient{cli: &http.Client{}}
 	clis[Blizzard] = &safeClient{cli: &http.Client{}}
+	clis[WarCraftLog] = &safeClient{cli: &http.Client{}}
+}
+
+func initLimiters() {
+	limiters = make([]*rate.Limiter, EOF)
+	limiters[UnLimited] = rate.NewLimiter(rate.Inf, 1)
+	limiters[NetEase] = rate.NewLimiter(rate.Every(10), 1)    // 10 qps
+	limiters[Blizzard] = rate.NewLimiter(rate.Every(100), 1)  // 100 qps
+	limiters[WarCraftLog] = rate.NewLimiter(rate.Every(1), 1) // 10 qps
 }
 
 func (sc *safeClient) Do(req *http.Request) (*http.Response, error) {
@@ -32,13 +41,6 @@ func (sc *safeClient) Do(req *http.Request) (*http.Response, error) {
 	defer sc.lock.Unlock()
 
 	return sc.cli.Do(req)
-}
-
-func initLimiters() {
-	limiters = make([]*rate.Limiter, 3)
-	limiters[UnLimited] = rate.NewLimiter(rate.Inf, 1)
-	limiters[NetEase] = rate.NewLimiter(rate.Every(10), 1)   // 10 qps
-	limiters[Blizzard] = rate.NewLimiter(rate.Every(100), 1) // 100 qps
 }
 
 func Do(req *http.Request, limitType int) (*http.Response, error) {

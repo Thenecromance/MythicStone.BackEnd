@@ -14,9 +14,12 @@ redis:
     password: ""
     db: 0
     max_retries: 0
-token:
+blizzard:
     client_id: 241a2e8a57b54928bb0b4443f42e91e8
     token: 780wvxdu4wvsJY2TVIQTVZUCADgGzBD2
+wcl:
+    client_id: 9e901654-7053-4133-87ce-13365c4864c7
+    client_secret: OD5Itu5OiGv1AhkblC3GSHxDQmYT6qokyuU05Cw3
 curseforge: $2a$10$HoxYP1.yDjgBFU1.Tn.Q6OJpSZGd3dyTNJeV1u9YW4i2rYHTOhqLG
 log:
     folder: logs

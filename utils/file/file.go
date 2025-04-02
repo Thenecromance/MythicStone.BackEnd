@@ -1,12 +1,11 @@
 package file
 
 import (
-	"MythicStone/global/Constants"
 	"os"
 )
 
 func Exists(path string) bool {
-	_, err := os.Stat(Constants.SettingFile)
+	_, err := os.Stat(path)
 	return err == nil
 }
 

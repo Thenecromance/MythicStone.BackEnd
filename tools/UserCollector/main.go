@@ -1,12 +1,15 @@
-package UserCollector
+package main
 
 import (
+	"MythicStone/global"
 	"MythicStone/initialize"
-	"MythicStone/services/opScoreService"
-	"MythicStone/services/playerService"
+	"MythicStone/model/warcraftModel"
 	"MythicStone/utils/Config"
+	"MythicStone/utils/file"
 	"MythicStone/utils/log"
-	"strings"
+	"MythicStone/wow/WarCraftLog"
+	"encoding/json"
+	"os"
 )
 
 func main() {
@@ -18,17 +21,45 @@ func main() {
 		panic(err)
 		return
 	}
-	
-	opScoreService.UpdatePlayerOpScore()
 
-	cache := opScoreService.GetAllCache()
-	log.Info("cache len:", len(cache))
-	for k, _ := range cache {
-		splits := strings.Split(k, "-")
+	global.DB.AutoMigrate(&warcraftModel.PlayerModel{})
+	var serverList []WarCraftLog.ServerResult
 
-		func(name, server string) {
-			playerService.GetPlayerRating(name, server)
-		}(splits[0], splits[1])
+	if file.Exists("./data/server.json") {
+		buf, _ := os.ReadFile("./data/server.json")
+		json.Unmarshal(buf, &serverList)
+	} else {
+		serverList = WarCraftLog.RequestAllServersPlayerCount()
+		buf, _ := json.Marshal(serverList)
+		if err := os.WriteFile("./data/server.json", buf, 0644); err != nil {
+			log.Error("failed to write server.json")
+		}
+
 	}
-	select {}
+
+	for i := 0; i < len(serverList); i++ {
+		server := serverList[i]
+
+		if server.Finished {
+			continue
+		}
+
+		log.Info("server", server.Name)
+		players, err := WarCraftLog.RequestPlayerByServer(&server)
+		if err != nil {
+			log.Info(err)
+			break
+		}
+
+		{
+
+			serverList[i].Finished = true
+			buf, _ := json.Marshal(serverList)
+			if err := os.WriteFile("./data/server.json", buf, 0644); err != nil {
+				log.Error("failed to write server.json")
+			}
+		}
+
+		log.Info("players", len(players))
+	}
 }
