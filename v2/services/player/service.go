@@ -5,19 +5,22 @@ import (
 	"MythicStone/v2/services/player/api"
 )
 
-type Serivce struct {
+type Service struct {
+	name string
 }
 
 // API implements Interface.IService.
-func (s *Serivce) API() Interface.APIList {
+func (s *Service) API() Interface.APIList {
 	return api.List()
 }
 
 // Name implements Interface.IService.
-func (s *Serivce) Name() string {
-	return "PlayerService"
+func (s *Service) Name() *string {
+	return &s.name
 }
 
 func New() Interface.IService {
-	return &Serivce{}
+	return &Service{
+		name: "player",
+	}
 }

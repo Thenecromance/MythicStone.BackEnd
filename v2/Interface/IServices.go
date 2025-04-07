@@ -1,6 +1,6 @@
 package Interface
 
 type IService interface {
-	Name() string
+	Name() *string
 	API() APIList
 }

@@ -1,4 +1,4 @@
-package main
+package serviceCreator
 
 import "github.com/spf13/cobra"
 
