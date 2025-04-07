@@ -2,7 +2,6 @@ package core
 
 import (
 	"MythicStone/v2/Interface"
-	"MythicStone/v2/core/schedule"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -10,16 +9,24 @@ import (
 
 type Engine struct {
 	gin      *gin.Engine
-	schedule *schedule.Schedule
-
 	modules  []Interface.IModule
 	services []Interface.IService
+}
+
+func (e *Engine) runModules() {
+	for _, module := range e.modules {
+		go func() {
+			if err := module.Run(); err != nil {
+				panic(err)
+			}
+		}()
+	}
 }
 
 // Run starts the engine
 func (e *Engine) Run() {
 
-	e.schedule.Run()
+	e.runModules()
 
 	e.gin.Run()
 }
@@ -38,9 +45,6 @@ func (e *Engine) GetModule(moduleName string) Interface.IModule {
 }
 
 func (e *Engine) AddService(service Interface.IService) {
-	//service.Name() = "service." + *service.Name()
-	//e.g. service.Name() = "service.player"
-
 	e.services = append(e.services, service)
 }
 
@@ -84,7 +88,6 @@ func (e *Engine) Add(object any) {
 func New() *Engine {
 
 	return &Engine{
-		gin:      gin.Default(),
-		schedule: schedule.New(),
+		gin: gin.Default(),
 	}
 }
