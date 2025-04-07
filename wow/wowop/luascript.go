@@ -36,7 +36,7 @@ type Expand struct {
 }
 
 func (w *WowOp) CalculatePlayerScore(data *lua.LTable) {
-	// calculate the playerService score
+	// calculate the player score
 	// get the data from the storage
 	// calculate the score
 	// store the score to the storage

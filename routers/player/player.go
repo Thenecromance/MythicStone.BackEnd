@@ -32,8 +32,8 @@ func PlayerBaseInfo(c *gin.Context) {
 		return
 	}
 
-	//result := playerService.SearchPlayerByName(Input.Name, Input.Realm)
-	//score := playerService.CurrentRoleScore(Input.Name, Input.Realm)
+	//result := player.SearchPlayerByName(Input.Name, Input.Realm)
+	//score := player.CurrentRoleScore(Input.Name, Input.Realm)
 
 	data := playerService.GetPlayerInfo(playerService.DefaultCtx(), Input.Name, Input.Realm)
 	if data == nil {
@@ -66,7 +66,7 @@ func PlayerBaseInfo(c *gin.Context) {
 		ItemLevel int    `json:"item_level"` // Equipment level
 
 		BestRating    float32 `json:"best_rating"`     // if true means this character is allowed to login
-		LastLoginTime int64   `json:"last_login_time"` // playerService last login time
+		LastLoginTime int64   `json:"last_login_time"` // player last login time
 		Rating        float32 `json:"rating"`          // Dungeon Score
 		OpScore       float32 `json:"op_score"`        // Operation Score
 
@@ -328,8 +328,8 @@ func PlayerDetails(c *gin.Context) {
 		return
 	}
 
-	//result := playerService.SearchPlayerByName(Input.Name, Input.Realm)
-	//score := playerService.CurrentRoleScore(Input.Name, Input.Realm)
+	//result := player.SearchPlayerByName(Input.Name, Input.Realm)
+	//score := player.CurrentRoleScore(Input.Name, Input.Realm)
 
 	ctx := playerService.DefaultCtx()
 	info, best, thisWeek, roleScore := playerService.GetPlayerDetail(ctx, Input.Name, Input.Realm)

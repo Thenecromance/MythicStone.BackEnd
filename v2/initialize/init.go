@@ -1,6 +1,7 @@
 package initialize
 
 import (
+	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -18,4 +19,12 @@ func initConfig() {
 	if err := viper.ReadInConfig(); err != nil {
 		panic(err)
 	}
+
+	// when the config file changes, read it again
+	viper.OnConfigChange(func(e fsnotify.Event) {
+		if err := viper.ReadInConfig(); err != nil {
+			panic(err)
+		}
+	})
+	viper.WatchConfig()
 }

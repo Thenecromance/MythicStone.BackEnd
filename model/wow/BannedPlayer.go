@@ -3,9 +3,9 @@ package wow
 import "MythicStone/model"
 
 const (
-	Pending  = iota // when a playerService is reported, the status is pending
-	Banned          // when the system think the playerService should be banned, then this status is set
-	Rejected        // when the system don't think the playerService should not be banned, then this status is set
+	Pending  = iota // when a player is reported, the status is pending
+	Banned          // when the system think the player should be banned, then this status is set
+	Rejected        // when the system don't think the player should not be banned, then this status is set
 
 )
 const (

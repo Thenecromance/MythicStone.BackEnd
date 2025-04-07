@@ -3,8 +3,8 @@ package playerModel
 import "MythicStone/model"
 
 type PlayerToken struct {
-	RoleID int    `gorm:"primaryKey"` // playerService name
-	Token  string // playerService token
+	RoleID int    `gorm:"primaryKey"` // player name
+	Token  string // player token
 	model.Timer
 }
 
@@ -18,9 +18,9 @@ type PlayerBaseInfo struct {
 	Spec          int     `json:"spec"`            // spec id
 	Level         int     `json:"level"`           // character level
 	ItemLevel     int     `json:"item_level"`      // Equipment level
-	Rating        float32 `json:"rating"`          // playerService rating
+	Rating        float32 `json:"rating"`          // player rating
 	AllowToShow   bool    `json:"allow"`           // if true means this character is allowed to login
-	LastLoginTime int64   `json:"last_login_time"` // playerService last login time
+	LastLoginTime int64   `json:"last_login_time"` // player last login time
 }
 
 type PlayerInfo struct {

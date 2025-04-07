@@ -72,7 +72,7 @@ func GetPlayerInfo(name, slug string) (data *playerModel.PlayerInfo, token strin
 		},
 	}
 
-	// record the playerService's role id and bnet id
+	// record the player's role id and bnet id
 	roleId, bNetId := wowCN.RequestPlayerBNet(name, ServerConverter.SlugToName(info.Realm))
 	info.RoleID = roleId
 	info.BNetID = bNetId

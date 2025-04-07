@@ -1,19 +1,21 @@
 package playerservice
 
-import "MythicStone/v2/Interface"
+import (
+	"MythicStone/v2/Interface"
+	"MythicStone/v2/services/player/api"
+)
 
 type Serivce struct {
 }
 
 // API implements Interface.IService.
 func (s *Serivce) API() Interface.APIList {
-
-	panic("unimplemented")
+	return api.List()
 }
 
 // Name implements Interface.IService.
 func (s *Serivce) Name() string {
-	panic("unimplemented")
+	return "PlayerService"
 }
 
 func New() Interface.IService {

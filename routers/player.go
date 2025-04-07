@@ -8,9 +8,9 @@ import (
 )
 
 func RegisterPlayerService(root *gin.RouterGroup) {
-	log.Info("register playerService service routes...")
+	log.Info("register player service routes...")
 	start := time.Now()
-	defer log.Infof("register playerService service took %s", time.Since(start))
+	defer log.Infof("register player service took %s", time.Since(start))
 
 	v1 := root.Group("/player")
 	setupPlayer(v1)
