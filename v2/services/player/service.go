@@ -21,6 +21,6 @@ func (s *Service) Name() *string {
 
 func New() Interface.IService {
 	return &Service{
-		name: "player",
+		name: "service.player",
 	}
 }

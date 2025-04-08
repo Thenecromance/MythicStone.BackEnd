@@ -10,7 +10,7 @@ import (
 var mod *Module
 
 type Module struct {
-	clientFactory
+	factory  *clientFactory
 	limiters []*rate.Limiter
 }
 
@@ -34,14 +34,13 @@ func Do(req *http.Request, limitType int) (*http.Response, error) {
 			return nil, err
 		}
 	}
-	return mod.Client(limitType).Do(req)
+	return mod.factory.Client(limitType).Do(req)
 }
 
 func NewModule() Interface.IModule {
-	return &Module{
-		clientFactory: clientFactory{
-			clients: make(map[int]*http.Client),
-		},
-		limiters: make([]*rate.Limiter, 3),
+	m := &Module{
+		factory: newFactory(),
 	}
+
+	return m
 }
