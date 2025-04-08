@@ -13,9 +13,8 @@ class service_content:
         """
         generate service content
         """
-        return f"""
-/// Auto-generated file 
-package {self.service_name}
+        return f"""// Auto-generated file 
+package {self.service_name}service
 """
 
     def imports(self):
@@ -27,28 +26,43 @@ import (
 """
 
     def structure_declare(self):
-        return """type Service struct {
-	name string
+        return """
+    
+type Service struct {
+		meta Interface.MetaData
 }
 """
 
     def service_new(self):
-        return f"""func New() Interface.IService {{
-return &Service{{
-	name: "service.{self.service_name}",
-}}
+        return f"""
+func New() Interface.IService {{
+    return &Service{{
+    	meta:Interface.MetaData{{
+			Name: "service.{self.service_name}",
+            Desc: "add description here",
+		}},
+    }}
 }}
             """
 
     def method_define(self):
-        return """// API implements Interface.IService.
+        return """
+
+// Meta implements Interface.IService.
+func (s *Service) Meta() Interface.MetaData {
+	return s.meta
+}
+
+// API implements Interface.IService.
 func (s *Service) API() Interface.APIList {
 	return api.List()
 }
+
 // Name implements Interface.IService.
-func (s *Service) Name() *string {
-	return &s.name
-}"""
+func (s *Service) Name() string {
+	return s.meta.Name
+}
+"""
 
     def write(self):
         """
@@ -59,6 +73,6 @@ func (s *Service) Name() *string {
             f.write(self.header_())
             f.write(self.imports())
             f.write(self.structure_declare())
-            f.write(self.service_new())
             f.write(self.method_define())
+            f.write(self.service_new())
             print(f"创建文件: {self.service_folder / 'service.go'}")

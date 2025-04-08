@@ -1,6 +1,8 @@
 package Interface
 
 type IModule interface {
+	Meta() MetaData
+
 	Name() string
 
 	//start up the module (e.g. cron job or file watcher)

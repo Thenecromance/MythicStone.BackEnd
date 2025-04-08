@@ -10,8 +10,14 @@ import (
 var mod *Module
 
 type Module struct {
+	meta     Interface.MetaData
 	factory  *clientFactory
 	limiters []*rate.Limiter
+}
+
+// Meta implements Interface.IModule.
+func (m *Module) Meta() Interface.MetaData {
+	return m.meta
 }
 
 // Run implements Interface.IModule.
@@ -39,6 +45,10 @@ func Do(req *http.Request, limitType int) (*http.Response, error) {
 
 func NewModule() Interface.IModule {
 	m := &Module{
+		meta: Interface.MetaData{
+			Name: "module.ratedClient",
+			Desc: "Rated client module",
+		},
 		factory: newFactory(),
 	}
 

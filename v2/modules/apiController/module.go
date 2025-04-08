@@ -1,20 +1,38 @@
-package apicontroller
 
-import "MythicStone/v2/Interface"
+/// Auto-generated file
+package apiControllerModule
+
+import (
+    "MythicStone/v2/Interface"
+)
 
 type Module struct {
+	meta Interface.MetaData
+	// add your module specific fields here
 }
 
-// Run implements Interface.IModule.
-func (m *Module) Run() error {
-	panic("unimplemented")
+// Meta implements Interface.IModule.
+func (m *Module) Meta() Interface.MetaData {
+	return m.meta
 }
 
 // Name implements Interface.IModule.
 func (m *Module) Name() string {
-	panic("unimplemented")
+	return m.Meta().Name
 }
 
-func NewModule() Interface.IModule {
-	return &Module{}
+// Run implements Interface.IModule.
+func (m *Module) Run() error {
+	// if module need to run in a single thread(goroutine)
+	// put it here
+	return nil
+}
+
+func New() Interface.IModule {
+	return &Module{
+		meta: Interface.MetaData{
+			Name: "module.apiController",
+			Desc: "add your module description here",
+		},
+	}
 }

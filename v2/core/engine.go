@@ -50,7 +50,7 @@ func (e *Engine) AddService(service Interface.IService) {
 
 func (e *Engine) GetService(serviceName string) Interface.IService {
 	for _, service := range e.services {
-		if *service.Name() == serviceName {
+		if service.Name() == serviceName {
 			return service
 		}
 	}

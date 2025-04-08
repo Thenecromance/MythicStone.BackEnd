@@ -1,6 +1,7 @@
 package Interface
 
 type IService interface {
-	Name() *string
+	Meta() MetaData
+	Name() string
 	API() APIList
 }

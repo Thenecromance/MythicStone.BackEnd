@@ -6,7 +6,12 @@ import (
 )
 
 type Service struct {
-	name string
+	Interface.MetaData
+}
+
+// Meta implements Interface.IService.
+func (s *Service) Meta() Interface.MetaData {
+	return s.MetaData
 }
 
 // API implements Interface.IService.
@@ -15,12 +20,14 @@ func (s *Service) API() Interface.APIList {
 }
 
 // Name implements Interface.IService.
-func (s *Service) Name() *string {
-	return &s.name
+func (s *Service) Name() string {
+	return s.Meta().Name
 }
 
 func New() Interface.IService {
 	return &Service{
-		name: "service.player",
+		Interface.MetaData{
+			Name: "PlayerService",
+		},
 	}
 }
