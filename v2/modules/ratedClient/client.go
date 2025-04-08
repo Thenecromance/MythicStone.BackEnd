@@ -1,4 +1,4 @@
-package ratedClient
+package ratedClientModule
 
 import (
 	"net/http"

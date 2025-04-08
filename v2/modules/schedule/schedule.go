@@ -1,4 +1,4 @@
-package schedule
+package scheduleModule
 
 import "github.com/robfig/cron/v3"
 
@@ -30,7 +30,7 @@ func newCron() *cron.Cron {
 	return c
 }
 
-func New() *Schedule {
+func NewSchedule() *Schedule {
 	return &Schedule{
 		Cron:    newCron(),
 		entries: make([]cron.EntryID, 0),

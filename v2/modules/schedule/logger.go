@@ -1,4 +1,4 @@
-package schedule
+package scheduleModule
 
 import "MythicStone/utils/log"
 

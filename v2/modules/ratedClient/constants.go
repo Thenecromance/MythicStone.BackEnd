@@ -1,4 +1,4 @@
-package ratedClient
+package ratedClientModule
 
 const (
 	UnLimited = iota

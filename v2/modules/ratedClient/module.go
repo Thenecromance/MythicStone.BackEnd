@@ -1,4 +1,4 @@
-package ratedClient
+package ratedClientModule
 
 import (
 	"MythicStone/v2/Interface"
@@ -7,12 +7,20 @@ import (
 	"golang.org/x/time/rate"
 )
 
-var mod *Module
-
 type Module struct {
 	meta     Interface.MetaData
 	factory  *clientFactory
 	limiters []*rate.Limiter
+}
+
+// Initialize implements Interface.IModule.
+func (m *Module) Initialize() error {
+	return nil
+}
+
+// ShutDown implements Interface.IModule.
+func (m *Module) ShutDown() error {
+	return nil
 }
 
 // Meta implements Interface.IModule.
@@ -34,16 +42,16 @@ func (m *Module) Name() string {
 	return "module.ratedClient"
 }
 
-func Do(req *http.Request, limitType int) (*http.Response, error) {
-	if mod.limiters[limitType] != nil {
-		if err := mod.limiters[limitType].Wait(req.Context()); err != nil {
+func (m *Module) Do(req *http.Request, limitType int) (*http.Response, error) {
+	if m.limiters[limitType] != nil {
+		if err := m.limiters[limitType].Wait(req.Context()); err != nil {
 			return nil, err
 		}
 	}
-	return mod.factory.Client(limitType).Do(req)
+	return m.factory.Client(limitType).Do(req)
 }
 
-func NewModule() Interface.IModule {
+func New() Interface.IModule {
 	m := &Module{
 		meta: Interface.MetaData{
 			Name: "module.ratedClient",

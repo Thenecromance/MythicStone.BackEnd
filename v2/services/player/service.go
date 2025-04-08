@@ -9,6 +9,16 @@ type Service struct {
 	Interface.MetaData
 }
 
+// Initialize implements Interface.IService.
+func (s *Service) Initialize() error {
+	return nil
+}
+
+// ShutDown implements Interface.IService.
+func (s *Service) ShutDown() error {
+	return nil
+}
+
 // Meta implements Interface.IService.
 func (s *Service) Meta() Interface.MetaData {
 	return s.MetaData

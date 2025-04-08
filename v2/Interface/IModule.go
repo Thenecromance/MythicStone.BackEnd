@@ -1,6 +1,8 @@
 package Interface
 
 type IModule interface {
+	Initializer
+
 	Meta() MetaData
 
 	Name() string

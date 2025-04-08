@@ -1,13 +1,18 @@
 package global
 
-import "github.com/spf13/cobra"
+import (
+	"MythicStone/v2/core"
+
+	"github.com/spf13/cobra"
+)
 
 var (
-	rootCmd *cobra.Command
+	RootCmd *cobra.Command
+	Engine  *core.Engine
 )
 
 func init() {
-	rootCmd = &cobra.Command{
+	RootCmd = &cobra.Command{
 		Use:   "root",
 		Short: "Root command",
 		Long:  `This is the root command`,

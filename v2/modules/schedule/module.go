@@ -1,12 +1,47 @@
-package schedule
+// / Auto-generated file
+package scheduleModule
 
-type Module struct{}
+import (
+	"MythicStone/v2/Interface"
+)
+
+type Module struct {
+	meta Interface.MetaData
+	// add your module specific fields here
+}
+
+// Initialize implements Interface.IModule.
+func (m *Module) Initialize() error {
+	return nil
+}
+
+// ShutDown implements Interface.IModule.
+func (m *Module) ShutDown() error {
+	return nil
+}
+
+// Meta implements Interface.IModule.
+func (m *Module) Meta() Interface.MetaData {
+	return m.meta
+}
 
 // Name implements Interface.IModule.
 func (m *Module) Name() string {
-	return "module.schedule"
+	return m.Meta().Name
 }
 
-func NewModule() *Module {
-	return &Module{}
+// Run implements Interface.IModule.
+func (m *Module) Run() error {
+	// if module need to run in a single thread(goroutine)
+	// put it here
+	return nil
+}
+
+func New() Interface.IModule {
+	return &Module{
+		meta: Interface.MetaData{
+			Name: "module.schedule",
+			Desc: "add your module description here",
+		},
+	}
 }

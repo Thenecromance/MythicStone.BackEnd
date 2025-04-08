@@ -1,4 +1,4 @@
-// Auto-generated file 
+// Auto-generated file
 package clientservice
 
 import (
@@ -6,11 +6,19 @@ import (
 	"MythicStone/v2/services/client/api"
 )
 
-    
 type Service struct {
-		meta Interface.MetaData
+	meta Interface.MetaData
 }
 
+// Initialize implements Interface.IService.
+func (s *Service) Initialize() error {
+	return nil
+}
+
+// ShutDown implements Interface.IService.
+func (s *Service) ShutDown() error {
+	return nil
+}
 
 // Meta implements Interface.IService.
 func (s *Service) Meta() Interface.MetaData {
@@ -28,11 +36,10 @@ func (s *Service) Name() string {
 }
 
 func New() Interface.IService {
-    return &Service{
-    	meta:Interface.MetaData{
+	return &Service{
+		meta: Interface.MetaData{
 			Name: "service.client",
-            Desc: "add description here",
+			Desc: "add description here",
 		},
-    }
+	}
 }
-            

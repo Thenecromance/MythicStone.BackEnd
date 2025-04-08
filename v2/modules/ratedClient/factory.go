@@ -1,4 +1,4 @@
-package ratedClient
+package ratedClientModule
 
 import "golang.org/x/time/rate"
 
@@ -15,7 +15,7 @@ func (cf *clientFactory) Client(limitType int) *safeClient {
 }
 
 func (cf *clientFactory) initialize() {
-	
+
 	// limiters initialize
 	{
 		cf.limiters = make([]*rate.Limiter, Count)

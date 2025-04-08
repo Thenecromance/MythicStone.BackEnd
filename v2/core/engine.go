@@ -44,10 +44,13 @@ func (e *Engine) GetModule(moduleName string) Interface.IModule {
 	return nil
 }
 
+// It will return nil if the service is not found
+// The service name should be in the format of "serviceName"
 func (e *Engine) AddService(service Interface.IService) {
 	e.services = append(e.services, service)
 }
 
+// GetService returns a service by name
 func (e *Engine) GetService(serviceName string) Interface.IService {
 	for _, service := range e.services {
 		if service.Name() == serviceName {
@@ -57,6 +60,8 @@ func (e *Engine) GetService(serviceName string) Interface.IService {
 	return nil
 }
 
+// Get returns a module or service by name
+// The name should be in the format of "module.moduleName" or "service.serviceName"
 func (e *Engine) Get(name string) interface{} {
 	split := strings.Split(name, ".")
 	if len(split) != 2 {
@@ -74,14 +79,18 @@ func (e *Engine) Get(name string) interface{} {
 	return nil
 }
 
-func (e *Engine) Add(object any) {
-	switch object.(type) {
-	case Interface.IModule:
-		e.AddModule(object.(Interface.IModule))
-	case Interface.IService:
-		e.AddService(object.(Interface.IService))
-	default:
-		panic("unknown type")
+// Add adds a module or service to the engine
+// It will panic if the type is unknown
+func (e *Engine) Add(objects ...any) {
+	for _, object := range objects {
+		switch object.(type) {
+		case Interface.IModule:
+			e.AddModule(object.(Interface.IModule))
+		case Interface.IService:
+			e.AddService(object.(Interface.IService))
+		default:
+			panic("unknown type")
+		}
 	}
 }
 
