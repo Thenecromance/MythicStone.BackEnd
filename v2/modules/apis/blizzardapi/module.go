@@ -12,12 +12,13 @@ type Module struct {
 
 // Initialize implements Interface.IModule.
 func (m *Module) Initialize() error {
-	panic("unimplemented")
+	return nil
 }
 
 // ShutDown implements Interface.IModule.
 func (m *Module) ShutDown() error {
-	panic("unimplemented")
+	// panic("unimplemented")
+	return nil
 }
 
 // Meta implements Interface.IModule.

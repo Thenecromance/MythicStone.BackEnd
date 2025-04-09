@@ -2,7 +2,6 @@ package ratedClientModule
 
 import (
 	"MythicStone/v2/Interface"
-	"net/http"
 
 	"golang.org/x/time/rate"
 )
@@ -40,15 +39,6 @@ func (m *Module) Run() error {
 // Name implements Interface.IModule.
 func (m *Module) Name() string {
 	return "module.ratedClient"
-}
-
-func (m *Module) Do(req *http.Request, limitType int) (*http.Response, error) {
-	if m.limiters[limitType] != nil {
-		if err := m.limiters[limitType].Wait(req.Context()); err != nil {
-			return nil, err
-		}
-	}
-	return m.factory.Client(limitType).Do(req)
 }
 
 func New() Interface.IModule {

@@ -3,20 +3,27 @@ package redisModule
 
 import (
 	"MythicStone/v2/Interface"
+
+	"github.com/redis/go-redis/v9"
+	"github.com/spf13/viper"
 )
 
 type Module struct {
 	meta Interface.MetaData
+
+	cli *redis.Client
 	// add your module specific fields here
 }
 
 // Initialize implements Interface.IModule.
 func (m *Module) Initialize() error {
+	viper.GetString("redis.addr")
 	return nil
 }
 
 // ShutDown implements Interface.IModule.
 func (m *Module) ShutDown() error {
+
 	return nil
 }
 

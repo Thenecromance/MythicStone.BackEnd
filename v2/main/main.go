@@ -9,6 +9,8 @@ import (
 	authModule "MythicStone/v2/modules/auth"
 	ratedClientModule "MythicStone/v2/modules/ratedClient"
 	scheduleModule "MythicStone/v2/modules/schedule"
+
+	_ "MythicStone/v2/initialize"
 )
 
 // load sequence should be :
