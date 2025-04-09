@@ -3,10 +3,11 @@ package log
 import (
 	"MythicStone/global"
 	"fmt"
-	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 	"os"
 	"time"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 // LevelEncoderMapping holds the mapping between string values and zapcore.LevelEncoder functions.
@@ -67,8 +68,6 @@ func parseLevel(level string) zapcore.Level {
 	}
 	return l
 }
-
-
 
 func load() (*zap.Config, error) {
 	customCfg := global.Setting.Log

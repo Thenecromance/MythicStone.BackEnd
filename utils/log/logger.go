@@ -1,8 +1,9 @@
 package log
 
 import (
-	"go.uber.org/zap"
 	"io"
+
+	"go.uber.org/zap"
 )
 
 var (
