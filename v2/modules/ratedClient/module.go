@@ -2,9 +2,14 @@ package ratedClientModule
 
 import (
 	"MythicStone/v2/Interface"
+	"MythicStone/v2/initialize"
 
 	"golang.org/x/time/rate"
 )
+
+func init() {
+	initialize.ModuleList = append(initialize.ModuleList, New())
+}
 
 type Module struct {
 	meta     Interface.MetaData

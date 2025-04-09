@@ -12,6 +12,10 @@ var (
 )
 
 func init() {
+	initCommand()
+}
+
+func initCommand() {
 	RootCmd = &cobra.Command{
 		Use:   "root",
 		Short: "Root command",

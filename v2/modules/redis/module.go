@@ -3,10 +3,15 @@ package redisModule
 
 import (
 	"MythicStone/v2/Interface"
+	"MythicStone/v2/initialize"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 )
+
+func init() {
+	initialize.ModuleList = append(initialize.ModuleList, New())
+}
 
 type Module struct {
 	meta Interface.MetaData
