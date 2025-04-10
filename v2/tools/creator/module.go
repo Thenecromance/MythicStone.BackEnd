@@ -24,6 +24,8 @@ func init() {
 	ModuleCommand.MarkPersistentFlagRequired("name")
 
 	ModuleCommand.PersistentFlags().StringVarP(&mod.Description, "description", "d", "add your module description here", "")
+
+	CreatorCommand.AddCommand(ModuleCommand)
 }
 
 type ModuleCreator struct {

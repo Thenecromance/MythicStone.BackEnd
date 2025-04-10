@@ -24,7 +24,7 @@ func init() {
 
 	ServiceCommand.PersistentFlags().StringVarP(&sc.Description, "description", "d", "add your module description here", "")
 
-	RootCommand.AddCommand(ServiceCommand)
+	CreatorCommand.AddCommand(ServiceCommand)
 }
 
 var sc ServiceCreator

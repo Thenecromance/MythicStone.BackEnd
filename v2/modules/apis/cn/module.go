@@ -1,4 +1,4 @@
-//Auto-generated file
+// Auto-generated file
 package cnModule
 
 import (

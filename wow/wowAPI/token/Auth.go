@@ -28,7 +28,6 @@ func updateNewToken() {
 		return
 	}
 	//log.Debug(string(buf))
-
 	err := json.Unmarshal(buf, &response)
 	if err != nil {
 		log.Error("unable to unmarshal token response , with error ", err, "\nbuffer is ", string(buf))
@@ -60,6 +59,7 @@ func request() []byte {
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
 
 	req.SetBasicAuth(global.Setting.Token.ClientID, global.Setting.Token.Token)
+
 	cli := http.Client{}
 
 	resp, err := cli.Do(req)
@@ -73,7 +73,6 @@ func request() []byte {
 		return nil
 	}
 	return buf
-
 }
 
 func GetToken() string {

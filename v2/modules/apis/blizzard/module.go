@@ -5,6 +5,15 @@ import (
 	"MythicStone/v2/Interface" // interface support do not edit
 	"MythicStone/v2/global"
 	"MythicStone/v2/initialize" // auto register support
+	"MythicStone/v2/modules/apis/blizzard/auth"
+	"MythicStone/v2/modules/apis/blizzard/class"
+	"MythicStone/v2/modules/apis/blizzard/helper"
+	mythicstoneinfo "MythicStone/v2/modules/apis/blizzard/mythicStoneInfo"
+	"MythicStone/v2/modules/apis/blizzard/race"
+	"MythicStone/v2/modules/apis/blizzard/specialization"
+	"sync"
+	"sync/atomic"
+	"time"
 )
 
 func init() {
@@ -16,6 +25,19 @@ type Module struct {
 	meta Interface.MetaData // all module's meta data will be stored here
 	// add your module specific fields here
 
+	// http client for request game data from blizzard's api
+	client Interface.IHttpClient
+
+	token       string
+	time_expire int64 // second
+
+	quit      atomic.Bool
+	waitToken sync.Mutex
+
+	classApi          class.ClassApi
+	mythicApi         mythicstoneinfo.MythicStoneInfo
+	raceApi           race.RaceApi
+	specializationApi specialization.SpecializationApi
 }
 
 // requestDependencies will request all of the dependencies for this module
@@ -44,11 +66,26 @@ func (m *Module) requestDependencies() {
 // Initialize implements Interface.IModule.
 func (m *Module) Initialize() error {
 	m.requestDependencies()
+
+	loadConfig()
+
+	go func() {
+		m.waitToken.Lock()
+		defer m.waitToken.Unlock()
+
+		m.token, m.time_expire = auth.Authorization()
+		_ = helper.SetUpAuthedToken(m.token)
+	}()
+
 	return nil
 }
 
 // ShutDown implements Interface.IModule.
 func (m *Module) ShutDown() error {
+	m.quit.Store(false)
+	m.client = nil // release the client(it's life cycle is managed by other module)
+	m.token = ""
+
 	return nil
 }
 
@@ -66,6 +103,19 @@ func (m *Module) Name() string {
 func (m *Module) Run() error {
 	// if module need to run in a single thread(goroutine)
 	// put it here
+
+	for m.quit.Load() {
+		//when update authorization token use
+		m.waitToken.Lock()
+		defer m.waitToken.Unlock()
+
+		<-time.NewTimer(time.Duration(m.time_expire) * time.Second).C
+		m.token, m.time_expire = auth.Authorization()
+		if err := helper.SetUpAuthedToken(m.token); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -78,4 +128,23 @@ func New() Interface.IModule {
 			// for example: []string{"ratedClient", "grom"}
 		},
 	}
+}
+
+// ---------------------------------------------------------------------------------//
+// api provider
+
+func (m *Module) Class() class.ClassApi {
+	return m.classApi
+}
+
+func (m *Module) MythicStoneInfo() mythicstoneinfo.MythicStoneInfo {
+	return m.mythicApi
+}
+
+func (m *Module) Race() race.RaceApi {
+	return m.raceApi
+}
+
+func (m *Module) Specialization() specialization.SpecializationApi {
+	return m.specializationApi
 }

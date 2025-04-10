@@ -3,6 +3,7 @@ package main
 import (
 	"MythicStone/v2/core"
 	"MythicStone/v2/global"
+	_ "MythicStone/v2/modules/config"
 	_ "MythicStone/v2/modules/zap"
 
 	/* _ "MythicStone/v2/modules/apiController"
