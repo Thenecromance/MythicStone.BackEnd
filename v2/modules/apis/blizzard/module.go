@@ -25,15 +25,19 @@ type Module struct {
 	meta Interface.MetaData // all module's meta data will be stored here
 	// add your module specific fields here
 
-	// http client for request game data from blizzard's api
+	// http client for request game data from blizzard's api this client is managed by other module
 	client Interface.IHttpClient
 
-	token       string
-	time_expire int64 // second
+	// authorization token
+	token string
+	// authorization token expire time, which is controlled by blizzard server
+	time_expire int64
+	// quit signal for the module
+	quit atomic.Bool
+	// when update blizzard auth token, need to block all of the request from other module
+	waitToken sync.RWMutex
 
-	quit      atomic.Bool
-	waitToken sync.Mutex
-
+	// all sub api category,
 	classApi          class.ClassApi
 	mythicApi         mythicstoneinfo.MythicStoneInfo
 	raceApi           race.RaceApi
@@ -69,6 +73,8 @@ func (m *Module) Initialize() error {
 
 	loadConfig()
 
+	// to reduce the initialize time, just let the first time token request run in a new thread (need to locked)
+	// if not locked, m.Run() will also raise a panic(just because of the token_expire time is not set)
 	go func() {
 		m.waitToken.Lock()
 		defer m.waitToken.Unlock()
@@ -105,11 +111,11 @@ func (m *Module) Run() error {
 	// put it here
 
 	for m.quit.Load() {
-		//when update authorization token use
+		//when update authorization token use write lock
 		m.waitToken.Lock()
 		defer m.waitToken.Unlock()
 
-		<-time.NewTimer(time.Duration(m.time_expire) * time.Second).C
+		<-time.NewTimer(time.Duration(m.time_expire-10*60 /*10 min*/) * time.Second).C
 		m.token, m.time_expire = auth.Authorization()
 		if err := helper.SetUpAuthedToken(m.token); err != nil {
 			return err

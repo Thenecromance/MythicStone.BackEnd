@@ -1,29 +1,58 @@
+// Auto-generated file
 package ratedClientModule
 
 import (
-	"MythicStone/v2/Interface"
-	"MythicStone/v2/initialize"
-
-	"golang.org/x/time/rate"
+	"MythicStone/v2/Interface" // interface support do not edit
+	"MythicStone/v2/global"
+	"MythicStone/v2/initialize" // auto register support
 )
 
 func init() {
+	//auto register module to the system
 	initialize.ModuleList = append(initialize.ModuleList, New())
 }
 
 type Module struct {
-	meta     Interface.MetaData
-	factory  *clientFactory
-	limiters []*rate.Limiter
+	meta Interface.MetaData // all module's meta data will be stored here
+	// add your module specific fields here
+
+	factory *clientFactory
+}
+
+// requestDependencies will request all of the dependencies for this module
+// do not edit this function
+func (m *Module) requestDependencies() {
+	// add your module specific dependencies here
+
+	// if the RequestedModule is nil, then don't need to do anything
+	if m.meta.RequestedModule == nil {
+		return
+	}
+
+	// initialize the dependices map
+	m.meta.Denpendices = make(map[string]Interface.IModule)
+
+	for _, moduleName := range m.meta.RequestedModule {
+		ptr := global.GetModule(moduleName) // request the module from the engine then store all of the ptr in the map
+		if ptr == nil {
+			continue
+		}
+		m.meta.Denpendices[moduleName] = ptr
+	}
+
 }
 
 // Initialize implements Interface.IModule.
 func (m *Module) Initialize() error {
+	m.requestDependencies()
+
+	m.factory = initFactory(100) // initialize the client factory with 100 clients
 	return nil
 }
 
 // ShutDown implements Interface.IModule.
 func (m *Module) ShutDown() error {
+	m.factory.close() // close all of the clients in the factory
 	return nil
 }
 
@@ -32,28 +61,25 @@ func (m *Module) Meta() Interface.MetaData {
 	return m.meta
 }
 
+// Name implements Interface.IModule.
+func (m *Module) Name() string {
+	return m.meta.Name
+}
+
 // Run implements Interface.IModule.
 func (m *Module) Run() error {
-	// panic("unimplemented")
-
-	// rated client don't need to be run
-	// this is just a placeholder to satisfy the interface
+	// if module need to run in a single thread(goroutine)
+	// put it here
 	return nil
 }
 
-// Name implements Interface.IModule.
-func (m *Module) Name() string {
-	return "module.ratedClient"
-}
-
 func New() Interface.IModule {
-	m := &Module{
+	return &Module{
 		meta: Interface.MetaData{
-			Name: "module.ratedClient",
-			Desc: "Rated client module",
+			Name:            "module.ratedClient",
+			Desc:            "rated client support",
+			RequestedModule: nil, // add your module dependencies here don't need to add "module." prefix
+			// for example: []string{"ratedClient", "grom"}
 		},
-		factory: newFactory(),
 	}
-
-	return m
 }
