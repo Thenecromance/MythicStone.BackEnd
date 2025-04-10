@@ -23,6 +23,8 @@ func (e *Engine) Run() {
 
 	e.gin.Run()
 
+	//todo: add a shutdown hook
+
 }
 
 func (e *Engine) AddModule(module Interface.IModule) {

@@ -3,10 +3,12 @@ package main
 import (
 	"MythicStone/v2/core"
 	"MythicStone/v2/global"
-	_ "MythicStone/v2/modules/apiController"
+	_ "MythicStone/v2/modules/zap"
+
+	/* _ "MythicStone/v2/modules/apiController"
 	_ "MythicStone/v2/modules/apis/blizzardapi"
 	_ "MythicStone/v2/modules/apis/cnapi"
-	_ "MythicStone/v2/modules/auth"
+	_ "MythicStone/v2/modules/auth" */
 	_ "MythicStone/v2/modules/ratedClient"
 	_ "MythicStone/v2/modules/schedule"
 
@@ -27,16 +29,6 @@ func main() {
 	// we need to add modules manually
 	// in the future, we will use dependency injection to add modules
 	// and remove this part
-
-	/* 	engine.Add(
-		apiControllerModule.New(),
-		authModule.New(),
-		ratedClientModule.New(),
-		scheduleModule.New(),
-
-		blizzardapiModule.New(),
-		cnapiModule.New(),
-	) */
 
 	// start the engine
 	engine.Run()
