@@ -14,8 +14,8 @@ var ModuleCommand = &cobra.Command{
 	Short: "create a new module for MythicStone v2",
 	Long:  `create a new module for MythicStone v2`,
 	Run: func(cmd *cobra.Command, args []string) {
-		loadTemplate()
-		printTemplate()
+		loadModuleTemplate()
+		createModule()
 	},
 }
 
@@ -24,8 +24,6 @@ func init() {
 	ModuleCommand.MarkPersistentFlagRequired("name")
 
 	ModuleCommand.PersistentFlags().StringVarP(&mod.Description, "description", "d", "add your module description here", "")
-
-	RootCommand.AddCommand(ModuleCommand)
 }
 
 type ModuleCreator struct {
@@ -34,7 +32,7 @@ type ModuleCreator struct {
 	Description string
 }
 
-func loadTemplate() {
+func loadModuleTemplate() {
 	buf, err := os.ReadFile("template/module/module.tmpl")
 	if err != nil {
 		fmt.Println("read file error", err)
@@ -43,7 +41,7 @@ func loadTemplate() {
 	mod.Content = string(buf)
 }
 
-func printTemplate() {
+func createModule() {
 	tmpl := template.Must(template.New("code").Parse(mod.Content))
 
 	os.Mkdir("./"+mod.ModuleName, os.ModePerm)
