@@ -1,13 +1,13 @@
 package main
 
 import (
-	"MythicStone/core"
-	"MythicStone/initialize"
-	"MythicStone/routers"
-	"MythicStone/services/clientService"
-	"MythicStone/services/dungeonService"
-	"MythicStone/services/opScoreService"
-	"MythicStone/utils/Config"
+	"MythicStone/v1/core"
+	"MythicStone/v1/initialize"
+	"MythicStone/v1/routers"
+	"MythicStone/v1/services/clientService"
+	"MythicStone/v1/services/dungeonService"
+	"MythicStone/v1/services/opScoreService"
+	"MythicStone/v1/utils/Config"
 )
 
 func main() {
