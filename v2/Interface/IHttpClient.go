@@ -2,9 +2,8 @@ package Interface
 
 import "net/http"
 
-// Http Client Interface for remote requests
+// IHttpClient defines an interface for making HTTP requests.
 type IHttpClient interface {
-
-	// Do Request
+	// Do sends an HTTP request and returns an HTTP response or an error.
 	Do(req *http.Request) (*http.Response, error)
 }

@@ -20,9 +20,9 @@ func (s *Schedule) Run() {
 
 func newCron() *cron.Cron {
 	chain := cron.WithChain(
-		cron.Recover(logger{}),
-		cron.SkipIfStillRunning(logger{}),
-		cron.DelayIfStillRunning(logger{}),
+	/* 	cron.Recover(logger{}),
+	cron.SkipIfStillRunning(logger{}),
+	cron.DelayIfStillRunning(logger{}), */
 	)
 
 	c := cron.New(chain)

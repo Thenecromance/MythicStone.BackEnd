@@ -1,6 +1,7 @@
-package main
+package creator
 
 import (
+	"MythicStone/v2/global"
 	"fmt"
 	"os"
 	"text/template"
@@ -25,7 +26,7 @@ func init() {
 
 	ModuleCommand.PersistentFlags().StringVarP(&mod.Description, "description", "d", "add your module description here", "")
 
-	CreatorCommand.AddCommand(ModuleCommand)
+	global.RootCmd.AddCommand(ModuleCommand)
 }
 
 type ModuleCreator struct {
@@ -35,7 +36,7 @@ type ModuleCreator struct {
 }
 
 func loadModuleTemplate() {
-	buf, err := os.ReadFile("template/module/module.tmpl")
+	buf, err := os.ReadFile("../resources/templates/module/module.tmpl")
 	if err != nil {
 		fmt.Println("read file error", err)
 		return
@@ -46,8 +47,10 @@ func loadModuleTemplate() {
 func createModule() {
 	tmpl := template.Must(template.New("code").Parse(mod.Content))
 
-	os.Mkdir("./"+mod.ModuleName, os.ModePerm)
-	outputFile, _ := os.Create("./" + mod.ModuleName + "/module.go")
+	tarDir := "./" + mod.ModuleName
+	filePath := tarDir + "/module.go"
+	os.Mkdir(tarDir, os.ModePerm)
+	outputFile, _ := os.Create(filePath)
 	defer outputFile.Close()
 
 	err := tmpl.Execute(outputFile, mod)

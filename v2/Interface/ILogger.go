@@ -1,34 +1,28 @@
 package Interface
 
 type ILogger interface {
-	// Debugf logs a debug message
+	// Debugf logs a formatted debug message.
 	Debugf(format string, args ...interface{})
-
-	// Infof logs an info message
+	// Infof logs a formatted info message.
 	Infof(format string, args ...interface{})
-
-	// Warnf logs a warning message
+	// Warnf logs a formatted warning message.
 	Warnf(format string, args ...interface{})
-
-	// Errorf logs an error message
+	// Errorf logs a formatted error message.
 	Errorf(format string, args ...interface{})
-
-	// Fatalf logs a fatal message
+	// Fatalf logs a formatted fatal message and exits the application.
 	Fatalf(format string, args ...interface{})
-
-	// Panicf logs a panic message
+	// Panicf logs a formatted panic message and panics.
 	Panicf(format string, args ...interface{})
-
-	// Debug logs a debug message
+	// Debug logs a debug message.
 	Debug(args ...interface{})
-	// Info logs an info message
+	// Info logs an info message.
 	Info(args ...interface{})
-	// Warn logs a warning message
+	// Warn logs a warning message.
 	Warn(args ...interface{})
-	// Error logs an error message
+	// Error logs an error message.
 	Error(args ...interface{})
-	// Fatal logs a fatal message
+	// Fatal logs a fatal message and exits the application.
 	Fatal(args ...interface{})
-	// Panic logs a panic message
+	// Panic logs a panic message and panics.
 	Panic(args ...interface{})
 }

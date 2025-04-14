@@ -17,11 +17,11 @@ func init() {
 
 func initCommand() {
 	RootCmd = &cobra.Command{
-		Use:   "root",
+		Use:   "",
 		Short: "Root command",
 		Long:  `This is the root command`,
 		Run: func(cmd *cobra.Command, args []string) {
-			cmd.Help()
+
 		},
 	}
 }

@@ -2,7 +2,6 @@ package race
 
 import (
 	"MythicStone/v2/modules/apis/blizzard/helper"
-	"strconv"
 )
 
 const path = "playable-race"
@@ -20,7 +19,7 @@ func (r *RaceApi) Index() {
 // Race retrieves race information from Blizzard API based on the provided race ID.
 // It constructs a GET request to fetch static race data using the specified raceId parameter.
 func (r *RaceApi) Race(raceId int) {
-	sub := "/" + strconv.FormatInt(i, 10)
-	req := helper.NewReqeust("GET", path, sub, "static")
+	// sub := "/" + strconv.FormatInt(i, 10)
+	// req := helper.NewReqeust("GET", path, sub, "static")
 
 }

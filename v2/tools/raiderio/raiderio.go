@@ -1,6 +1,7 @@
-package main
+package raiderio
 
 import (
+	"MythicStone/v2/global"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 )
 
 func init() {
+	global.RootCmd.AddCommand(RaiderioCommand)
 	setupCommands()
 	client = &http.Client{}
 	playerlist = NewConcurrentSet[string]()
@@ -132,7 +134,7 @@ func WriteToFile() {
 
 }
 
-func main() {
+/* func main() {
 
 	if err := RaiderioCommand.Execute(); err != nil {
 		panic(err)
@@ -144,3 +146,4 @@ func main() {
 	for {
 	}
 }
+*/
