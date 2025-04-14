@@ -5,12 +5,14 @@ import (
 	"strconv"
 )
 
-func (m *MythicStoneInfo) PeriodIndex() {
+func (m *MythicKeystoneDungeon) PeriodIndex() string {
 	const sub = "period/index"
 	req := helper.NewReqeust("GET", path, sub, "dynamic")
+	return m.doRequest(req)
 }
 
-func (m *MythicStoneInfo) Period(periodId int) {
+func (m *MythicKeystoneDungeon) Period(periodId int) string {
 	sub := "period/" + strconv.FormatInt(int64(periodId), 10)
 	req := helper.NewReqeust("GET", path, sub, "dynamic")
+	return m.doRequest(req)
 }

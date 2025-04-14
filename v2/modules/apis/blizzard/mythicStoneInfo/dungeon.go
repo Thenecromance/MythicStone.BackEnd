@@ -5,12 +5,14 @@ import (
 	"strconv"
 )
 
-func (m *MythicStoneInfo) DungeonIndex() {
+func (m *MythicKeystoneDungeon) DungeonIndex() string {
 	const sub = "dungeon/index"
 	req := helper.NewReqeust("GET", path, sub, "dynamic")
+	return m.doRequest(req)
 }
 
-func (m *MythicStoneInfo) Dungeon(dungeonId int) {
+func (m *MythicKeystoneDungeon) Dungeon(dungeonId int) string {
 	sub := "dungeon/" + strconv.FormatInt(int64(dungeonId), 10)
 	req := helper.NewReqeust("GET", path, sub, "dynamic")
+	return m.doRequest(req)
 }

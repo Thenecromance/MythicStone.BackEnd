@@ -31,7 +31,7 @@ import (
 // 4. run
 
 var ServerCommand = &cobra.Command{
-	Use:   "start server",
+	Use:   "server",
 	Short: "run the server with options",
 
 	Run: func(cmd *cobra.Command, args []string) {

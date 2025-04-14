@@ -34,14 +34,14 @@ func (s *Service) requestDependencies() {
 	}
 
 	// initialize the dependices map
-	s.meta.Denpendices = make(map[string]Interface.IModule)
+	s.meta.Dependencies = make(map[string]Interface.IModule)
 
 	for _, moduleName := range s.meta.RequestedModule {
 		ptr := global.GetModule(moduleName) // request the module from the engine then store all of the ptr in the map
 		if ptr == nil {
 			continue
 		}
-		s.meta.Denpendices[moduleName] = ptr
+		s.meta.Dependencies[moduleName] = ptr
 	}
 
 }

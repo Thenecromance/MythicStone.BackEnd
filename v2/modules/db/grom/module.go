@@ -1,4 +1,4 @@
-//Auto-generated file
+// Auto-generated file
 package gromModule
 
 import (
@@ -29,14 +29,14 @@ func (m *Module) requestDependencies() {
 	}
 
 	// initialize the dependices map
-	m.meta.Denpendices = make(map[string]Interface.IModule)
+	m.meta.Dependencies = make(map[string]Interface.IModule)
 
 	for _, moduleName := range m.meta.RequestedModule {
 		ptr := global.GetModule(moduleName) // request the module from the engine then store all of the ptr in the map
 		if ptr == nil {
 			continue
 		}
-		m.meta.Denpendices[moduleName] = ptr
+		m.meta.Dependencies[moduleName] = ptr
 	}
 
 }

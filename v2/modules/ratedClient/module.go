@@ -5,6 +5,7 @@ import (
 	"MythicStone/v2/Interface" // interface support do not edit
 	"MythicStone/v2/global"
 	"MythicStone/v2/initialize" // auto register support
+	"net/http"
 )
 
 func init() {
@@ -30,14 +31,14 @@ func (m *Module) requestDependencies() {
 	}
 
 	// initialize the dependices map
-	m.meta.Denpendices = make(map[string]Interface.IModule)
+	m.meta.Dependencies = make(map[string]Interface.IModule)
 
 	for _, moduleName := range m.meta.RequestedModule {
 		ptr := global.GetModule(moduleName) // request the module from the engine then store all of the ptr in the map
 		if ptr == nil {
 			continue
 		}
-		m.meta.Denpendices[moduleName] = ptr
+		m.meta.Dependencies[moduleName] = ptr
 	}
 
 }
@@ -81,5 +82,13 @@ func New() Interface.IModule {
 			RequestedModule: nil, // add your module dependencies here don't need to add "module." prefix
 			// for example: []string{"ratedClient", "grom"}
 		},
+	}
+}
+
+//----------------------
+
+func (m *Module) GetClient(clientType int) func(*http.Request) (*http.Response, error) {
+	return func(req *http.Request) (*http.Response, error) {
+		return m.factory.Do(clientType, req)
 	}
 }

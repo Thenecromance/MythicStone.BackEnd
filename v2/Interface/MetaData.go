@@ -7,6 +7,6 @@ type MetaData struct {
 	Desc string
 	// RequestedModule lists the names of other modules that this module depends on.
 	RequestedModule []string
-	// Denpendices maps the names of dependent modules to their respective implementations.
-	Denpendices map[string]IModule
+	// Dependencies maps the names of dependent modules to their respective implementations.
+	Dependencies map[string]IModule
 }
