@@ -3,17 +3,18 @@ package main
 import (
 	"MythicStone/v2/core"
 	"MythicStone/v2/global"
-
 	_ "MythicStone/v2/tools/creator"
 	_ "MythicStone/v2/tools/raiderio"
-
-	_ "MythicStone/v2/modules/config"
-	_ "MythicStone/v2/modules/zap"
 	"fmt"
 	"os"
 
+	blizzardModule "MythicStone/v2/modules/apis/blizzard"
+	"MythicStone/v2/modules/apis/blizzard/class"
+	_ "MythicStone/v2/modules/config"
+	_ "MythicStone/v2/modules/zap"
+
 	/* _ "MythicStone/v2/modules/apiController"
-	_ "MythicStone/v2/modules/apis/blizzardapi"
+
 	_ "MythicStone/v2/modules/apis/cnapi"
 	_ "MythicStone/v2/modules/auth" */
 	_ "MythicStone/v2/modules/ratedClient"
@@ -44,11 +45,27 @@ var ServerCommand = &cobra.Command{
 
 		// start the engine
 		engine.Run()
+		fmt.Println("Test")
+		// Simplified logger retrieval using global.GetModuleAs
+		if blizzard, ok := global.GetModuleAs[*blizzardModule.Module]("module.blizzard"); ok {
+			fmt.Println(blizzard.Name())
+			if clssAPI, ok := blizzard.GetApi("playable-class").(*class.ClassApi); ok {
+				fmt.Println(clssAPI)
+				fmt.Println(clssAPI.ClassesIndex())
+			} else {
+				fmt.Println("Error")
+			}
+		} else {
+			fmt.Print("Shit")
+			return
+		}
+
 	},
 }
 
 func init() {
 	global.RootCmd.AddCommand(ServerCommand)
+	global.Logger.Info("Initialize ")
 }
 func main() {
 
