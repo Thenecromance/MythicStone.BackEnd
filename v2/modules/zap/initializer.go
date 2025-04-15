@@ -5,6 +5,7 @@ import (
 	"go.uber.org/zap"
 )
 
+// initialize sets up the logger configuration and initializes the logger instances.
 func (m *Module) initialize() error {
 	viper.SetDefault("logger.level", "info")
 	viper.SetDefault("logger.format", "json")

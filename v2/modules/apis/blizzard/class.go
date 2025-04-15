@@ -1,12 +1,23 @@
 package blizzardModule
 
-import "MythicStone/v2/modules/apis/blizzard/common"
+import (
+	"fmt"
+)
 
-type PlayableClass struct {
-	common.BaseApi
+const (
+	playableClassPath = "playable-class"
+)
+
+type PlayableClass string
+
+func (PlayableClass) Index() []byte {
+	path := playableClassPath + "/index"
+	nspc := "static"
+	return requestHandler(path, nspc)
 }
 
-func (p *PlayableClass) Index() []byte {
-
-	return nil
+func (PlayableClass) Class(id int) []byte {
+	path := fmt.Sprintf("%s/%d", playableClassPath, id)
+	nspc := "static"
+	return requestHandler(path, nspc)
 }
