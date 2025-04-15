@@ -1,102 +1,59 @@
-// Auto-generated file
 package zapModule
 
 import (
-	"MythicStone/v2/Interface" // interface support do not edit
-	"MythicStone/v2/global"
-	"MythicStone/v2/initialize" // auto register support
+	"context"
+	"time"
 
+	"github.com/gin-gonic/gin"
+	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
 
-func init() {
-	//auto register module to the system
-	initialize.ModuleList = append(initialize.ModuleList, New())
-}
-
 type Module struct {
-	meta Interface.MetaData // all module's meta data will be stored here
-	// add your module specific fields here
-
-	_logger *zap.SugaredLogger
+	logger *zap.Logger
+	sugar  *zap.SugaredLogger
 }
 
-// requestDependencies will request all of the dependencies for this module
-// do not edit this function
-func (m *Module) requestDependencies() {
-	// add your module specific dependencies here
-
-	// if the RequestedModule is nil, then don't need to do anything
-	if m.meta.RequestedModule == nil {
-		return
-	}
-
-	// initialize the dependices map
-	m.meta.Dependencies = make(map[string]Interface.IModule)
-
-	for _, moduleName := range m.meta.RequestedModule {
-		ptr := global.GetModule(moduleName) // request the module from the engine then store all of the ptr in the map
-		if ptr == nil {
-			continue
-		}
-		m.meta.Dependencies[moduleName] = ptr
-	}
-
+// Logger returns the underlying zap.Logger instance.
+func (m *Module) Logger() *zap.Logger {
+	return m.logger
 }
 
-// Initialize implements Interface.IModule.
-func (m *Module) Initialize() error {
-	m.requestDependencies()
+// SugaredLogger returns the zap.SugaredLogger instance for structured logging.
+func (m *Module) SugaredLogger() *zap.SugaredLogger {
+	return m.sugar
+}
 
-	// load zap config by viper.....
-	m._logger = zap.Must(getConfig().Build()).Sugar()
-
-	m.Logger().Info("zap logger initialized")
+// shutdown ensures that the logger resources are properly flushed and closed.
+func (m *Module) shutdown(ctx context.Context) error {
+	m.logger.Sync()
+	m.sugar.Sync()
 	return nil
 }
 
-// ShutDown implements Interface.IModule.
-func (m *Module) ShutDown() error {
-	// sync the data before release
+func (m *Module) MiddleWare() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		t := time.Now()
 
-	return m._logger.Sync()
+		c.Next()
 
-}
+		// 请求后
+		latency := time.Since(t)
+		// 获取发送的 status
+		status := c.Writer.Status()
 
-// Meta implements Interface.IModule.
-func (m *Module) Meta() Interface.MetaData {
-	return m.meta
-}
-
-// Name implements Interface.IModule.
-func (m *Module) Name() string {
-	return m.meta.Name
-}
-
-// Run implements Interface.IModule.
-func (m *Module) Run() error {
-	// if module need to run in a single thread(goroutine)
-	// put it here
-	return nil
-}
-
-func New() Interface.IModule {
-	return &Module{
-		meta: Interface.MetaData{
-			Name:            "module.zap",
-			Desc:            "zap logger suppport",
-			RequestedModule: nil, // add your module dependencies here don't need to add "module." prefix
-			// for example: []string{"ratedClient", "grom"}
-		},
+		m.sugar.Infof("[%s][%s][%d]cost %s", c.Request.URL.Path, c.Request.Method, status, latency)
 	}
 }
 
-//---------------------------- module's specific function ----------------------------//
-// add your module specific function here
+// New creates a new instance of the Module and registers lifecycle hooks.
+func New(lc fx.Lifecycle) *Module {
+	m := &Module{}
+	m.initialize()
 
-// Logger will return the logger instance
-// just easily to share the logger instance
-// but still need to care about the it's life cycle still be controlled by the module
-func (m *Module) Logger() Interface.ILogger {
-	return m._logger
+	lc.Append(fx.Hook{
+		OnStop: m.shutdown,
+	})
+
+	return m
 }

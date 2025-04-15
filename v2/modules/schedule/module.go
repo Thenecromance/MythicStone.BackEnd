@@ -1,85 +1,52 @@
-// Auto-generated file
 package scheduleModule
 
 import (
-	"MythicStone/v2/Interface" // interface support do not edit
-	"MythicStone/v2/global"
-	"MythicStone/v2/initialize" // auto register support
 	zapModule "MythicStone/v2/modules/zap"
+	"context"
+
+	"github.com/robfig/cron/v3"
+	"go.uber.org/fx"
+	"go.uber.org/zap"
 )
 
-func init() {
-	//auto register module to the system
-	initialize.ModuleList = append(initialize.ModuleList, New())
-}
-
 type Module struct {
-	meta Interface.MetaData // all module's meta data will be stored here
-	// add your module specific fields here
-	logger Interface.ILogger
+	_logger  *zap.SugaredLogger
+	schedule *cron.Cron
 }
 
-// requestDependencies will request all of the dependencies for this module
-// do not edit this function
-func (m *Module) requestDependencies() {
-	// add your module specific dependencies here
+func (m *Module) AddSchedule(spec string, job func()) (cron.EntryID, error) {
+	return m.schedule.AddFunc(spec, job)
+}
 
-	// if the RequestedModule is nil, then don't need to do anything
-	if m.meta.RequestedModule == nil {
-		return
+func (m *Module) RemoveSchedule(id cron.EntryID) {
+	m.schedule.Remove(id)
+}
+func (m *Module) Start() {
+	m.schedule.Start()
+}
+
+func (m *Module) Stop() {
+	m.schedule.Stop()
+}
+
+func New(lc fx.Lifecycle, logger *zapModule.Module) *Module {
+	m := &Module{
+		_logger:  logger.SugaredLogger(),
+		schedule: cron.New(cron.WithSeconds()),
 	}
 
-	// initialize the dependices map
-	m.meta.Dependencies = make(map[string]Interface.IModule)
-
-	for _, moduleName := range m.meta.RequestedModule {
-		ptr := global.GetModule(moduleName) // request the module from the engine then store all of the ptr in the map
-		if ptr == nil {
-			continue
-		}
-		m.meta.Dependencies[moduleName] = ptr
-	}
-
-}
-
-// Initialize implements Interface.IModule.
-func (m *Module) Initialize() error {
-	m.requestDependencies()
-	m.logger = m.meta.Dependencies["module.zap"].(*zapModule.Module).Logger()
-	m.logger.Info(m.Name() + " module initializing...")
-
-	return nil
-}
-
-// ShutDown implements Interface.IModule.
-func (m *Module) ShutDown() error {
-	return nil
-}
-
-// Meta implements Interface.IModule.
-func (m *Module) Meta() Interface.MetaData {
-	return m.meta
-}
-
-// Name implements Interface.IModule.
-func (m *Module) Name() string {
-	return m.meta.Name
-}
-
-// Run implements Interface.IModule.
-func (m *Module) Run() error {
-	// if module need to run in a single thread(goroutine)
-	// put it here
-	return nil
-}
-
-func New() Interface.IModule {
-	return &Module{
-		meta: Interface.MetaData{
-			Name:            "module.schedule",
-			Desc:            "cron implements for timing jobs",
-			RequestedModule: []string{"module.zap"}, // add your module dependencies here don't need to add "module." prefix
-			// for example: []string{"ratedClient", "grom"}
+	lc.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error {
+			m._logger.Info("initialize schedule modules...")
+			m.schedule.Start()
+			return nil
 		},
-	}
+		OnStop: func(ctx context.Context) error {
+			m._logger.Info("stop schedule modules...")
+			m.schedule.Stop()
+			return nil
+		},
+	})
+
+	return m
 }
