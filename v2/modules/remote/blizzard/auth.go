@@ -31,7 +31,7 @@ func (m *Module) parseToken(buf []byte) {
 	m.token = response.AccessToken
 }
 
-func (m *Module) Authorization() {
+func (m *Module) authorization() {
 
 	m.authLock.Lock()
 	defer m.authLock.Unlock()

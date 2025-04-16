@@ -5,28 +5,35 @@ import (
 	"MythicStone/v1/wow/ratedClient"
 	"io"
 	"net/http"
+	"time"
 )
 
-func request(req *http.Request) []byte {
-
+func request(req *http.Request) ([]byte, int) {
 	if accessToken == "" {
 		auth()
 	}
 
 	req.Header.Add("Authorization", "Bearer "+accessToken)
 
-	resp, err := ratedClient.Do(req, ratedClient.WarCraftLog)
-	if err != nil {
-		log.Error("fail to request data from netEase, err: ", err)
-		return nil
-	}
+	for {
+		resp, err := ratedClient.Do(req, ratedClient.WarCraftLog)
+		if err != nil {
+			log.Error("Failed to request data from WarCraftLog, err: ", err)
+			return nil, 404
+		}
 
-	defer resp.Body.Close()
+		defer resp.Body.Close()
 
-	if buf, err := io.ReadAll(resp.Body); err != nil {
-		log.Error("fail to request data from netEase, err: ", err)
-		return nil
-	} else {
-		return buf
+		if resp.StatusCode == 200 {
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				log.Error("Failed to read response body, err: ", err)
+				return nil, resp.StatusCode
+			}
+			return buf, resp.StatusCode
+		}
+
+		log.Warnf("Request failed with status code %d. Retrying...", resp.StatusCode)
+		time.Sleep(10 * time.Second) // Wait before retrying
 	}
 }

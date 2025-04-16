@@ -1,7 +1,7 @@
 package blizzardModule
 
 import (
-	"MythicStone/v2/modules/apis/blizzard/helper"
+	"MythicStone/v2/modules/remote/blizzard/helper"
 	scheduleModule "MythicStone/v2/modules/schedule"
 	zapModule "MythicStone/v2/modules/zap"
 	"context"
@@ -43,6 +43,9 @@ type Module struct {
 	cli    *helper.RatedClient
 
 	PlayableClass
+	PlayableRace
+	Specialization
+	MythicDungeon
 }
 
 func (m *Module) makeRequest(region, locale, path, nspc string) *http.Request {
@@ -96,11 +99,11 @@ func New(lc fx.Lifecycle,
 	m.client_id = viper.GetString(tag + ".client_id")
 	m.client_secret = viper.GetString(tag + ".client_secret")
 	requestHandler = m.do
-	m.Authorization()
+	m.authorization()
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 
-			schedule.AddSchedule("0 0 */23 * * ?", m.Authorization)
+			schedule.AddSchedule("0 0 */23 * * ?", m.authorization)
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {

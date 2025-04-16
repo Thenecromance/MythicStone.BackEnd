@@ -6,12 +6,13 @@ import (
 	"MythicStone/v1/utils/log"
 	"encoding/json"
 	"fmt"
-	"gorm.io/gorm/clause"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"sync"
+
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -54,10 +55,12 @@ type GraphQLResponse struct {
 }
 
 type ServerResult struct {
-	Id         int    `json:"id"`
-	Name       string `json:"name"`
-	Characters int    `json:"characters"`
-	Finished   bool   `json:"finished"`
+	Id   int    `json:"id"`
+	Name string `json:"name"`
+	// Characters int    `json:"characters"`
+	PageIndex int `json:"pages"`
+
+	Finished bool `json:"finished"`
 }
 
 type ErrorResponse struct {
@@ -101,7 +104,7 @@ func RequestPlayerByServerWithPages(serverIdx, playerPage int) (players []*warcr
 
 	req, _ := http.NewRequest("POST", apiUrl, reqBody)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	buf := request(req)
+	buf, _ := request(req)
 
 	resp := ErrorResponse{}
 	json.Unmarshal(buf, &resp)
@@ -130,45 +133,48 @@ func RequestPlayerByServerWithPages(serverIdx, playerPage int) (players []*warcr
 	return
 }
 
-func RequestPlayerByServer(server *ServerResult) (players []*warcraftModel.PlayerModel, err error) {
-	splitPages := server.Characters/2000 + 1
+// RequestPlayerByServerPage requests player data for a given server using multiple threads.
+// If any thread encounters an error, the entire request is considered failed, and an error is returned.
+func RequestPlayerByServerPage(server *ServerResult) (players []*warcraftModel.PlayerModel, err error) {
 
 	var lock sync.Mutex
-	var wg sync.WaitGroup
+	// var wg sync.WaitGroup
+	var requestFailed bool
 
 	players = make([]*warcraftModel.PlayerModel, 0)
-	for i := 1; i <= splitPages; i++ {
-		go func(i int) {
-			wg.Add(1)
-			defer wg.Done()
 
-			pagePlayers, err := RequestPlayerByServerWithPages(server.Id, i)
-			if err != nil {
-				log.Info(err)
-			}
-			if pagePlayers == nil {
-				log.Infof("pagePlayers is nil  %s %d", server.Name, i)
-				return
-			}
-
-			for j := 0; j < len(pagePlayers); j++ {
-				pagePlayers[j].Realm = server.Name
-			}
-
-			{
-				lock.Lock()
-				defer lock.Unlock()
-
-				global.DB.Clauses(
-					clause.OnConflict{UpdateAll: true}).CreateInBatches(pagePlayers, 100)
-				buf, _ := json.Marshal(pagePlayers)
-				os.WriteFile(fmt.Sprintf("./data/%s-%d-%d.json", server.Name, server.Id, i), buf, 0644)
-
-				players = append(players, pagePlayers...)
-			}
-		}(i)
+	pagePlayers, pageErr := RequestPlayerByServerWithPages(server.Id, server.PageIndex)
+	if pageErr != nil {
+		log.Error("Error requesting page:", server.PageIndex, "for server:", server.Name, "Error:", pageErr)
+		lock.Lock()
+		requestFailed = true
+		lock.Unlock()
+		return
 	}
-	wg.Wait()
+
+	if pagePlayers == nil {
+		log.Warnf("No players found for server %s on page %d", server.Name, server.PageIndex)
+		return
+	}
+
+	for j := 0; j < len(pagePlayers); j++ {
+		pagePlayers[j].Realm = server.Name
+	}
+
+	lock.Lock()
+	defer lock.Unlock()
+
+	global.DB.Clauses(
+		clause.OnConflict{UpdateAll: true}).CreateInBatches(pagePlayers, 100)
+	buf, _ := json.Marshal(pagePlayers)
+	os.WriteFile(fmt.Sprintf("./data/%s-%d-%d.json", server.Name, server.Id, server.PageIndex), buf, 0644)
+
+	players = append(players, pagePlayers...)
+
+	if requestFailed {
+		return nil, fmt.Errorf("failed to request data for server: %s", server.Name)
+	}
+
 	return players, nil
 }
 
@@ -212,7 +218,7 @@ func requestAllServersPlayerCount(ServerPage int) []ServerResult {
 
 	req, _ := http.NewRequest("POST", apiUrl, reqBody)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	buf := request(req)
+	buf, _ := request(req)
 
 	var Response struct {
 		Data struct {
@@ -238,13 +244,16 @@ func requestAllServersPlayerCount(ServerPage int) []ServerResult {
 	servers := make([]ServerResult, 0)
 
 	for _, server := range Response.Data.WorldData.Region.Servers.Data {
-		result := ServerResult{
-			Id:         id,
-			Name:       server.Name,
-			Characters: server.Characters.Total,
+		for pageidx := 0; pageidx < (server.Characters.Total/2000)+1; pageidx++ {
+			result := ServerResult{
+				Id:        id,
+				Name:      server.Name,
+				PageIndex: pageidx + 1,
+			}
+			servers = append(servers, result)
 		}
+
 		id++
-		servers = append(servers, result)
 	}
 
 	return servers
