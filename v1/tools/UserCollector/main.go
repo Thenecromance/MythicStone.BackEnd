@@ -115,7 +115,7 @@ func processServers(serverList []WarCraftLog.ServerResult) {
 	log.Info("Processing servers in groups of 100...")
 	var wg sync.WaitGroup
 	var quit atomic.Bool
-	groupSize := 500
+	groupSize := 100
 
 	for start := 0; start < len(serverList); start += groupSize {
 		if quit.Load() {
@@ -140,7 +140,7 @@ func processServers(serverList []WarCraftLog.ServerResult) {
 			server := group[i]
 
 			if server.Finished {
-				log.Info("Skipping server (already finished):", server.Name)
+				// log.Info("Skipping server (already finished):", server.Name)
 				wg.Done()
 				continue
 			}

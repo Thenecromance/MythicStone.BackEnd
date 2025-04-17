@@ -12,9 +12,6 @@ import (
 
 func init() {
 
-	viper.SetDefault(tag+".auth_url", "https://us.battle.net/oauth/token")
-	viper.SetDefault(tag+".client_id", "")
-	viper.SetDefault(tag+".client_secret", "")
 }
 func (m *Module) parseToken(buf []byte) {
 	var response struct {

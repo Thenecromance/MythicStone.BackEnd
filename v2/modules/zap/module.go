@@ -5,9 +5,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
+
+func init() {
+	DefaultConfig()
+}
 
 type Module struct {
 	logger *zap.Logger
@@ -44,16 +47,4 @@ func (m *Module) MiddleWare() gin.HandlerFunc {
 
 		m.sugar.Infof("[%s][%s][%d]cost %s", c.Request.URL.Path, c.Request.Method, status, latency)
 	}
-}
-
-// New creates a new instance of the Module and registers lifecycle hooks.
-func New(lc fx.Lifecycle) *Module {
-	m := &Module{}
-	m.initialize()
-
-	lc.Append(fx.Hook{
-		OnStop: m.shutdown,
-	})
-
-	return m
 }

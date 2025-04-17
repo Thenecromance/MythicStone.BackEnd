@@ -10,11 +10,7 @@ import (
 )
 
 func init() {
-	viper.SetDefault("redis.host", "localhost")
-	viper.SetDefault("redis.port", 6379)
-	viper.SetDefault("redis.password", "")
-	viper.SetDefault("redis.db", 0)
-	viper.SetDefault("redis.max_retries", 0)
+	DefaultConfig()
 }
 
 // // Module represents the Redis module with its client and logger.
@@ -118,7 +114,7 @@ func init() {
 // 	return m
 // }
 
-func New(lc fx.Lifecycle, log zapModule.Module) *redis.Client {
+func New(lc fx.Lifecycle, log *zapModule.Module) *redis.Client {
 	cli := redis.NewClient(&redis.Options{
 		Addr:       viper.GetString("redis.host") + ":" + viper.GetString("redis.port"),
 		Password:   viper.GetString("redis.password"),

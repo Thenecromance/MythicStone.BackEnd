@@ -8,7 +8,7 @@ import (
 
 type Module struct{}
 
-func New(lc fx.Lifecycle) *Module {
+func FxNew(lc fx.Lifecycle) *Module {
 	m := &Module{}
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

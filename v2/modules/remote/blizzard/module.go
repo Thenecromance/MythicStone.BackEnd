@@ -2,15 +2,10 @@ package blizzardModule
 
 import (
 	"MythicStone/v2/modules/remote/blizzard/helper"
-	scheduleModule "MythicStone/v2/modules/schedule"
-	zapModule "MythicStone/v2/modules/zap"
-	"context"
 	"fmt"
 	"net/http"
 	"sync"
 
-	"github.com/spf13/viper"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
 
@@ -24,8 +19,7 @@ var requestHandler = func(path, nspc string) []byte {
 }
 
 func init() {
-	viper.SetDefault(tag+".region", "us")
-	viper.SetDefault(tag+".locale", "en_US")
+	DefaultConfig()
 }
 
 type Module struct {
@@ -83,33 +77,4 @@ func (m *Module) do(path, nspc string) []byte {
 		return nil
 	}
 	return buf
-}
-
-func New(lc fx.Lifecycle,
-	logger *zapModule.Module,
-	schedule *scheduleModule.Module,
-) *Module {
-	m := &Module{
-		_logger: logger.SugaredLogger(),
-		cli:     helper.NewRatedClient(),
-	}
-	m.region = viper.GetString(tag + ".region")
-	m.locale = viper.GetString(tag + ".locale")
-	m.auth_url = viper.GetString(tag + ".auth_url")
-	m.client_id = viper.GetString(tag + ".client_id")
-	m.client_secret = viper.GetString(tag + ".client_secret")
-	requestHandler = m.do
-	m.authorization()
-	lc.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
-
-			schedule.AddSchedule("0 0 */23 * * ?", m.authorization)
-			return nil
-		},
-		OnStop: func(ctx context.Context) error {
-			return nil
-		},
-	})
-
-	return m
 }

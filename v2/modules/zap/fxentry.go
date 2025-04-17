@@ -1,0 +1,15 @@
+package zapModule
+
+import "go.uber.org/fx"
+
+// New creates a new instance of the Module and registers lifecycle hooks.
+func FxNew(lc fx.Lifecycle) *Module {
+	m := &Module{}
+	m.initialize()
+
+	lc.Append(fx.Hook{
+		OnStop: m.shutdown,
+	})
+
+	return m
+}
