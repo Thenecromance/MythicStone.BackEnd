@@ -2,6 +2,7 @@ package blizzardModule
 
 import (
 	"MythicStone/v2/modules/remote/blizzard/helper"
+	"context"
 	"fmt"
 	"net/http"
 	"sync"
@@ -14,7 +15,7 @@ const (
 	url_formatter = "https://%s.api.blizzard.com/data/wow/%s?namespace=%s&locale=%s"
 )
 
-var requestHandler = func(path, nspc string) []byte {
+var requestHandler = func(ctx context.Context, path, nspc string) []byte {
 	return nil
 }
 
@@ -42,7 +43,7 @@ type Module struct {
 	MythicDungeon
 }
 
-func (m *Module) makeRequest(region, locale, path, nspc string) *http.Request {
+func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc string) *http.Request {
 	m.authLock.RLock()
 	defer m.authLock.RUnlock()
 	namespace := fmt.Sprintf("%s-us", nspc)
@@ -51,7 +52,7 @@ func (m *Module) makeRequest(region, locale, path, nspc string) *http.Request {
 
 	m._logger.Debugf("build blizzard api url: %s", url)
 	// Create a new HTTP GET request.
-	req, err := http.NewRequest("GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		// Handle error (e.g., log it or return it).
 		return nil
@@ -64,8 +65,8 @@ func (m *Module) makeRequest(region, locale, path, nspc string) *http.Request {
 	return req
 }
 
-func (m *Module) do(path, nspc string) []byte {
-	req := m.makeRequest(m.region, m.locale, path, nspc)
+func (m *Module) do(ctx context.Context, path, nspc string) []byte {
+	req := m.makeRequest(ctx, m.region, m.locale, path, nspc)
 
 	buf, err := m.cli.Do(req)
 	if err != nil {

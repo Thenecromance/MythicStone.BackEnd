@@ -1,6 +1,9 @@
 package blizzardModule
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 const (
 	playableRacePath = "playable-race"
@@ -9,14 +12,14 @@ const (
 type PlayableRace struct {
 }
 
-func (pr PlayableRace) Index() []byte {
+func (pr PlayableRace) Index(ctx context.Context) []byte {
 	path := playableRacePath + "/index"
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
-func (PlayableRace) Race(id int) []byte {
+func (PlayableRace) Race(ctx context.Context, id int) []byte {
 	path := fmt.Sprintf("%s/%d", playableRacePath, id)
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }

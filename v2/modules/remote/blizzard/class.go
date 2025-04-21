@@ -1,6 +1,7 @@
 package blizzardModule
 
 import (
+	"context"
 	"fmt"
 )
 
@@ -10,14 +11,14 @@ const (
 
 type PlayableClass string
 
-func (PlayableClass) Index() []byte {
+func (PlayableClass) Index(ctx context.Context) []byte {
 	path := playableClassPath + "/index"
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
-func (PlayableClass) Class(id int) []byte {
+func (PlayableClass) Class(ctx context.Context, id int) []byte {
 	path := fmt.Sprintf("%s/%d", playableClassPath, id)
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }

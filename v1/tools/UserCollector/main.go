@@ -3,21 +3,12 @@ package main
 import (
 	"MythicStone/v1/global"
 	"MythicStone/v1/initialize"
-	"MythicStone/v1/model/warcraftModel"
 	"MythicStone/v1/utils/Config"
-	"MythicStone/v1/utils/file"
 	"MythicStone/v1/utils/log"
 	"MythicStone/v1/wow/WarCraftLog"
-	"encoding/json"
-	"os"
-	"path/filepath"
-	"strconv"
-	"strings"
-	"sync"
-	"sync/atomic"
 )
 
-// main is the entry point of the application. It initializes the configuration and database,
+/* // main is the entry point of the application. It initializes the configuration and database,
 // loads or fetches the server list, updates the server list from files, and processes the servers.
 func main() {
 	initializeConfigAndDatabase()
@@ -186,4 +177,31 @@ func saveServerList(serverList []WarCraftLog.ServerResult) {
 	} else {
 		log.Info("Server list saved successfully.")
 	}
+}
+*/
+
+func initializeConfigAndDatabase() {
+
+	if err := Config.Initialize(); err != nil {
+		log.Error("Failed to initialize configuration:", err)
+		panic(err)
+	}
+	if err := initialize.ToolInitialize(); err != nil {
+		log.Error("Failed to initialize database:", err)
+		panic(err)
+	}
+	global.DB.AutoMigrate(&WarCraftLog.WCLPlayer{})
+	log.Info("Configuration and database initialized successfully.")
+}
+
+func main() {
+	initializeConfigAndDatabase()
+	cli := WarCraftLog.New()
+
+	cli.LoadServerList()
+
+	for i := 135; i < cli.ServerCount(); i++ {
+		cli.GetPlayerList(i + 1)
+	}
+
 }

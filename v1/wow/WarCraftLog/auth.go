@@ -8,18 +8,27 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync"
+	"time"
 )
 
-var (
-	accessToken string
+const (
+	auth_url = "https://www.warcraftlogs.com/oauth/token"
 )
 
-func _auth() []byte {
+type authenticator struct {
+	token string
+	wg    sync.WaitGroup
+}
+
+func (a *authenticator) authorization() {
+	defer a.wg.Done()
+
 	data := url.Values{}
 	data.Set("grant_type", "client_credentials")
 	body := bytes.NewBufferString(data.Encode())
 
-	req, _ := http.NewRequest("POST", "https://www.warcraftlogs.com/oauth/token", body)
+	req, _ := http.NewRequest("POST", auth_url, body)
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
 
 	req.SetBasicAuth(global.Setting.WCLToken.ClientID, global.Setting.WCLToken.ClientSecret)
@@ -28,25 +37,19 @@ func _auth() []byte {
 	resp, err := cli.Do(req)
 	if err != nil {
 		log.Error(err.Error())
-		return nil
+		return
 	}
 	defer resp.Body.Close()
 
 	buf, err := io.ReadAll(resp.Body)
 	if err != nil {
 		log.Error("fail to request data from WarCraftLog, err: ", err)
-		return nil
-	}
-	return buf
-}
-
-// auth is used to get the access token from WarCraftLog
-func auth() {
-	buf := _auth()
-	if buf == nil {
-		log.Error("failed to get token from WarCraftLog server")
 		return
 	}
+	a.parsetoken(buf)
+}
+
+func (a *authenticator) parsetoken(buf []byte) {
 	var response struct {
 		AccessToken string `json:"access_token"`
 	}
@@ -55,5 +58,20 @@ func auth() {
 		log.Error("unable to unmarshal token response , with error ", err, "\nbuffer is ", string(buf))
 		return
 	}
-	accessToken = response.AccessToken
+	a.token = response.AccessToken
+	log.Debug("get WCL token: ", a.token)
+
+}
+
+func (a *authenticator) safeToken() string {
+	a.wg.Wait()
+	time.Sleep(100 * time.Millisecond)
+	return a.token
+}
+
+func newAuthenticator() *authenticator {
+	a := &authenticator{}
+	a.wg.Add(1)
+	go a.authorization()
+	return a
 }

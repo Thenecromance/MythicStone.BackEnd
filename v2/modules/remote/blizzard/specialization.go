@@ -1,17 +1,20 @@
 package blizzardModule
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 type Specialization struct{}
 
-func (Specialization) Index() []byte {
+func (Specialization) Index(ctx context.Context) []byte {
 	path := "specialization/index"
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
-func (Specialization) Specialization(id int) []byte {
+func (Specialization) Specialization(ctx context.Context, id int) []byte {
 	path := fmt.Sprintf("specialization/%d", id)
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }

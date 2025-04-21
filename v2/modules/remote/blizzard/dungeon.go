@@ -1,6 +1,9 @@
 package blizzardModule
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 type MythicDungeon struct {
 	Affix
@@ -8,56 +11,56 @@ type MythicDungeon struct {
 	Season
 }
 
-func (MythicDungeon) Index() []byte {
+func (MythicDungeon) Index(ctx context.Context) []byte {
 	path := "mythic-keystone/dungeon/index"
 	nspc := "dynamic"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
-func (MythicDungeon) Dungeon(id int) []byte {
+func (MythicDungeon) Dungeon(ctx context.Context, id int) []byte {
 	path := "mythic-keystone/dungeon/%d"
 	nspc := "dynamic"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
 type Affix struct {
 }
 
-func (Affix) Index() []byte {
+func (Affix) Index(ctx context.Context) []byte {
 	path := "keystone-affix/affix/index"
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
-func (Affix) Affix(id int) []byte {
+func (Affix) Affix(ctx context.Context, id int) []byte {
 	path := "keystone-affix/%d"
 	nspc := "static"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
 type Period struct{}
 
-func (Period) Index() []byte {
+func (Period) Index(ctx context.Context) []byte {
 	path := "mythic-keystone/period/index"
 	nspc := "dynamic"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
-func (Period) Period(id int) []byte {
+func (Period) Period(ctx context.Context, id int) []byte {
 	path := fmt.Sprintf("mythic-keystone/period/%d", id)
 	nspc := "dynamic"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
 type Season struct{}
 
-func (Season) Index() []byte {
+func (Season) Index(ctx context.Context) []byte {
 	path := "mythic-keystone/season/index"
 	nspc := "dynamic"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }
 
-func (Season) Season(id int) []byte {
+func (Season) Season(ctx context.Context, id int) []byte {
 	path := fmt.Sprintf("mythic-keystone/season/%d", id)
 	nspc := "dynamic"
-	return requestHandler(path, nspc)
+	return requestHandler(ctx, path, nspc)
 }

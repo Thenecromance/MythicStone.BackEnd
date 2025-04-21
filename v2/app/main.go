@@ -10,6 +10,7 @@ import (
 	cnModule "MythicStone/v2/modules/remote/cn"
 	scheduleModule "MythicStone/v2/modules/schedule"
 	zapModule "MythicStone/v2/modules/zap"
+	blacklistservice "MythicStone/v2/services/blacklist"
 	clientservice "MythicStone/v2/services/client"
 	playerservice "MythicStone/v2/services/player"
 	"fmt"
@@ -63,6 +64,7 @@ func FxApp(cmd *cobra.Command, args []string) {
 			// service support
 			clientservice.FxNew,
 			playerservice.FxNew,
+			blacklistservice.FxNew,
 		),
 
 		fx.Invoke(core.Invoker),
@@ -75,9 +77,11 @@ func FxApp(cmd *cobra.Command, args []string) {
 }
 
 func main() {
+
 	global.RootCmd.AddCommand(ServerCommand)
-	global.RootCmd.AddCommand(InitConfigCommand)
+	ServerCommand.AddCommand(InitConfigCommand)
 	if err := global.RootCmd.Execute(); err != nil {
 		fmt.Println(err)
 	}
+
 }

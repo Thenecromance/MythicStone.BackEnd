@@ -5,11 +5,16 @@ import (
 	"context"
 
 	"go.uber.org/fx"
+	"gorm.io/gorm"
 )
 
-func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Service {
+func FxNew(lc fx.Lifecycle,
+	logger *zapModule.Module,
+	db *gorm.DB,
+) *Service {
 	s := &Service{
 		logger: logger.SugaredLogger(),
+		db:     db,
 	}
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

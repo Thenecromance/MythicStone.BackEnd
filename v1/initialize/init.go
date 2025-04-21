@@ -10,6 +10,20 @@ import (
 	"time"
 )
 
+func ToolInitialize() error {
+	start := time.Now()
+	log.Initialize()
+	//gorm init
+	{
+		log.Info("start to initialize gorm...")
+		if err := gormInit(); err != nil {
+			return err
+		}
+		migration()
+		log.Infof("finish to initialize gorm cost:%s", time.Since(start))
+	}
+	return nil
+}
 func Initialize() error {
 	start := time.Now()
 	log.Initialize()
