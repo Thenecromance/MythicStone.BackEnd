@@ -6,6 +6,12 @@ import (
 	"MythicStone/v1/utils/Config"
 	"MythicStone/v1/utils/log"
 	"MythicStone/v1/wow/WarCraftLog"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+
+	"gorm.io/gorm/clause"
 )
 
 /* // main is the entry point of the application. It initializes the configuration and database,
@@ -194,13 +200,63 @@ func initializeConfigAndDatabase() {
 	log.Info("Configuration and database initialized successfully.")
 }
 
+func importFromLocalFiles() {
+	datacollection := make([]WarCraftLog.WCLPlayer, 0)
+
+	dir, _ := os.ReadDir("./v2")
+	for _, d := range dir {
+		fInfo, _ := d.Info()
+		//check is json or not
+		if strings.HasSuffix(fInfo.Name(), ".json") {
+			buf, _ := os.ReadFile("./v2/" + fInfo.Name())
+
+			var datas []WarCraftLog.WCLPlayer
+			json.Unmarshal(buf, &datas)
+			datacollection = append(datacollection, datas...)
+		}
+	}
+
+	fmt.Println("len(datacollection):", len(datacollection))
+	// save to mysql
+
+	global.DB.Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).CreateInBatches(datacollection, 100)
+}
+func loadraiderio() {
+	buf, _ := os.ReadFile("./v2/players.txt")
+	players := strings.Split(string(buf), "\n")
+	datacollection := make([]WarCraftLog.WCLPlayer, 0)
+	for _, player := range players {
+		if player == "" {
+			continue
+		}
+		sp := strings.Split(player, "-")
+
+		datacollection = append(datacollection, WarCraftLog.WCLPlayer{
+			Name:   sp[0],
+			Server: sp[1],
+			Level:  80,
+		})
+	}
+	fmt.Println("len(datacollection):", len(datacollection))
+	// save to mysql
+
+	global.DB.Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).CreateInBatches(datacollection, 100)
+
+}
 func main() {
 	initializeConfigAndDatabase()
+	// importFromLocalFiles()
+	loadraiderio()
+	return
 	cli := WarCraftLog.New()
 
 	cli.LoadServerList()
 
-	for i := 135; i < cli.ServerCount(); i++ {
+	for i := 247; i < cli.ServerCount(); i++ { // so fucking ,just temp for get first time initialize
 		cli.GetPlayerList(i + 1)
 	}
 

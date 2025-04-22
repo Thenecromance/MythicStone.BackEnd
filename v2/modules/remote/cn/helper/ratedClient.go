@@ -1,7 +1,6 @@
 package helper
 
 import (
-	"io"
 	"net/http"
 
 	"golang.org/x/time/rate"
@@ -20,7 +19,7 @@ func NewRatedClient() *RatedClient {
 	}
 }
 
-func (rc *RatedClient) Do(req *http.Request) ([]byte, error) {
+func (rc *RatedClient) Do(req *http.Request) (*http.Response, error) {
 	// Wait for permission from the rate limiter.
 	if err := rc.limiter.Wait(req.Context()); err != nil {
 		return nil, err
@@ -31,9 +30,7 @@ func (rc *RatedClient) Do(req *http.Request) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
 
-	// Read and return the response body.
-	return io.ReadAll(resp.Body)
+	return resp, nil
 
 }

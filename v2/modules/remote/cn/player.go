@@ -1,0 +1,135 @@
+package cnModule
+
+import (
+	"MythicStone/v2/model/gameModel"
+	"encoding/json"
+	"net/http"
+	"net/url"
+)
+
+func (m *Module) CharacterSummary(roleName string, realmSlug string) (summary *gameModel.Summary, err error) {
+	if roleName == "" || realmSlug == "" {
+		err = ArgsMissingError
+		m.logger.Error(err)
+		return
+	}
+
+	api := webApi
+	{
+		api = api.JoinPath("wow-armory-server", "api", "index")
+
+		params := url.Values{}
+		params.Add("realm_slug", realmSlug)
+		params.Add("role_name", roleName)
+		api.RawQuery = params.Encode()
+		m.logger.Debugf("request Url is %s", api.String())
+	}
+	req, _ := http.NewRequest("GET", api.String(), nil)
+
+	buf := m.request(req)
+	if buf == nil {
+		return
+	}
+
+	//----------------- data process -----------------
+	var response struct {
+		Data *gameModel.Summary `json:"data"`
+	}
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+	summary = response.Data
+	return
+}
+
+func (m *Module) Equipments(token string) (equipments *gameModel.Equipment, err error) {
+	if token == "" {
+		err = ArgsMissingError
+		m.logger.Error(err)
+		return
+	}
+
+	target, err := m.apiBuilder("equipments", token)
+	if err != nil {
+		m.logger.Error(err)
+		return
+	}
+
+	req, _ := http.NewRequest("GET", target.String(), nil)
+
+	buf := m.request(req)
+	if buf == nil {
+		return
+	}
+
+	//----------------- data process -----------------
+	var response struct {
+		Data *gameModel.Equipment `json:"data"`
+	}
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+	equipments = response.Data
+	return
+}
+
+func (m *Module) Static(token string) (statics *gameModel.Statistics, err error) {
+	if token == "" {
+		err = TokenRequiredError
+		m.logger.Error(err)
+		return
+	}
+
+	target, err := m.apiBuilder("statistics", token)
+	if err != nil {
+		m.logger.Error(err)
+		return
+	}
+	req, _ := http.NewRequest("GET", target.String(), nil)
+
+	buf := m.request(req)
+	if buf == nil {
+		return
+	}
+
+	//----------------- data process -----------------
+	var response struct {
+		Data *gameModel.Statistics `json:"data"`
+	}
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+	statics = response.Data
+	return
+}
+
+func (m *Module) Specialization(token string) (achievements *gameModel.Specialization, err error) {
+
+	if token == "" {
+		err = ArgsMissingError
+		m.logger.Error(err)
+		return
+	}
+
+	target, err := m.apiBuilder("specialization", token)
+	if err != nil {
+		m.logger.Error(err)
+		return
+	}
+	req, _ := http.NewRequest("GET", target.String(), nil)
+
+	buf := m.request(req)
+	//----------------- data process -----------------
+	var response struct {
+		Data *gameModel.Specialization `json:"data"`
+	}
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+	achievements = response.Data
+	return
+}

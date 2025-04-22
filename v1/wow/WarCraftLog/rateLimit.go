@@ -7,34 +7,59 @@ import (
 )
 
 type rate struct {
-	lock      sync.RWMutex
-	limit     int
-	spend     float32
-	resetTime int // seconds
+	lock                sync.Mutex
+	limitPerHour        int
+	pointsSpentThisHour float32
+	pointsResetIn       int // seconds
+	resetTime           time.Time
 }
 
 func (r *rate) waitRate() {
-	r.lock.RLock()
-	defer r.lock.RUnlock()
-	// means the rate limit is not set
-	if r.limit == 0 { // first time request skip the wait
-		log.Info("Rate limit is not set, no need to wait")
+	r.lock.Lock()
+	defer r.lock.Unlock()
+
+	// If the rate limit is not set, skip the wait
+	if r.limitPerHour == 0 {
+		log.Debug("Rate limit is not set, no need to wait")
 		return
 	}
-	if r.spend >= float32(r.limit)-200 {
-		log.Infof("reached the rate limit, waiting for %s reset ", time.Duration(r.resetTime)*time.Second)
-		time.Sleep(time.Duration(r.resetTime+5) * time.Second) // due to reset time is not accurate, so add 5 seconds to prevent the 429 code
+
+	// Check if the points spent have reached the limit
+	if r.pointsSpentThisHour >= float32(r.limitPerHour) {
+		waitDuration := time.Until(r.resetTime)
+		if waitDuration > 0 {
+			log.Infof("Rate limit reached, waiting for %s until reset", waitDuration)
+			time.Sleep(waitDuration)
+		}
+
+		// Reset the rate limit after waiting
+		r.pointsSpentThisHour = 0
+		r.resetTime = time.Now().Add(time.Duration(r.pointsResetIn) * time.Second)
 	}
-
-	r.spend = 0
-
 }
+
 func (r *rate) updateRateLimitData(data RateLimitData) {
 	r.lock.Lock()
 	defer r.lock.Unlock()
-	r.limit = data.LimitPerHour
-	r.spend = data.PointsSpentThisHour
-	r.resetTime = data.PointsResetIn
 
-	log.Infof("Rate limit data updated: limit=%d, spend=%f, resetTime=%d", r.limit, r.spend, r.resetTime)
+	r.limitPerHour = data.LimitPerHour
+	r.pointsSpentThisHour = data.PointsSpentThisHour
+	r.pointsResetIn = data.PointsResetIn
+	r.resetTime = time.Now().Add(time.Duration(data.PointsResetIn) * time.Second)
+
+	log.Infof("Rate limit data updated: limitPerHour=%d, pointsSpentThisHour=%f, pointsResetIn=%d", r.limitPerHour, r.pointsSpentThisHour, r.pointsResetIn)
+}
+
+func (r *rate) forceStop() {
+	r.lock.Lock()
+	defer r.lock.Unlock()
+	if r.limitPerHour == 0 {
+		r.pointsResetIn = 600
+		r.pointsSpentThisHour = float32(r.limitPerHour)
+		r.resetTime = time.Now().Add(600 * time.Second)
+	} else {
+		r.pointsSpentThisHour = float32(r.limitPerHour)
+	}
+
+	log.Infof("Rate limit data force stopped: pointsSpentThisHour=%f , reset in : %s", r.pointsSpentThisHour, r.pointsResetIn)
 }

@@ -19,6 +19,7 @@ const (
 type authenticator struct {
 	token string
 	wg    sync.WaitGroup
+	lock  sync.Mutex
 }
 
 func (a *authenticator) authorization() {
@@ -58,14 +59,17 @@ func (a *authenticator) parsetoken(buf []byte) {
 		log.Error("unable to unmarshal token response , with error ", err, "\nbuffer is ", string(buf))
 		return
 	}
+	a.lock.Lock()
+	defer a.lock.Unlock()
 	a.token = response.AccessToken
 	log.Debug("get WCL token: ", a.token)
-
 }
 
 func (a *authenticator) safeToken() string {
 	a.wg.Wait()
 	time.Sleep(100 * time.Millisecond)
+	a.lock.Lock()
+	defer a.lock.Unlock()
 	return a.token
 }
 

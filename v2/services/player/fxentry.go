@@ -1,20 +1,24 @@
 package playerservice
 
 import (
+	cnModule "MythicStone/v2/modules/remote/cn"
+	storageModule "MythicStone/v2/modules/storage"
 	zapModule "MythicStone/v2/modules/zap"
 	"context"
 
 	"go.uber.org/fx"
-	"gorm.io/gorm"
 )
 
 func FxNew(lc fx.Lifecycle,
 	logger *zapModule.Module,
-	db *gorm.DB,
+	storage *storageModule.Module,
+	cnapi *cnModule.Module,
+
 ) *Service {
 	s := &Service{
-		logger: logger.SugaredLogger(),
-		db:     db,
+		logger:  logger.SugaredLogger(),
+		storage: storage,
+		api:     cnapi,
 	}
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

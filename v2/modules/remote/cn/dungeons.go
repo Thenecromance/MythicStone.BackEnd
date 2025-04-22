@@ -1,0 +1,71 @@
+package cnModule
+
+import (
+	"MythicStone/v2/model/gameModel"
+	"encoding/json"
+	"net/http"
+)
+
+func (m *Module) KeyStone(token string) (dungeons *gameModel.DungeonSeason, err error) {
+	if token == "" {
+		err = ArgsMissingError
+		m.logger.Error(err)
+		return
+	}
+
+	target, err := m.apiBuilder("mythic_keystone_season", token)
+	if err != nil {
+		m.logger.Error(err)
+		return
+	}
+
+	req, _ := http.NewRequest("GET", target.String(), nil)
+
+	buf := m.request(req)
+	if buf == nil {
+		return
+	}
+
+	//----------------- data process -----------------
+	var response struct {
+		Data *gameModel.DungeonSeason `json:"data"`
+	}
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+	dungeons = response.Data
+	return
+}
+
+func (m *Module) Period(token string) (dungeons *gameModel.PeriodDungeon, err error) {
+	if token == "" {
+		err = ArgsMissingError
+		m.logger.Error(err)
+		return
+	}
+
+	target, err := m.apiBuilder("mythic_keystone_profile", token)
+	if err != nil {
+		m.logger.Error(err)
+		return
+	}
+
+	req, _ := http.NewRequest("GET", target.String(), nil)
+
+	buf := m.request(req)
+	if buf == nil {
+		return
+	}
+
+	//----------------- data process -----------------
+	var response struct {
+		Data *gameModel.PeriodDungeon `json:"data"`
+	}
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+	dungeons = response.Data
+	return
+}

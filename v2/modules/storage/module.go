@@ -1,0 +1,175 @@
+package storageModule
+
+import (
+	"MythicStone/v2/model"
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+	"go.uber.org/zap"
+	"gorm.io/gorm"
+)
+
+type Module struct {
+	logger *zap.SugaredLogger
+	db     *gorm.DB
+	redis  *redis.Client
+}
+
+func (m *Module) onstart(ctx context.Context) error {
+	// This method is called when the module starts. Add any initialization logic here.
+	return nil
+}
+
+func (m *Module) onstop(ctx context.Context) error {
+	// This method is called when the module stops. Add any cleanup logic here.
+	return nil
+}
+
+func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
+
+	cacheObj := obj.(model.RedisTag)
+	if cacheObj != nil {
+		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
+		if err == nil && val != "" {
+			m.logger.Debug("object found in Redis cache")
+			return true, nil
+		} else if err != redis.Nil {
+			m.logger.Errorf("error checking Redis cache: %v", err)
+		}
+	}
+
+	// Fallback to database
+	if err := m.db.First(obj).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			m.logger.Info("object not found")
+			return false, nil
+		}
+		m.logger.Errorf("error checking object existence: %v", err)
+		return false, err
+	}
+	m.logger.Debug("object exists")
+	return true, nil
+}
+
+func (m *Module) Store(ctx context.Context, obj any) error {
+
+	if _, ok := obj.(model.MySQLTag); ok {
+		// Store in database
+		if err := m.db.Create(obj).Error; err != nil {
+			m.logger.Errorf("failed to store object: %v", err)
+			return err
+		}
+	}
+
+	if redisCache, ok := obj.(model.RedisTag); ok {
+		// Cache in Redis
+		key := generateRedisKey(redisCache)
+		data, err := json.Marshal(obj)
+		if err != nil {
+			m.logger.Errorf("failed to serialize object for Redis: %v", err)
+			return err
+		}
+		if err := m.redis.HSet(ctx, key, data, 4*time.Hour).Err(); err != nil {
+			m.logger.Errorf("failed to cache object in Redis: %v", err)
+		}
+	}
+
+	m.logger.Info("object stored successfully")
+	return nil
+}
+
+func (m *Module) Delete(ctx context.Context, obj any) error {
+	// Remove from Redis cache
+	cacheObj := obj.(model.RedisTag)
+	if cacheObj != nil {
+		if err := m.redis.Del(ctx, cacheObj.Key()).Err(); err != nil {
+			m.logger.Errorf("failed to remove object from Redis cache: %v", err)
+		}
+	}
+
+	// Delete from database
+	if _, ok := obj.(model.MySQLTag); ok {
+		if err := m.db.Delete(obj).Error; err != nil {
+			m.logger.Errorf("failed to delete object: %v", err)
+			return err
+		}
+	}
+
+	m.logger.Info("object deleted successfully")
+	return nil
+}
+
+func (m *Module) Update(ctx context.Context, obj any) error {
+	// Update in database
+	if _, ok := obj.(model.MySQLTag); ok {
+		if err := m.db.Save(obj).Error; err != nil {
+			m.logger.Errorf("failed to update object: %v", err)
+			return err
+		}
+	}
+
+	// Update Redis cache
+
+	if cacheObj, ok := obj.(model.RedisTag); ok {
+		data, err := json.Marshal(obj)
+		if err != nil {
+			m.logger.Errorf("failed to serialize object for Redis: %v", err)
+			return err
+		}
+		if err := m.redis.Set(ctx, cacheObj.Key(), data, 4*time.Hour).Err(); err != nil {
+			m.logger.Errorf("failed to update object in Redis cache: %v", err)
+		}
+	}
+
+	m.logger.Info("object updated successfully")
+	return nil
+}
+
+func (m *Module) Get(ctx context.Context, obj any) error {
+	// Check Redis cache first
+	cacheObj, ok := obj.(model.RedisTag)
+	if ok {
+		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
+		if err == nil && val != "" {
+			if err := json.Unmarshal([]byte(val), obj); err != nil {
+				m.logger.Errorf("failed to deserialize object from Redis: %v", err)
+				return err
+			}
+			m.logger.Info("object retrieved from Redis cache")
+			return nil
+		} else if err != redis.Nil {
+			m.logger.Errorf("error checking Redis cache: %v", err)
+		}
+	}
+
+	// Fallback to database
+	if _, ok := obj.(model.MySQLTag); ok {
+		if err := m.db.First(obj).Error; err != nil {
+			m.logger.Errorf("failed to get object: %v", err)
+			return err
+		}
+	}
+
+	// Cache in Redis
+	if ok {
+		data, err := json.Marshal(obj)
+		if err != nil {
+			m.logger.Errorf("failed to serialize object for Redis: %v", err)
+			return err
+		}
+		if err := m.redis.Set(ctx, cacheObj.Key(), data, 4*time.Hour).Err(); err != nil {
+			m.logger.Errorf("failed to cache object in Redis: %v", err)
+		}
+	}
+
+	m.logger.Info("object retrieved successfully")
+	return nil
+}
+
+// generateRedisKey generates a Redis key for the given object.
+// You can customize this function to suit your key generation logic.
+func generateRedisKey(obj model.RedisTag) string {
+	return obj.Key()
+}

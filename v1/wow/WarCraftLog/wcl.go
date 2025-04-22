@@ -33,6 +33,7 @@ type WCLClient struct {
 	rate    *rate
 	cli     *http.Client
 	servers []string
+	lock    sync.Mutex
 }
 
 func New() *WCLClient {
@@ -47,70 +48,76 @@ func New() *WCLClient {
 }
 
 func (w *WCLClient) ServerCount() int {
+	w.lock.Lock()
+	defer w.lock.Unlock()
 	return len(w.servers)
 }
 
 func (w *WCLClient) request(req *http.Request) []byte {
-	w.rate.waitRate()
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Authorization", "Bearer "+w.auth.safeToken())
-	resp, err := w.cli.Do(req)
+	for attempt := range 3 {
+		w.rate.waitRate()
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Authorization", "Bearer "+w.auth.safeToken())
+		resp, err := w.cli.Do(req)
 
-	if err != nil {
-		log.Warn("Error making request:", err)
-		return nil
-	}
+		if err != nil {
+			log.Warn("Error making request:", err)
+			return nil
+		}
 
-	defer resp.Body.Close()
-	if buf, err := io.ReadAll(resp.Body); err != nil {
-		log.Info(string(buf))
-		log.Warn("Error reading response body:", err)
-		return nil
-	} else {
-		switch resp.StatusCode {
-		case 200:
-			{
-				log.Info("response success! code 200")
-				var Response struct {
-					Data struct {
-						RateLimitData `json:"rateLimitData"`
-					} `json:"data"`
+		defer resp.Body.Close()
+		if buf, err := io.ReadAll(resp.Body); err != nil {
+			log.Info(string(buf))
+			log.Warn("Error reading response body:", err)
+			return nil
+		} else {
+			switch resp.StatusCode {
+			case 200:
+				{
+					log.Info("Response success! Code 200")
+					var Response struct {
+						Data struct {
+							RateLimitData `json:"rateLimitData"`
+						} `json:"data"`
+					}
+					json.Unmarshal(buf, &Response)
+					w.rate.updateRateLimitData(Response.Data.RateLimitData)
+
+					return buf
 				}
-				json.Unmarshal(buf, &Response)
-				w.rate.updateRateLimitData(Response.Data.RateLimitData)
-
-				return buf
+			case 429: // Rate limit reached
+				{
+					log.Warn("Response code 429: Rate limit reached, waiting for reset")
+					w.rate.forceStop()
+					time.Sleep(time.Duration(w.rate.pointsResetIn+5) * time.Second) // Add buffer to avoid immediate retry
+				}
+			case 504:
+				{
+					log.Info("Response code 504: Gateway timeout, retrying...")
+				}
+			default:
+				log.Infof("fail to request data from WarCraftLog, start retry %d ", attempt)
+				time.Sleep(1 * time.Second) // sleep 1 second and retry
 			}
-		case 429: // notify the rate limit is reached
-			{
-				log.Warn("response success! code 429, start to block all the requests")
-				w.rate.spend = float32(w.rate.limit)
-			}
-		case 504:
-			{
-				log.Info("504 error, retrying...")
-			}
-		default:
-			return w.retry(req)
-
 		}
 	}
 	return nil
 }
-func (w *WCLClient) retry(req *http.Request) []byte {
-	for range 3 {
-		log.Info("fail to request, retrying...")
+
+/* func (w *WCLClient) retry(req *http.Request) []byte {
+	for attempt := 1; attempt <= 3; attempt++ {
+		log.Infof("Retry attempt %d...", attempt)
+		time.Sleep(1 * time.Second) // Add delay between retries
 		if buf := w.request(req); buf != nil {
 			return buf
 		}
-		time.Sleep(1 * time.Second)
 	}
-	log.Errorf("failed to request after 3 retries")
+	log.Errorf("Failed to request after 3 retries")
 	buf, _ := io.ReadAll(req.Body)
-	log.Infof("payLoad is %s", string(buf))
+	log.Infof("Payload is %s", string(buf))
 
 	return nil
-}
+} */
 
 func (w *WCLClient) execute(payload io.Reader, postProcesshandler func([]byte) any) (result any, succeed bool) {
 	req, _ := http.NewRequest("POST", apiUrl, payload)
@@ -153,6 +160,9 @@ func (w *WCLClient) parseServerList(buf []byte) any {
 }
 
 func (w *WCLClient) GetCNServerList() {
+	w.lock.Lock()
+	defer w.lock.Unlock()
+
 	form := url.Values{}
 	query := `query ServerList($page:Int) {
 		rateLimitData {
@@ -190,6 +200,9 @@ func (w *WCLClient) GetCNServerList() {
 }
 
 func (w *WCLClient) LoadServerList() {
+	w.lock.Lock()
+	defer w.lock.Unlock()
+
 	const filePath = "./v2/server.txt"
 	if buf, err := os.ReadFile(filePath); err != nil {
 		log.Error("Failed to read server.json:", err)
@@ -251,7 +264,10 @@ func (w *WCLClient) parsePlayers(buf []byte) any {
 var count atomic.Int32
 
 func (w *WCLClient) storePlayers(players []WCLPlayer) {
-	if players == nil || len(players) == 0 {
+	/* 	w.lock.Lock()
+	   	defer w.lock.Unlock() */
+
+	if len(players) == 0 {
 		return
 	}
 	go global.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&players)
@@ -263,6 +279,9 @@ func (w *WCLClient) storePlayers(players []WCLPlayer) {
 }
 
 func (w *WCLClient) GetPlayerList(svrIdx int) {
+	w.lock.Lock()
+	defer w.lock.Unlock()
+
 	count.Store(0)
 	log.Info("start parsing ", w.servers[svrIdx-1])
 	defer log.Info("finished parsing ", w.servers[svrIdx-1])
@@ -297,7 +316,10 @@ func (w *WCLClient) GetPlayerList(svrIdx int) {
 		ServerIdx: svrIdx,
 	}
 	form.Set("variables", args.ToJson())
-	result, succeed := w.execute(strings.NewReader(form.Encode()), w.parsePlayers)
+
+	payload := strings.NewReader(form.Encode())
+
+	result, succeed := w.execute(payload, w.parsePlayers)
 	if !succeed {
 		log.Warn("\tError getting player list")
 		return

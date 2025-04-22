@@ -1,7 +1,11 @@
 package mythicdungeonservice
 
-func FxNew() *Service {
-	s := &Service{}
+import playerservice "MythicStone/v2/services/player"
+
+func FxNew(player *playerservice.Service) *Service {
+	s := &Service{
+		player: player,
+	}
 
 	return s
 }
