@@ -6,11 +6,15 @@ import (
 	"MythicStone/v1/routers"
 	"MythicStone/v1/services/clientService"
 	"MythicStone/v1/services/dungeonService"
+	imageservice "MythicStone/v1/services/imageService"
 	"MythicStone/v1/services/opScoreService"
 	"MythicStone/v1/utils/Config"
 )
 
 func main() {
+
+	imageservice.CreatePlayerImage("黑色卷卷毛", "布兰卡德", 330, 1700)
+	return
 
 	if err := Config.Initialize(); err != nil {
 		panic(err)
