@@ -249,9 +249,7 @@ func loadraiderio() {
 }
 func main() {
 	initializeConfigAndDatabase()
-	// importFromLocalFiles()
-	loadraiderio()
-	return
+
 	cli := WarCraftLog.New()
 
 	cli.LoadServerList()

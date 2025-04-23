@@ -11,6 +11,7 @@ import (
 )
 
 func main() {
+
 	if err := Config.Initialize(); err != nil {
 		panic(err)
 		return

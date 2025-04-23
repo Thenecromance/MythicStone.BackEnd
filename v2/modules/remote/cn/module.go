@@ -2,12 +2,13 @@ package cnModule
 
 import (
 	"MythicStone/v2/modules/remote/cn/helper"
-	"MythicStone/v2/modules/remote/cn/model"
+	responseModel "MythicStone/v2/modules/remote/cn/model"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
 
+	"github.com/gocolly/colly/v2"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -25,9 +26,12 @@ func init() {
 type Module struct {
 	cli    *helper.RatedClient
 	logger *zap.SugaredLogger
+
+	collector *colly.Collector
 }
 
 func (m *Module) request(req *http.Request) []byte {
+
 	resp, err := m.cli.Do(req)
 	if err != nil {
 		m.logger.Error("request failed: ", err)
