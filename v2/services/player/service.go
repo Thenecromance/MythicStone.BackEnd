@@ -43,7 +43,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	}
 
 	s.logger.Debugf("request Url is %s", name)
-	summary, err := s.api.CharacterSummary(name, realm)
+	summary, err := s.api.CharacterSummary(ctx, name, realm)
 	if err != nil {
 		return
 	}
@@ -59,13 +59,13 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 
 func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *model.Equipment) {
 	summary := s.Player(ctx, name, realm)
-	if summary != nil {
+	if summary == nil {
 		return nil
 	}
 	token := summary.Token
 
 	s.logger.Debugf("Request Player %s %s equipment", name, realm)
-	equip, err := s.api.Equipments(token)
+	equip, err := s.api.Equipments(ctx, token)
 	if err != nil {
 		s.logger.Errorf("error getting equipment: %v", err)
 	}
@@ -75,13 +75,13 @@ func (s *Service) Equipment(ctx context.Context, name string, realm string) (equ
 
 func (s *Service) Statics(ctx context.Context, name string, realm string) (statics *model.Statistics) {
 	summary := s.Player(ctx, name, realm)
-	if summary != nil {
+	if summary == nil {
 		return nil
 	}
 	token := summary.Token
 
 	s.logger.Debugf("Request Player %s %s equipment", name, realm)
-	statics, err := s.api.Static(token)
+	statics, err := s.api.Static(ctx, token)
 	if err != nil {
 		s.logger.Errorf("error getting equipment: %v", err)
 	}

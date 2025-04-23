@@ -2,14 +2,15 @@ package cnModule
 
 import (
 	"MythicStone/v2/model/gameModel"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
 )
 
-func (m *Module) CharacterSummary(roleName string, realmSlug string) (summary *gameModel.Summary, err error) {
+func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *gameModel.Summary, err error) {
 	if roleName == "" || realmSlug == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}
@@ -26,9 +27,9 @@ func (m *Module) CharacterSummary(roleName string, realmSlug string) (summary *g
 	}
 	req, _ := http.NewRequest("GET", api.String(), nil)
 
-	buf := m.request(req)
+	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
-		return
+		return nil, ErrorResponseBufNil
 	}
 
 	//----------------- data process -----------------
@@ -43,9 +44,9 @@ func (m *Module) CharacterSummary(roleName string, realmSlug string) (summary *g
 	return
 }
 
-func (m *Module) Equipments(token string) (equipments *gameModel.Equipment, err error) {
+func (m *Module) Equipments(ctx context.Context, token string) (equipments *gameModel.Equipment, err error) {
 	if token == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}
@@ -58,9 +59,9 @@ func (m *Module) Equipments(token string) (equipments *gameModel.Equipment, err 
 
 	req, _ := http.NewRequest("GET", target.String(), nil)
 
-	buf := m.request(req)
+	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
-		return
+		return nil, ErrorResponseBufNil
 	}
 
 	//----------------- data process -----------------
@@ -75,9 +76,9 @@ func (m *Module) Equipments(token string) (equipments *gameModel.Equipment, err 
 	return
 }
 
-func (m *Module) Static(token string) (statics *gameModel.Statistics, err error) {
+func (m *Module) Static(ctx context.Context, token string) (statics *gameModel.Statistics, err error) {
 	if token == "" {
-		err = TokenRequiredError
+		err = ErrorTokenRequired
 		m.logger.Error(err)
 		return
 	}
@@ -89,9 +90,9 @@ func (m *Module) Static(token string) (statics *gameModel.Statistics, err error)
 	}
 	req, _ := http.NewRequest("GET", target.String(), nil)
 
-	buf := m.request(req)
+	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
-		return
+		return nil, ErrorResponseBufNil
 	}
 
 	//----------------- data process -----------------
@@ -106,10 +107,10 @@ func (m *Module) Static(token string) (statics *gameModel.Statistics, err error)
 	return
 }
 
-func (m *Module) Specialization(token string) (achievements *gameModel.Specialization, err error) {
+func (m *Module) Specialization(ctx context.Context, token string) (achievements *gameModel.Specialization, err error) {
 
 	if token == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}
@@ -121,7 +122,10 @@ func (m *Module) Specialization(token string) (achievements *gameModel.Specializ
 	}
 	req, _ := http.NewRequest("GET", target.String(), nil)
 
-	buf := m.request(req)
+	buf := m.webApiRequest(ctx, req)
+	if buf == nil {
+		return nil, ErrorResponseBufNil
+	}
 	//----------------- data process -----------------
 	var response struct {
 		Data *gameModel.Specialization `json:"data"`

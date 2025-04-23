@@ -2,31 +2,19 @@ package cnModule
 
 import (
 	"MythicStone/v2/model/gameModel"
+	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 )
 
-func (m *Module) ServerList() (serverlist []*gameModel.Server) {
+func (m *Module) ServerList(ctx context.Context) (serverlist []*gameModel.Server, err error) {
 	api := "https://api.cc.163.com/v1/mixteamcoop/wow_formal/serverList"
 	req, _ := http.NewRequest("GET", api, nil)
-
-	resp, err := m.cli.Do(req)
-	if err != nil {
-		m.logger.Error("request failed: ", err)
-		return nil
-	}
-	if resp.StatusCode != http.StatusOK {
-		m.logger.Errorf("request failed with status code: %d", resp.StatusCode)
-		return nil
+	buf := m.ccRequest(ctx, req)
+	if buf == nil {
+		return nil, ErrorResponseBufNil
 	}
 
-	defer resp.Body.Close()
-	buf, err := io.ReadAll(resp.Body)
-	if err != nil {
-		m.logger.Error("read response body failed: ", err)
-		return nil
-	}
 	var response struct {
 		Data []gameModel.Server `json:"data"`
 	}

@@ -2,13 +2,14 @@ package cnModule
 
 import (
 	"MythicStone/v2/model/gameModel"
+	"context"
 	"encoding/json"
 	"net/http"
 )
 
-func (m *Module) KeyStone(token string) (dungeons *gameModel.DungeonSeason, err error) {
+func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *gameModel.DungeonSeason, err error) {
 	if token == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}
@@ -21,9 +22,9 @@ func (m *Module) KeyStone(token string) (dungeons *gameModel.DungeonSeason, err 
 
 	req, _ := http.NewRequest("GET", target.String(), nil)
 
-	buf := m.request(req)
+	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
-		return
+		return nil, ErrorResponseBufNil
 	}
 
 	//----------------- data process -----------------
@@ -38,9 +39,9 @@ func (m *Module) KeyStone(token string) (dungeons *gameModel.DungeonSeason, err 
 	return
 }
 
-func (m *Module) Period(token string) (dungeons *gameModel.PeriodDungeon, err error) {
+func (m *Module) Period(ctx context.Context, token string) (dungeons *gameModel.PeriodDungeon, err error) {
 	if token == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}
@@ -53,9 +54,9 @@ func (m *Module) Period(token string) (dungeons *gameModel.PeriodDungeon, err er
 
 	req, _ := http.NewRequest("GET", target.String(), nil)
 
-	buf := m.request(req)
+	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
-		return
+		return nil, ErrorResponseBufNil
 	}
 
 	//----------------- data process -----------------

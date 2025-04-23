@@ -92,7 +92,12 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestServerConvert(ctx context.Context) {
 	if s.servers == nil {
-		s.servers = s.cnapi.ServerList()
+		list, err := s.cnapi.ServerList(ctx)
+		if err != nil {
+			s.logger.Errorf("failed to fetch server list: %v", err)
+			return
+		}
+		s.servers = list
 	}
 }
 
@@ -154,6 +159,10 @@ func (s *Service) onStop(ctx context.Context) error {
 //	classId: The ID of the class to convert.
 //	return: The name of the class, or "unknown" if not found.
 func (s *Service) ClassIdToName(classId int) string {
+	if len(s.classes) == 0 {
+		s.logger.Error("class list is empty")
+		return "unknown"
+	}
 
 	for _, class := range s.classes {
 		if class.ID == classId {
@@ -168,6 +177,11 @@ func (s *Service) ClassIdToName(classId int) string {
 //	className: The name of the class to convert.
 //	return: The ID of the class, or -1 if not found.
 func (s *Service) ClassNameToId(className string) int {
+	if len(s.classes) == 0 {
+		s.logger.Error("class list is empty")
+		return -1
+	}
+
 	for _, class := range s.classes {
 		if class.Name == className {
 			return class.ID
@@ -181,6 +195,11 @@ func (s *Service) ClassNameToId(className string) int {
 //	id: The ID of the race to convert.
 //	return: The name of the race, or "unknown" if not found.
 func (s *Service) RaceIdToName(id int) string {
+	if len(s.races) == 0 {
+		s.logger.Error("race list is empty")
+		return "unknown"
+	}
+
 	for _, race := range s.races {
 		if race.ID == id {
 			return race.Name
@@ -194,6 +213,10 @@ func (s *Service) RaceIdToName(id int) string {
 //	name: The name of the race to convert.
 //	return: The ID of the race, or -1 if not found.
 func (s *Service) RaceNameToId(name string) int {
+	if len(s.races) == 0 {
+		s.logger.Error("race list is empty")
+		return -1
+	}
 	for _, race := range s.races {
 		if race.Name == name {
 			return race.ID
@@ -207,6 +230,11 @@ func (s *Service) RaceNameToId(name string) int {
 //	id: The ID of the dungeon to convert.
 //	return: The name of the dungeon, or "unknown" if not found.
 func (s *Service) DungeonIdToName(id int) string {
+	if len(s.dungeons) == 0 {
+		s.logger.Error("Dungeon list is empty")
+		return "unknown"
+	}
+
 	for _, dungeon := range s.dungeons {
 		if dungeon.ID == id {
 			return dungeon.Name
@@ -220,6 +248,11 @@ func (s *Service) DungeonIdToName(id int) string {
 //	name: The name of the dungeon to convert.
 //	return: The ID of the dungeon, or -1 if not found.
 func (s *Service) DungeonNameToId(name string) int {
+	if len(s.dungeons) == 0 {
+		s.logger.Error("Dungeon list is empty")
+		return -1
+	}
+
 	for _, dungeon := range s.dungeons {
 		if dungeon.Name == name {
 			return dungeon.ID
@@ -233,6 +266,11 @@ func (s *Service) DungeonNameToId(name string) int {
 //	id: The ID of the specialization to convert.
 //	return: The name of the specialization, or "unknown" if not found.
 func (s *Service) SpecIdToName(id int) string {
+	if len(s.specializations) == 0 {
+		s.logger.Error("specializations list is empty")
+		return "unknown"
+	}
+
 	for _, spec := range s.specializations {
 		if spec.ID == id {
 			return spec.Name
@@ -246,6 +284,11 @@ func (s *Service) SpecIdToName(id int) string {
 //	name: The name of the specialization to convert.
 //	return: The ID of the specialization, or -1 if not found.
 func (s *Service) SpecNameToId(name string) int {
+	if len(s.specializations) == 0 {
+		s.logger.Error("specializations list is empty")
+		return -1
+	}
+
 	for _, spec := range s.specializations {
 		if spec.Name == name {
 			return spec.ID
@@ -259,6 +302,11 @@ func (s *Service) SpecNameToId(name string) int {
 //	name: The name of the server to convert.
 //	return: The slug of the server, or the input name if not found.
 func (s *Service) ServerNameToSlug(name string) string {
+	if len(s.servers) == 0 {
+		s.logger.Error("server  list is empty")
+		return name
+	}
+
 	for _, server := range s.servers {
 		if server.Name == name {
 			return server.Slug
@@ -272,6 +320,12 @@ func (s *Service) ServerNameToSlug(name string) string {
 //	slug: The slug of the server to convert.
 //	return: The name of the server, or the input slug if not found.
 func (s *Service) ServerSlugToName(slug string) string {
+
+	if len(s.servers) == 0 {
+		s.logger.Error("server  list is empty")
+		return slug
+	}
+
 	for _, server := range s.servers {
 		if server.Slug == slug {
 			return server.Name

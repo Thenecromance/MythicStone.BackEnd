@@ -3,6 +3,7 @@ package cnModule
 import (
 	"MythicStone/v2/modules/remote/cn/helper"
 	responseModel "MythicStone/v2/modules/remote/cn/model"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -27,9 +28,8 @@ type Module struct {
 	logger *zap.SugaredLogger
 }
 
-func (m *Module) request(req *http.Request) []byte {
-
-	resp, err := m.cli.Do(req)
+func (m *Module) request(ctx context.Context, req *http.Request, preProcess func(buf []byte) bool) []byte {
+	resp, err := m.cli.Do(ctx, req)
 	if err != nil {
 		m.logger.Error("request failed: ", err)
 		return nil
@@ -46,31 +46,62 @@ func (m *Module) request(req *http.Request) []byte {
 		return nil
 	}
 
-	//==========all response will be unmarshal to model.ResponseCode ==========
-	var code responseModel.ResponseCode
-	if err := json.Unmarshal(buf, &code); err != nil {
-		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
-		return nil
+	if preProcess(buf) {
+		return buf
 	}
-
-	if !code.IsSuccess() {
-		m.logger.Errorf("request failed with code: %d, message: %s", code.Code, code.Message)
-	}
-
-	// everything is ok , method could return the response
-	return buf
-
+	return nil
 }
 
-func (m *Module) Search(playerName string) (result []responseModel.SearchResult, err error) {
+func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
+	return m.request(ctx, req, func(buf []byte) bool {
+		// ==========all response will be unmarshal to model.ResponseCode ==========
+		var code responseModel.ResponseCode
+		if err := json.Unmarshal(buf, &code); err != nil {
+			m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+			return false
+		}
+
+		if !code.IsSuccess() {
+			m.logger.Errorf("request failed with code: %d, message: %s", code.Code, code.Message)
+			return false
+		}
+		return true
+	})
+}
+
+func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
+	return m.request(ctx, req, func(buf []byte) bool {
+		// ==========all response will be unmarshal to model.ResponseCode ==========
+		var code struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(buf, &code); err != nil {
+			m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+			return false
+		}
+
+		if code.Code != 0 {
+			var err struct {
+				ErrorMessage string `json:"errorMessage"`
+			}
+			json.Unmarshal(buf, &err)
+
+			m.logger.Errorf("request failed with code: %d, message: %s", code.Code, err.ErrorMessage)
+			return false
+		}
+		return true
+	})
+}
+
+func (m *Module) Search(ctx context.Context, playerName string) (result []responseModel.SearchResult, err error) {
 	//----------------- required data process -----------------
 	if viper.GetString("api.cn.token") == "" {
-		err = TokenRequiredError
+		err = ErrorTokenRequired
 		m.logger.Error(err)
 		return
 	}
 	if playerName == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}
@@ -94,9 +125,9 @@ func (m *Module) Search(playerName string) (result []responseModel.SearchResult,
 	})
 
 	//----------------- request process -----------------
-	buf := m.request(req)
+	buf := m.webApiRequest(req)
 	if buf == nil {
-		return
+		return nil, ErrorResponseBufNil
 	}
 
 	//----------------- data process -----------------
@@ -114,7 +145,7 @@ func (m *Module) Search(playerName string) (result []responseModel.SearchResult,
 func (m *Module) apiBuilder(apiName string, token string) (targetUri *url.URL, err error) {
 
 	if token == "" || apiName == "" {
-		err = ArgsMissingError
+		err = ErrorArgsMissing
 		m.logger.Error(err)
 		return
 	}

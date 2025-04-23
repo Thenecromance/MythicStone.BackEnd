@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"context"
 	"net/http"
 
 	"golang.org/x/time/rate"
@@ -19,9 +20,9 @@ func NewRatedClient() *RatedClient {
 	}
 }
 
-func (rc *RatedClient) Do(req *http.Request) (*http.Response, error) {
+func (rc *RatedClient) Do(ctx context.Context, req *http.Request) (*http.Response, error) {
 	// Wait for permission from the rate limiter.
-	if err := rc.limiter.Wait(req.Context()); err != nil {
+	if err := rc.limiter.Wait(ctx); err != nil {
 		return nil, err
 	}
 
