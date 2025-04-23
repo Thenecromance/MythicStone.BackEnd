@@ -1,7 +1,9 @@
 package converterservice
 
 import (
+	"MythicStone/v2/model/gameModel"
 	blizzardModule "MythicStone/v2/modules/remote/blizzard"
+	cnModule "MythicStone/v2/modules/remote/cn"
 	"MythicStone/v2/services/converter/models"
 	"context"
 	"encoding/json"
@@ -15,14 +17,19 @@ type Service struct {
 
 	initWG sync.WaitGroup
 
-	api *blizzardModule.Module
+	api   *blizzardModule.Module
+	cnapi *cnModule.Module
 
 	classes         []models.Class
 	races           []models.Race
 	dungeons        []models.Dungeon
 	specializations []models.Specialization
+	servers         []*gameModel.Server
 }
 
+// requestClassConvert fetches and converts the list of playable classes from the API.
+//
+//	ctx: The context for the API request.
 func (s *Service) requestClassConvert(ctx context.Context) {
 
 	list_buf := s.api.PlayableClass.Index(ctx)
@@ -40,6 +47,9 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 	s.classes = response.Classes
 }
 
+// requestRaceConvert fetches and converts the list of playable races from the API.
+//
+//	ctx: The context for the API request.
 func (s *Service) requestRaceConvert(ctx context.Context) {
 
 	list_buf := s.api.PlayableRace.Index(ctx)
@@ -58,6 +68,9 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 
 }
 
+// requestDungeonConvert fetches and converts the list of mythic dungeons from the API.
+//
+//	ctx: The context for the API request.
 func (s *Service) requestDungeonConvert(ctx context.Context) {
 
 	list_buf := s.api.MythicDungeon.Index(ctx)
@@ -73,11 +86,19 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 	s.logger.Debugf("class list: %v", response.Dungeons)
 	s.dungeons = response.Dungeons
 }
-func (s *Service) requestServerConvert(ctx context.Context) {
 
-	panic("import cn api later")
+// requestServerConvert is a placeholder for fetching and converting server data from the API.
+//
+//	ctx: The context for the API request.
+func (s *Service) requestServerConvert(ctx context.Context) {
+	if s.servers == nil {
+		s.servers = s.cnapi.ServerList()
+	}
 }
 
+// requestSpecializationConvert fetches and converts the list of specializations from the API.
+//
+//	ctx: The context for the API request.
 func (s *Service) requestSpecializationConvert(ctx context.Context) {
 
 	list_buf := s.api.Specialization.Index(ctx)
@@ -93,6 +114,10 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 	s.specializations = response.Specializations
 }
 
+// onStart initializes the service by fetching and converting all required data concurrently.
+//
+//	ctx: The context for the initialization process.
+//	return: An error if any of the initialization tasks fail.
 func (s *Service) onStart(ctx context.Context) error {
 
 	init_fun := []func(context.Context){
@@ -116,6 +141,141 @@ func (s *Service) onStart(ctx context.Context) error {
 	return nil
 }
 
+// onStop is a placeholder for cleanup logic when stopping the service.
+//
+//	ctx: The context for the cleanup process.
+//	return: An error if any cleanup tasks fail.
 func (s *Service) onStop(ctx context.Context) error {
 	return nil
+}
+
+// ClassIdToName converts a class ID to its corresponding name.
+//
+//	classId: The ID of the class to convert.
+//	return: The name of the class, or "unknown" if not found.
+func (s *Service) ClassIdToName(classId int) string {
+
+	for _, class := range s.classes {
+		if class.ID == classId {
+			return class.Name
+		}
+	}
+	return "unknown"
+}
+
+// ClassNameToId converts a class name to its corresponding ID.
+//
+//	className: The name of the class to convert.
+//	return: The ID of the class, or -1 if not found.
+func (s *Service) ClassNameToId(className string) int {
+	for _, class := range s.classes {
+		if class.Name == className {
+			return class.ID
+		}
+	}
+	return -1
+}
+
+// RaceIdToName converts a race ID to its corresponding name.
+//
+//	id: The ID of the race to convert.
+//	return: The name of the race, or "unknown" if not found.
+func (s *Service) RaceIdToName(id int) string {
+	for _, race := range s.races {
+		if race.ID == id {
+			return race.Name
+		}
+	}
+	return "unknown"
+}
+
+// RaceNameToId converts a race name to its corresponding ID.
+//
+//	name: The name of the race to convert.
+//	return: The ID of the race, or -1 if not found.
+func (s *Service) RaceNameToId(name string) int {
+	for _, race := range s.races {
+		if race.Name == name {
+			return race.ID
+		}
+	}
+	return -1
+}
+
+// DungeonIdToName converts a dungeon ID to its corresponding name.
+//
+//	id: The ID of the dungeon to convert.
+//	return: The name of the dungeon, or "unknown" if not found.
+func (s *Service) DungeonIdToName(id int) string {
+	for _, dungeon := range s.dungeons {
+		if dungeon.ID == id {
+			return dungeon.Name
+		}
+	}
+	return "unknown"
+}
+
+// DungeonNameToId converts a dungeon name to its corresponding ID.
+//
+//	name: The name of the dungeon to convert.
+//	return: The ID of the dungeon, or -1 if not found.
+func (s *Service) DungeonNameToId(name string) int {
+	for _, dungeon := range s.dungeons {
+		if dungeon.Name == name {
+			return dungeon.ID
+		}
+	}
+	return -1
+}
+
+// SpecIdToName converts a specialization ID to its corresponding name.
+//
+//	id: The ID of the specialization to convert.
+//	return: The name of the specialization, or "unknown" if not found.
+func (s *Service) SpecIdToName(id int) string {
+	for _, spec := range s.specializations {
+		if spec.ID == id {
+			return spec.Name
+		}
+	}
+	return "unknown"
+}
+
+// SpecNameToId converts a specialization name to its corresponding ID.
+//
+//	name: The name of the specialization to convert.
+//	return: The ID of the specialization, or -1 if not found.
+func (s *Service) SpecNameToId(name string) int {
+	for _, spec := range s.specializations {
+		if spec.Name == name {
+			return spec.ID
+		}
+	}
+	return -1
+}
+
+// ServerNameToSlug converts a server name to its corresponding slug.
+//
+//	name: The name of the server to convert.
+//	return: The slug of the server, or the input name if not found.
+func (s *Service) ServerNameToSlug(name string) string {
+	for _, server := range s.servers {
+		if server.Name == name {
+			return server.Slug
+		}
+	}
+	return name
+}
+
+// ServerSlugToName converts a server slug to its corresponding name.
+//
+//	slug: The slug of the server to convert.
+//	return: The name of the server, or the input slug if not found.
+func (s *Service) ServerSlugToName(slug string) string {
+	for _, server := range s.servers {
+		if server.Slug == slug {
+			return server.Name
+		}
+	}
+	return slug
 }

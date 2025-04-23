@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/gocolly/colly/v2"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -26,8 +25,6 @@ func init() {
 type Module struct {
 	cli    *helper.RatedClient
 	logger *zap.SugaredLogger
-
-	collector *colly.Collector
 }
 
 func (m *Module) request(req *http.Request) []byte {
