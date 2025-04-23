@@ -89,6 +89,8 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 }
 
 func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
+	// s.storage.Get(ctx , )
+	// todo: this part data need to request from other api, so need to be handled in a new way
 	return -1
 }
 

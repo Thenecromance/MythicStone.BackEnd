@@ -125,7 +125,7 @@ func (m *Module) Search(ctx context.Context, playerName string) (result []respon
 	})
 
 	//----------------- request process -----------------
-	buf := m.webApiRequest(req)
+	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
 		return nil, ErrorResponseBufNil
 	}

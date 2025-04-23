@@ -50,6 +50,5 @@ type CharacterSummary struct {
 type Summary struct {
 	CharacterSummary CharacterSummary `json:"character_summary"`
 	Token            string           `json:"token"`
-	IsSelf           bool             `json:"is_self"`
 	Allow            bool             `json:"allow"`
 }
