@@ -6,15 +6,10 @@ import (
 	"MythicStone/v1/routers"
 	"MythicStone/v1/services/clientService"
 	"MythicStone/v1/services/dungeonService"
-	imageservice "MythicStone/v1/services/imageService"
-	"MythicStone/v1/services/opScoreService"
 	"MythicStone/v1/utils/Config"
 )
 
 func main() {
-
-	imageservice.CreatePlayerImage("黑色卷卷毛", "布兰卡德", 330, 1700)
-	return
 
 	if err := Config.Initialize(); err != nil {
 		panic(err)
@@ -30,7 +25,7 @@ func main() {
 	{
 		Core.RunAndAddSchedule("0 5 * * 4", dungeonService.UpdateDungeonService) // Every Thursday at 5:00
 		Core.RunAndAddSchedule("0 5 * * 4", dungeonService.UpdateSeasonID)       // Every Thursday at 5:00
-		Core.RunAndAddSchedule("30 * * * *", opScoreService.UpdatePlayerOpScore) // Every 30 minutes process
+		// Core.RunAndAddSchedule("30 * * * *", opScoreService.UpdatePlayerOpScore) // Every 30 minutes process
 	}
 
 	{
@@ -48,6 +43,12 @@ func main() {
 			routers.RegisterBlackListService(v1)
 			routers.RegisterPlayerService(v1)
 			routers.RegisterDungeonService(v1)
+		}
+
+		img := e.Group("/img")
+		{
+			routers.RegisterImageService(img)
+			img.Static("/avatar", "./userAvatar")
 		}
 	}
 
