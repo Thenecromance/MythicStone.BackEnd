@@ -4,6 +4,7 @@ import (
 	"MythicStone/v2/engine"
 	"MythicStone/v2/global"
 	zapModule "MythicStone/v2/modules/zap"
+	pingservice "MythicStone/v2/services/ping"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -24,6 +25,7 @@ func buildService() {
 		registerServices(),
 
 		fx.Invoke(engine.Invoker),
+		fx.Invoke(func(s *pingservice.Service) {}),
 
 		fx.WithLogger(func(mod *zapModule.Module) fxevent.Logger {
 			return &fxevent.ZapLogger{Logger: mod.Logger()}

@@ -124,7 +124,7 @@ func CreatePlayerImage(name, realm string, height, width int) string {
 	bScore := playerService.GetPlayerBestDungeonScore(playerService.DefaultCtx(), name, realm)
 
 	canvas := gg.NewContext(width, height)
-	if err := canvas.LoadFontFace("./font/msyh.ttf", 40); err != nil {
+	if err := canvas.LoadFontFace("./font/msyh.ttf", 20); err != nil {
 		panic(err)
 	}
 
@@ -196,7 +196,7 @@ func CreatePlayerImage(name, realm string, height, width int) string {
 			}
 		}
 
-		infoTop := float64(height/4) + 20
+		infoTop := float64(height / 4)
 		for i, v := range values {
 			canvas.SetRGB255(255, 255, 255)
 			canvas.DrawString(v.Name, float64(width/4), infoTop+float64(i*40))
@@ -205,26 +205,6 @@ func CreatePlayerImage(name, realm string, height, width int) string {
 			canvas.DrawString(v.Value, keyMaxStringWidth+float64(width/4)+5, infoTop+float64(i*40))
 		}
 
-		/* canvas.SetRGB255(255, 255, 255)
-		canvas.DrawString("角色名称：", float64(width/4), float64(height/4))
-		w, _ := canvas.MeasureString("角色名称：")
-		canvas.SetRGB255(255, 140, 0)
-		canvas.DrawString("柯基丶", w+float64(width/4)+5, float64(height/4))
-
-		canvas.SetRGB255(255, 255, 255)
-		canvas.DrawString("职业：", float64(width/4), float64(height/4)+40)
-		canvas.SetRGB255(255, 140, 0)
-		canvas.DrawString("死亡骑士", float64(width/4)+w+5, float64(height/4)+40)
-
-		canvas.SetRGB255(255, 255, 255)
-		canvas.DrawString("专精：", float64(width/4), float64(height/4)+80)
-		canvas.SetRGB255(255, 140, 0)
-		canvas.DrawString("邪恶", float64(width/4)+w+5, float64(height/4)+80)
-
-		canvas.SetRGB255(255, 255, 255)
-		canvas.DrawString("装等：", float64(width/4), float64(height/4)+120)
-		canvas.SetRGB255(255, 140, 0)
-		canvas.DrawString("625.0", float64(width/4)+w+5, float64(height/4)+120) */
 	}
 
 	path := fmt.Sprintf("./userAvatar/%s-%s.png", name, realm)

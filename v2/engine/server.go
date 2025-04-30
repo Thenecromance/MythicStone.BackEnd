@@ -30,10 +30,13 @@ func (e *Engine) stop(ctx context.Context) error {
 
 func New(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
 	e := &Engine{
-		router:  gin.Default(),
-		srv:     &http.Server{},
+		router: gin.Default(),
+		srv: &http.Server{
+			Addr: ":8080",
+		},
 		_logger: logger.SugaredLogger(),
 	}
+	e.srv.Handler = e.router
 
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
@@ -49,4 +52,7 @@ func New(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
 	return e
 }
 
+func (e *Engine) LoadRoute(route gin.HandlerFunc) {
+	e.router.GET("/ping", route)
+}
 func Invoker(*Engine) {}

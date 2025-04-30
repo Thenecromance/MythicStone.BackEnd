@@ -9,6 +9,7 @@ import (
 	zapModule "MythicStone/v2/modules/zap"
 
 	converterservice "MythicStone/v2/services/converter"
+	pingservice "MythicStone/v2/services/ping"
 	playerservice "MythicStone/v2/services/player"
 
 	"go.uber.org/fx"
@@ -36,5 +37,6 @@ func registerServices() fx.Option {
 		// service support
 		converterservice.FxNew,
 		playerservice.FxNew,
+		pingservice.FxNew,
 	)
 }

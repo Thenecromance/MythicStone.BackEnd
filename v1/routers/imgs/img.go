@@ -52,7 +52,7 @@ func ReqeustImage(c *gin.Context) {
 
 	if buf := tryToLoadFromLocal(Input.Name, Input.Realm); buf == nil {
 		log.Infof("load image from local failed, try to create new image")
-		path := imageservice.CreatePlayerImage(Input.Name, Input.Realm, 330, 1700)
+		path := imageservice.CreatePlayerImage(Input.Name, Input.Realm, 200, 1000)
 		buf, err := os.ReadFile(path)
 		if err != nil {
 			c.JSON(404, resp)
