@@ -1,12 +1,12 @@
 package main
 
 import (
-	mysqlModule "MythicStone/v2/modules/mysql"
-	redisModule "MythicStone/v2/modules/redis"
 	blizzardModule "MythicStone/v2/modules/remote/blizzard"
 	cnModule "MythicStone/v2/modules/remote/cn"
 	scheduleModule "MythicStone/v2/modules/schedule"
-	zapModule "MythicStone/v2/modules/zap"
+	mysqlModule "MythicStone/v2/modules/system/mysql"
+	redisModule "MythicStone/v2/modules/system/redis"
+	zapModule "MythicStone/v2/modules/system/zap"
 
 	converterservice "MythicStone/v2/services/converter"
 	pingservice "MythicStone/v2/services/ping"
@@ -29,7 +29,7 @@ func registerBaseModule() fx.Option {
 		zapModule.FxNew,
 		scheduleModule.FxNew,
 		mysqlModule.FxNew,
-		redisModule.New,
+		redisModule.FxNew,
 	)
 }
 func registerServices() fx.Option {

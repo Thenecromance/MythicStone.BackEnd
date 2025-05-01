@@ -1,7 +1,7 @@
 package mysqlModule
 
 import (
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
 	"fmt"
 

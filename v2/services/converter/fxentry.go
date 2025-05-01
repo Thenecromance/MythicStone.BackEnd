@@ -2,7 +2,7 @@ package converterservice
 
 import (
 	blizzardModule "MythicStone/v2/modules/remote/blizzard"
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 
 	"go.uber.org/fx"
 )

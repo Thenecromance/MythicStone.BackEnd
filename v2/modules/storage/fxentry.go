@@ -1,8 +1,7 @@
 package storageModule
 
 import (
-	zapModule "MythicStone/v2/modules/zap"
-
+	zapModule "MythicStone/v2/modules/system/zap"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/fx"
 	"gorm.io/gorm"

@@ -3,7 +3,7 @@ package main
 import (
 	"MythicStone/v2/engine"
 	"MythicStone/v2/global"
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 	pingservice "MythicStone/v2/services/ping"
 	"fmt"
 

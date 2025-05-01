@@ -3,7 +3,7 @@ package blizzardModule
 import (
 	"MythicStone/v2/modules/remote/blizzard/helper"
 	scheduleModule "MythicStone/v2/modules/schedule"
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
 
 	"github.com/spf13/viper"

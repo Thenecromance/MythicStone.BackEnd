@@ -1,7 +1,7 @@
 package scheduleModule
 
 import (
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
 
 	"github.com/robfig/cron/v3"

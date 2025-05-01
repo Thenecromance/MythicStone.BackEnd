@@ -2,7 +2,7 @@ package cnModule
 
 import (
 	"MythicStone/v2/modules/remote/cn/helper"
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
 
 	"go.uber.org/fx"

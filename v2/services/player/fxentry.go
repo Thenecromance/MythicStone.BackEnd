@@ -3,7 +3,7 @@ package playerservice
 import (
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
-	zapModule "MythicStone/v2/modules/zap"
+	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
 
 	"go.uber.org/fx"
