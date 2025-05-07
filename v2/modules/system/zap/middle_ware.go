@@ -1,5 +1,3 @@
-//go:build gin || dev
-
 package zapModule
 
 import (

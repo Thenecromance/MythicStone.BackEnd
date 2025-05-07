@@ -148,8 +148,8 @@ func (m *Module) Get(ctx context.Context, obj any) error {
 			}
 			m.logger.Info("object retrieved from Redis cache")
 			return nil
-		} else if err != redis.Nil {
-			m.logger.Errorf("error checking Redis cache: %v", err)
+		} else if !errors.Is(err, redis.Nil) {
+			m.logger.Infof("error checking Redis cache: %v", err)
 		}
 	}
 

@@ -1,10 +1,10 @@
-//go:build gin
-
 package engine
 
 import (
+	"MythicStone/v2/models/sys_models"
 	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -20,7 +20,7 @@ type Engine struct {
 
 func (e *Engine) Run() {
 	e._logger.Info("Starting HTTP server...")
-	if err := e.srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+	if err := e.srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		e._logger.Error("Failed to start server: ", err)
 	}
 
@@ -54,7 +54,21 @@ func New(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
 	return e
 }
 
-func (e *Engine) LoadRoute(route gin.HandlerFunc) {
-	e.router.GET("/ping", route)
+func (e *Engine) LoadRoute(route []sys_models.Handlers) {
+	for _, r := range route {
+
+		switch r.Method {
+		case "GET":
+			e.router.GET(r.Path, r.Handler)
+		case "POST":
+			e.router.POST(r.Path, r.Handler)
+		case "PUT":
+			e.router.PUT(r.Path, r.Handler)
+		case "DELETE":
+			e.router.DELETE(r.Path, r.Handler)
+		default:
+			e._logger.Error("Unsupported method: ", r.Method)
+		}
+	}
 }
 func Invoker(*Engine) {}

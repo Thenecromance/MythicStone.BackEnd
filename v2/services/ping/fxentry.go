@@ -1,10 +1,22 @@
 package pingservice
 
-import "MythicStone/v2/engine"
+import (
+	"MythicStone/v2/engine"
+	"MythicStone/v2/models/sys_models"
+)
 
-func FxNew(engine *engine.Engine) *Service {
+func FxNew() *Service {
 	s := &Service{}
 
-	engine.LoadRoute(s.Pong)
 	return s
+}
+
+func Invoker(engine *engine.Engine, s *Service) {
+	engine.LoadRoute([]sys_models.Handlers{
+		{
+			Method:  "GET",
+			Path:    "/ping",
+			Handler: s.Pong,
+		},
+	})
 }

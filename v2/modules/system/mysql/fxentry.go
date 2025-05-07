@@ -12,21 +12,21 @@ import (
 )
 
 func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *gorm.DB {
-	host := viper.GetString("mysql.host")
-	port := viper.GetInt("mysql.port")
-	user := viper.GetString("mysql.user")
-	password := viper.GetString("mysql.password")
-	dbname := viper.GetString("mysql.dbname")
+	host := viper.GetString("db.mysql.host")
+	port := viper.GetInt("db.mysql.port")
+	user := viper.GetString("db.mysql.user")
+	password := viper.GetString("db.mysql.password")
+	dbname := viper.GetString("db.mysql.dbname")
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, password, host, port, dbname)
-
+	logger.SugaredLogger().Named("sql").Infof("MySQL DSN: %s", dsn)
 	var err error
-	dialector := mysql.New(mysql.Config{
+	dia := mysql.New(mysql.Config{
 		DSN: dsn, // data source name
 	})
 	cfg := &gorm.Config{
 		CreateBatchSize: 1000,
 	}
-	client, err := gorm.Open(dialector, cfg)
+	client, err := gorm.Open(dia, cfg)
 	if err != nil {
 		logger.SugaredLogger().Error(err)
 		return nil

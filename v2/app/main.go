@@ -5,6 +5,7 @@ import (
 	"MythicStone/v2/global"
 	zapModule "MythicStone/v2/modules/system/zap"
 	pingservice "MythicStone/v2/services/ping"
+	playerservice "MythicStone/v2/services/player"
 	"fmt"
 	"go.uber.org/fx/fxevent"
 
@@ -25,7 +26,8 @@ func initApp() {
 		services(),
 
 		fx.Invoke(engine.Invoker),
-		fx.Invoke(func(s *pingservice.Service) {}),
+		fx.Invoke(playerservice.Invoker),
+		fx.Invoke(pingservice.Invoker),
 
 		fx.WithLogger(func(mod *zapModule.Module) fxevent.Logger {
 			return &fxevent.ZapLogger{Logger: mod.Logger()}
