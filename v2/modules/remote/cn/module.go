@@ -13,14 +13,13 @@ import (
 	"go.uber.org/zap"
 )
 
-// const webApi = "https://webapi.blizzard.cn"
-
 var (
 	webApi, _ = url.Parse("https://webapi.blizzard.cn")
+	ccApi, _  = url.Parse("https://api.cc.163.com")
 )
 
 func init() {
-	viper.SetDefault("api.cn.token", "")
+	viper.SetDefault("api.cn.token", "") // for search
 }
 
 type Module struct {

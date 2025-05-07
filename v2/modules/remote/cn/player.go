@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 )
 
 func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *game_models.Summary, err error) {
@@ -135,5 +136,39 @@ func (m *Module) Specialization(ctx context.Context, token string) (achievements
 		return
 	}
 	achievements = response.Data
+	return
+}
+
+func (m *Module) BidAndRoleId(ctx context.Context, roleName string, realmSlug string) (bid, rid int, err error) {
+	if roleName == "" || realmSlug == "" {
+		err = ErrorArgsMissing
+		m.logger.Error(err)
+		return
+	}
+	api := ccApi
+	{
+		api = api.JoinPath("v1", "mixteamcoop", "wow_formal", "queryRoleReduceProfile")
+		params := url.Values{}
+		params.Add("roleName", roleName)
+		params.Add("realmSlug", realmSlug)
+		api.RawQuery = params.Encode()
+		m.logger.Debugf("request Url is %s", api.String())
+	}
+	req, _ := http.NewRequest("GET", api.String(), nil)
+	buf := m.ccRequest(ctx, req)
+	if buf == nil {
+		return -1, -1, ErrorResponseBufNil
+	}
+
+	//----------------- data process -----------------
+	response := &game_models.IDSummary{}
+
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+
+	bid = response.Data.BaseInfo.BnetId
+	rid, err = strconv.Atoi(response.Data.BaseInfo.RoleId)
 	return
 }

@@ -24,7 +24,7 @@ type Character struct {
 }
 
 func (c *Character) Key() string {
-	return c.Name + "_" + c.Realm
+	return c.Name + "-" + c.Realm
 }
 
 func (c *Character) Value() any {

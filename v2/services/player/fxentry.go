@@ -12,13 +12,13 @@ import (
 func FxNew(lc fx.Lifecycle,
 	logger *zapModule.Module,
 	storage *storageModule.Module,
-	cnapi *cnModule.Module,
+	cnApi *cnModule.Module,
 
 ) *Service {
 	s := &Service{
 		logger:  logger.SugaredLogger(),
 		storage: storage,
-		api:     cnapi,
+		api:     cnApi,
 	}
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

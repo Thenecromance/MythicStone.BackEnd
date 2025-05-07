@@ -4,6 +4,7 @@ import (
 	"MythicStone/v2/models"
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -35,14 +36,14 @@ func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
 		if err == nil && val != "" {
 			m.logger.Debug("object found in Redis cache")
 			return true, nil
-		} else if err != redis.Nil {
+		} else if !errors.Is(err, redis.Nil) {
 			m.logger.Errorf("error checking Redis cache: %v", err)
 		}
 	}
 
 	// Fallback to database
 	if err := m.db.First(obj).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			m.logger.Info("object not found")
 			return false, nil
 		}
@@ -57,10 +58,18 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 
 	if _, ok := obj.(models.SqlTag); ok {
 		// Store in database
-		if err := m.db.Create(obj).Error; err != nil {
-			m.logger.Errorf("failed to store object: %v", err)
-			return err
+		if cl, ok := obj.(models.SQLAdvanced); ok {
+			if err := m.db.Clauses(cl.Conflict()).Create(obj).Error; err != nil {
+				m.logger.Errorf("failed to store object: %v", err)
+				return err
+			}
+		} else {
+			if err := m.db.Create(obj).Error; err != nil {
+				m.logger.Errorf("failed to store object: %v", err)
+				return err
+			}
 		}
+
 	}
 
 	if redisCache, ok := obj.(models.RedisTag); ok {

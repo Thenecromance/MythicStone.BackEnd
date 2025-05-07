@@ -4,7 +4,9 @@ import (
 	model "MythicStone/v2/models/game_models"
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
+	"MythicStone/v2/services/player/dao"
 	"context"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -16,9 +18,58 @@ type Service struct {
 	storage *storageModule.Module
 }
 
-func (s *Service) Player(ctx context.Context, name string, realm string) (summary *model.Summary) {
+func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *dao.Character) {
+	var wg sync.WaitGroup
+	c = &dao.Character{}
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		summary, err := s.api.CharacterSummary(ctx, name, realm)
+		if err != nil {
+			s.logger.Errorf("error getting summary: %v", err)
+			return
+		}
+
+		c.Name = summary.CharacterSummary.Name
+		c.Realm = summary.CharacterSummary.Realm.Slug
+		c.Level = summary.CharacterSummary.Level
+		c.LastLoginTimestamp = summary.CharacterSummary.LastLoginTimestamp
+		c.AverageItemLevel = summary.CharacterSummary.AverageItemLevel
+		c.EquippedItemLevel = summary.CharacterSummary.EquippedItemLevel
+		c.Allow = summary.Allow
+		c.Token = summary.Token
+
+		if c.Allow {
+			dungeons, err := s.api.KeyStone(ctx, c.Token)
+			if err != nil {
+				s.logger.Errorf("error getting keystone: %v", err)
+				return
+			}
+			c.Rating = dungeons.Rating()
+		}
+
+	}()
+	go func() {
+		defer wg.Done()
+		bid, rid, err := s.api.BidAndRoleId(ctx, name, realm)
+		if err != nil {
+			s.logger.Errorf("error getting bid and role id: %v", err)
+			return
+		}
+
+		c.RoleId = rid
+		c.BNetId = bid
+	}()
+
+	wg.Wait()
+
+	return
+}
+
+func (s *Service) Player(ctx context.Context, name string, realm string) (summary *dao.Character) {
 	if name == "" || realm == "" {
-		s.logger.Error("name or realm is empty")
+		s.logger.Warn("name or realm is empty")
 		return
 	}
 
@@ -28,36 +79,45 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 
 	// search in db or redis cache first
 	// if not found, call api
-	{
-		target := &model.Summary{}
-		target.CharacterSummary.Name = name
-		target.CharacterSummary.Realm.Slug = realm
+	tryLoadFromLocal := func(name, realm string) (target *dao.Character) {
+		target.Name = name
+		target.Realm = realm
 		exists, err := s.storage.Has(ctx, target)
+
+		// hope this block code will never be triggered
 		if err != nil {
 			s.logger.Errorf("error checking existence: %v", err)
 			return nil
 		}
+
 		if exists {
-			s.storage.Get(ctx, target)
+			if err = s.storage.Get(ctx, target); err != nil {
+				s.logger.Errorf("error getting object: %v", err)
+				return nil
+			}
 			s.logger.Debugf("player %s %s found in cache", name, realm)
-			summary = target
+
 			return
 		}
+		return nil
+	}
+	summary = tryLoadFromLocal(name, realm)
+	if summary != nil {
+		s.logger.Debugf("player %s %s found in cache", name, realm)
+		return summary
 	}
 
 	// if not found, call api
 	s.logger.Debugf("request Url is %s", name)
-	summary, err := s.api.CharacterSummary(ctx, name, realm)
-	if err != nil {
-		return
-	}
-	if !summary.Allow {
-		s.logger.Info("player %s is not allowed show", name)
+
+	summary = s.requestPlayerSummary(ctx, name, realm)
+	if summary == nil {
 		return
 	}
 
-	s.storage.Store(ctx, summary)
-
+	if err := s.storage.Store(ctx, summary); err != nil {
+		s.logger.Errorf("error storing object: %v", err)
+	}
 	return
 }
 
@@ -93,12 +153,27 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 }
 
 func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
-	// s.storage.Get(ctx , )
-	// todo: this part data need to request from other api, so need to be handled in a new way
-
-	return -1
+	if name == "" || realm == "" {
+		s.logger.Warn("name or realm is empty")
+		return -1
+	}
+	summary := s.Player(ctx, name, realm)
+	if summary == nil {
+		s.logger.Warnf("player %s %s not found", name, realm)
+		return -1
+	}
+	return summary.BNetId
 }
 
 func (s *Service) RoleID(ctx context.Context, name string, realm string) int {
-	return -1
+	if name == "" || realm == "" {
+		s.logger.Warn("name or realm is empty")
+		return -1
+	}
+	summary := s.Player(ctx, name, realm)
+	if summary == nil {
+		s.logger.Warnf("player %s %s not found", name, realm)
+		return -1
+	}
+	return summary.RoleId
 }
