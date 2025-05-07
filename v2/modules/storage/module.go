@@ -17,12 +17,12 @@ type Module struct {
 	redis  *redis.Client
 }
 
-func (m *Module) onstart(ctx context.Context) error {
+func (m *Module) onStart(ctx context.Context) error {
 	// This method is called when the module starts. Add any initialization logic here.
 	return nil
 }
 
-func (m *Module) onstop(ctx context.Context) error {
+func (m *Module) onStop(ctx context.Context) error {
 	// This method is called when the module stops. Add any cleanup logic here.
 	return nil
 }

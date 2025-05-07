@@ -6,23 +6,23 @@ import (
 	zapModule "MythicStone/v2/modules/system/zap"
 	pingservice "MythicStone/v2/services/ping"
 	"fmt"
+	"go.uber.org/fx/fxevent"
 
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
-	"go.uber.org/fx/fxevent"
 )
 
 var app *fx.App
 
-func buildService() {
+func initApp() {
 
 	app = fx.New(
 		fx.Provide(
 			engine.New,
 		),
-		registerLogicModule(),
-		registerBaseModule(),
-		registerServices(),
+		logicModules(),
+		systemModules(),
+		services(),
 
 		fx.Invoke(engine.Invoker),
 		fx.Invoke(func(s *pingservice.Service) {}),
@@ -35,7 +35,7 @@ func buildService() {
 }
 
 func RunServer(cmd *cobra.Command, args []string) {
-	buildService()
+	initApp()
 
 	app.Run()
 }

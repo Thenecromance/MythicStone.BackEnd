@@ -15,7 +15,7 @@ import (
 	"go.uber.org/fx"
 )
 
-func registerLogicModule() fx.Option {
+func logicModules() fx.Option {
 	return fx.Provide(
 
 		// api modules
@@ -23,7 +23,7 @@ func registerLogicModule() fx.Option {
 		blizzardModule.FxNew,
 	)
 }
-func registerBaseModule() fx.Option {
+func systemModules() fx.Option {
 	return fx.Provide(
 		// modules
 		zapModule.FxNew,
@@ -32,7 +32,7 @@ func registerBaseModule() fx.Option {
 		redisModule.FxNew,
 	)
 }
-func registerServices() fx.Option {
+func services() fx.Option {
 	return fx.Provide(
 		// service support
 		converterservice.FxNew,

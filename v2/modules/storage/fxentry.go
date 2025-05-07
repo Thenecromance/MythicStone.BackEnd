@@ -14,8 +14,8 @@ func FxNew(lc fx.Lifecycle, log *zapModule.Module, db *gorm.DB, redis *redis.Cli
 		redis:  redis,
 	}
 	lc.Append(fx.Hook{
-		OnStart: storage.onstart,
-		OnStop:  storage.onstop,
+		OnStart: storage.onStart,
+		OnStop:  storage.onStop,
 	})
 	return storage
 }
