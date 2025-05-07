@@ -125,7 +125,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 //	return: An error if any of the initialization tasks fail.
 func (s *Service) onStart(ctx context.Context) error {
 
-	init_fun := []func(context.Context){
+	initFun := []func(context.Context){
 		s.requestClassConvert,
 		s.requestRaceConvert,
 		s.requestDungeonConvert,
@@ -133,9 +133,9 @@ func (s *Service) onStart(ctx context.Context) error {
 		s.requestSpecializationConvert,
 	}
 
-	s.initWG.Add(len(init_fun))
+	s.initWG.Add(len(initFun))
 
-	for _, fun := range init_fun {
+	for _, fun := range initFun {
 		go func(f func(context.Context)) {
 			defer s.initWG.Done()
 			f(ctx)
@@ -159,6 +159,7 @@ func (s *Service) onStop(ctx context.Context) error {
 //	classId: The ID of the class to convert.
 //	return: The name of the class, or "unknown" if not found.
 func (s *Service) ClassIdToName(classId int) string {
+	s.initWG.Wait()
 	if len(s.classes) == 0 {
 		s.logger.Error("class list is empty")
 		return "unknown"
@@ -177,6 +178,7 @@ func (s *Service) ClassIdToName(classId int) string {
 //	className: The name of the class to convert.
 //	return: The ID of the class, or -1 if not found.
 func (s *Service) ClassNameToId(className string) int {
+	s.initWG.Wait()
 	if len(s.classes) == 0 {
 		s.logger.Error("class list is empty")
 		return -1
@@ -195,6 +197,7 @@ func (s *Service) ClassNameToId(className string) int {
 //	id: The ID of the race to convert.
 //	return: The name of the race, or "unknown" if not found.
 func (s *Service) RaceIdToName(id int) string {
+	s.initWG.Wait()
 	if len(s.races) == 0 {
 		s.logger.Error("race list is empty")
 		return "unknown"
@@ -213,6 +216,7 @@ func (s *Service) RaceIdToName(id int) string {
 //	name: The name of the race to convert.
 //	return: The ID of the race, or -1 if not found.
 func (s *Service) RaceNameToId(name string) int {
+	s.initWG.Wait()
 	if len(s.races) == 0 {
 		s.logger.Error("race list is empty")
 		return -1
@@ -230,6 +234,7 @@ func (s *Service) RaceNameToId(name string) int {
 //	id: The ID of the dungeon to convert.
 //	return: The name of the dungeon, or "unknown" if not found.
 func (s *Service) DungeonIdToName(id int) string {
+	s.initWG.Wait()
 	if len(s.dungeons) == 0 {
 		s.logger.Error("Dungeon list is empty")
 		return "unknown"
@@ -248,6 +253,7 @@ func (s *Service) DungeonIdToName(id int) string {
 //	name: The name of the dungeon to convert.
 //	return: The ID of the dungeon, or -1 if not found.
 func (s *Service) DungeonNameToId(name string) int {
+	s.initWG.Wait()
 	if len(s.dungeons) == 0 {
 		s.logger.Error("Dungeon list is empty")
 		return -1
@@ -266,6 +272,7 @@ func (s *Service) DungeonNameToId(name string) int {
 //	id: The ID of the specialization to convert.
 //	return: The name of the specialization, or "unknown" if not found.
 func (s *Service) SpecIdToName(id int) string {
+	s.initWG.Wait()
 	if len(s.specializations) == 0 {
 		s.logger.Error("specializations list is empty")
 		return "unknown"
@@ -284,6 +291,7 @@ func (s *Service) SpecIdToName(id int) string {
 //	name: The name of the specialization to convert.
 //	return: The ID of the specialization, or -1 if not found.
 func (s *Service) SpecNameToId(name string) int {
+	s.initWG.Wait()
 	if len(s.specializations) == 0 {
 		s.logger.Error("specializations list is empty")
 		return -1
@@ -302,6 +310,7 @@ func (s *Service) SpecNameToId(name string) int {
 //	name: The name of the server to convert.
 //	return: The slug of the server, or the input name if not found.
 func (s *Service) ServerNameToSlug(name string) string {
+	s.initWG.Wait()
 	if len(s.servers) == 0 {
 		s.logger.Error("server  list is empty")
 		return name
@@ -320,6 +329,7 @@ func (s *Service) ServerNameToSlug(name string) string {
 //	slug: The slug of the server to convert.
 //	return: The name of the server, or the input slug if not found.
 func (s *Service) ServerSlugToName(slug string) string {
+	s.initWG.Wait()
 
 	if len(s.servers) == 0 {
 		s.logger.Error("server  list is empty")

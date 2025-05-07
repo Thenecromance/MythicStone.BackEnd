@@ -2,11 +2,25 @@ package playerservice
 
 import "github.com/gin-gonic/gin"
 
+type Player struct {
+	Realm string `uri:"realm" binding:"required"`
+	Name  string `uri:"name" binding:"required"`
+}
+
 func (s *Service) GetPlayer(ctx *gin.Context) {
-	// Implement the logic to get a player
+	var player Player
+	if err := ctx.ShouldBindUri(&player); err != nil {
+		ctx.JSON(400, gin.H{"error": "Invalid parameters"})
+		return
+	}
+
+	sum := s.Player(ctx, player.Name, player.Realm)
+	// Implement the logic to get player information
 	ctx.JSON(200, gin.H{
-		"message": "Get Player",
+		"message": player.Name + " " + player.Realm,
+		"player":  sum,
 	})
+
 }
 
 func (s *Service) GetEquipment(ctx *gin.Context) {
@@ -15,5 +29,3 @@ func (s *Service) GetEquipment(ctx *gin.Context) {
 		"message": "Get Equipment",
 	})
 }
-
-

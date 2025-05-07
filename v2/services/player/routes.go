@@ -8,7 +8,7 @@ func (s *Service) Handlers() []sys_models.Handlers {
 	handlers := []sys_models.Handlers{
 		{
 			Method:  "GET",
-			Path:    "/v1/api/player",
+			Path:    "/v1/api/:realm/:name",
 			Handler: s.GetPlayer,
 		},
 		{

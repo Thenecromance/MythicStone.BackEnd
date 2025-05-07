@@ -4,8 +4,10 @@ import "gorm.io/gorm/clause"
 
 // if object contain this tag struct , means this object is a mysql models
 // and will be auto created and updated by gorm
-
-type SqlTag struct {
+type SqlTag interface {
+}
+type SqlBase struct {
+	SqlTag  `json:"-" gorm:"-" redis:"-"`
 	Created int64 `gorm:"autoCreateTime" redis:"-"`
 	Updated int64 `gorm:"autoUpdateTime:milli" redis:"-"`
 }

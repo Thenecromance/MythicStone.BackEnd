@@ -18,6 +18,19 @@ type Module struct {
 	redis  *redis.Client
 }
 
+func (m *Module) Migrate(objs ...interface{}) {
+	for _, obj := range objs {
+		if _, ok := obj.(models.SqlTag); ok {
+			m.logger.Debug("migrating object to database")
+			m.db.Model(obj)
+		}
+		if _, ok := obj.(models.RedisTag); ok {
+			m.logger.Debug("migrating object to Redis cache")
+		}
+	}
+	m.db.AutoMigrate(objs...)
+}
+
 func (m *Module) onStart(ctx context.Context) error {
 	// This method is called when the module starts. Add any initialization logic here.
 	return nil
@@ -57,6 +70,7 @@ func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
 func (m *Module) Store(ctx context.Context, obj any) error {
 
 	if _, ok := obj.(models.SqlTag); ok {
+		m.logger.Debug("storing object in database")
 		// Store in database
 		if cl, ok := obj.(models.SQLAdvanced); ok {
 			if err := m.db.Clauses(cl.Conflict()).Create(obj).Error; err != nil {
@@ -69,10 +83,10 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 				return err
 			}
 		}
-
 	}
 
 	if redisCache, ok := obj.(models.RedisTag); ok {
+		m.logger.Debug("storing object in Redis cache")
 		// Cache in Redis
 		key := generateRedisKey(redisCache)
 		data, err := json.Marshal(obj)

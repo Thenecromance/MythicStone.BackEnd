@@ -157,7 +157,7 @@ func (m *Module) apiBuilder(apiName string, token string) (targetUri *url.URL, e
 		params.Add("api", apiName)
 		params.Add("token", token)
 		targetUri.RawQuery = params.Encode()
-		m.logger.Debugf("request Url is %s", api.String())
+		m.logger.Debugf("request Url is %s", targetUri.String())
 	}
 
 	return

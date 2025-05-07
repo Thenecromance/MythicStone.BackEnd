@@ -4,6 +4,7 @@ import (
 	model "MythicStone/v2/models/game_models"
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
+	converterservice "MythicStone/v2/services/converter"
 	"MythicStone/v2/services/player/dao"
 	"context"
 	"sync"
@@ -13,19 +14,21 @@ import (
 )
 
 type Service struct {
-	logger  *zap.SugaredLogger
-	api     *cnModule.Module
-	storage *storageModule.Module
+	logger    *zap.SugaredLogger
+	api       *cnModule.Module
+	converter *converterservice.Service
+	storage   *storageModule.Module
 }
 
 func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *dao.Character) {
 	var wg sync.WaitGroup
 	c = &dao.Character{}
 
-	wg.Add(3)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		summary, err := s.api.CharacterSummary(ctx, name, realm)
+		slug := s.converter.ServerNameToSlug(realm)
+		summary, err := s.api.CharacterSummary(ctx, name, slug)
 		if err != nil {
 			s.logger.Errorf("error getting summary: %v", err)
 			return
@@ -77,9 +80,13 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	defer s.logger.Debugf("Request Player %s %s summary cost time %v", name, realm, time.Since(start))
 	s.logger.Debugf("Request Player %s %s summary", name, realm)
 
+	summary = &dao.Character{}
+
 	// search in db or redis cache first
 	// if not found, call api
+
 	tryLoadFromLocal := func(name, realm string) (target *dao.Character) {
+		target = &dao.Character{}
 		target.Name = name
 		target.Realm = realm
 		exists, err := s.storage.Has(ctx, target)

@@ -4,6 +4,9 @@ import (
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
 	zapModule "MythicStone/v2/modules/system/zap"
+	converterservice "MythicStone/v2/services/converter"
+	"MythicStone/v2/services/player/dao"
+	"context"
 	"go.uber.org/fx"
 )
 
@@ -11,21 +14,23 @@ func FxNew(lc fx.Lifecycle,
 	logger *zapModule.Module,
 	storage *storageModule.Module,
 	cnApi *cnModule.Module,
+	converter *converterservice.Service,
 ) *Service {
 	s := &Service{
-		logger:  logger.SugaredLogger(),
-		storage: storage,
-		api:     cnApi,
+		logger:    logger.SugaredLogger(),
+		storage:   storage,
+		api:       cnApi,
+		converter: converter,
 	}
-	/*	lc.Append(fx.Hook{
+	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			// Initialize the service
+			s.storage.Migrate(dao.Character{})
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
 			// Cleanup the service
 			return nil
 		},
-	})*/
+	})
 	return s
 }

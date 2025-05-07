@@ -6,7 +6,7 @@ import (
 )
 
 type Character struct {
-	RoleId             int     `json:"role_id,omitempty" gorm:"role_id" gorm:"primaryKey"`
+	RoleId             int     `json:"role_id,omitempty" gorm:"role_id" gorm:"unique"`
 	BNetId             int     `json:"b_net_id,omitempty" gorm:"b_net_id" gorm:"index:idx_b_net_id"`
 	Name               string  `json:"name,omitempty" gorm:"name"`
 	Realm              string  `json:"realm,omitempty" gorm:"realm"`
@@ -17,10 +17,10 @@ type Character struct {
 	Token              string  `json:"token,omitempty" gorm:"token"`
 	Allow              bool    `json:"allow,omitempty" gorm:"allow"`
 	Rating             float32 `json:"rating,omitempty" gorm:"rating"`
-	models.SqlTag      `json:"-"`
-	models.RedisTag    `json:"-"`
+	models.SqlBase
 
-	models.SQLAdvanced
+	models.SQLAdvanced `json:"-" gorm:"-"`
+	models.RedisTag    `json:"-" gorm:"-"`
 }
 
 func (c *Character) Key() string {

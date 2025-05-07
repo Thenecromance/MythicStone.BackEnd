@@ -150,7 +150,7 @@ func (m *Module) BidAndRoleId(ctx context.Context, roleName string, realmSlug st
 		api = api.JoinPath("v1", "mixteamcoop", "wow_formal", "queryRoleReduceProfile")
 		params := url.Values{}
 		params.Add("roleName", roleName)
-		params.Add("realmSlug", realmSlug)
+		params.Add("serverName", realmSlug)
 		api.RawQuery = params.Encode()
 		m.logger.Debugf("request Url is %s", api.String())
 	}
