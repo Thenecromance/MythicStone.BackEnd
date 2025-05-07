@@ -3,11 +3,9 @@ package main
 import (
 	"MythicStone/v2/engine"
 	"MythicStone/v2/global"
-	zapModule "MythicStone/v2/modules/system/zap"
 	pingservice "MythicStone/v2/services/ping"
 	playerservice "MythicStone/v2/services/player"
 	"fmt"
-	"go.uber.org/fx/fxevent"
 
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
@@ -29,9 +27,13 @@ func initApp() {
 		fx.Invoke(playerservice.Invoker),
 		fx.Invoke(pingservice.Invoker),
 
-		fx.WithLogger(func(mod *zapModule.Module) fxevent.Logger {
-			return &fxevent.ZapLogger{Logger: mod.Logger()}
-		}),
+		/* fx.WithLogger(func(mod *zapModule.Module) fxevent.Logger {
+			l := &fxevent.ZapLogger{
+				Logger: mod.Logger(),
+			}
+			l.UseLogLevel(zapcore.DebugLevel)
+			return l
+		}), */
 	)
 }
 

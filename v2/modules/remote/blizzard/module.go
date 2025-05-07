@@ -46,7 +46,7 @@ type Module struct {
 func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc string) *http.Request {
 	m.authLock.RLock()
 	defer m.authLock.RUnlock()
-	namespace := fmt.Sprintf("%s-us", nspc)
+	namespace := fmt.Sprintf("%s-%s", nspc, region)
 	// Construct the URL using the provided parameters.
 	url := fmt.Sprintf(url_formatter, region, path, namespace, locale)
 
@@ -62,6 +62,7 @@ func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc str
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", m.token))
+
 	return req
 }
 

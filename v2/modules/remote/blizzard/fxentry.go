@@ -27,7 +27,6 @@ func FxNew(lc fx.Lifecycle,
 	m.authorization()
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-
 			schedule.AddSchedule("0 0 */23 * * ?", m.authorization)
 			return nil
 		},
