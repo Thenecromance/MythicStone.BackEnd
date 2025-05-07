@@ -75,7 +75,7 @@ func GetPlayerBestDungeonScore(ctx context.Context, name, server string) (result
 		}
 	} else { // the first time to get this player
 		// todo: clean up this function , looks so dirty now
-		info := GetPlayerInfo(ctx, name, server)
+		_, info := GetPlayerInfo(ctx, name, server)
 		if info == nil {
 			return nil
 		}

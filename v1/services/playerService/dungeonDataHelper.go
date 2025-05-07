@@ -16,11 +16,11 @@ func remoteUpdatePlayerDungeonInfo(ctx context.Context, name, server string) *pl
 	if slug == "" {
 		return nil
 	}
-	info := GetPlayerInfo(ctx, name, server)
+	_, info := GetPlayerInfo(ctx, name, server)
 	if info == nil {
 		return nil
 	}
-	if info.AllowToShow == false {
+	if !info.AllowToShow {
 		return nil
 	}
 	//token := db.GetPlayerToken(info.RoleID) // get token then request remote server
@@ -28,11 +28,11 @@ func remoteUpdatePlayerDungeonInfo(ctx context.Context, name, server string) *pl
 
 	var wg sync.WaitGroup
 	res := &playerModel.RoleDungeonScoreSummary{}
-	go func() {
-		wg.Add(1)
-		_remoteUpdatePlayerDungeonScoreThisWeek(ctx, info.RoleID, token)
-		wg.Done()
-	}()
+	// go func() {
+	// 	wg.Add(1)
+	// 	_remoteUpdatePlayerDungeonScoreThisWeek(ctx, info.RoleID, token)
+	// 	wg.Done()
+	// }()
 
 	res = _remoteUpdatePlayerDungeonScore(ctx, info.RoleID, info.BNetID, token)
 	wg.Wait()
@@ -40,7 +40,7 @@ func remoteUpdatePlayerDungeonInfo(ctx context.Context, name, server string) *pl
 }
 
 func _remoteUpdatePlayerDungeonScore(ctx context.Context, roleID, bNetID int, token string) *playerModel.RoleDungeonScoreSummary {
-	score, dungeonDetail := remote.GetPlayerDungeonScore(token)
+	score, dungeonDetail := remote.GetPlayerDungeonRating(token)
 	// this player doesn't have any score
 	if dungeonDetail == nil {
 		return nil
@@ -69,7 +69,7 @@ func _remoteUpdatePlayerDungeonScore(ctx context.Context, roleID, bNetID int, to
 	return summary
 }
 
-func _remoteUpdatePlayerDungeonScoreThisWeek(ctx context.Context, roleId int, token string) {
+func _remoteUpdatePlayerDungeonScorePeriod(ctx context.Context, roleId int, token string) {
 	list := remote.GetPlayerDungeonScoreThisWeek(token)
 	if list == nil {
 		return

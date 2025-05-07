@@ -17,9 +17,10 @@ import (
 Player info from remote server
 */
 
-func GetPlayerInfo(name, slug string) (data *playerModel.PlayerInfo, token string) {
+func GetPlayerInfo(name, slug string) (code int, data *playerModel.PlayerInfo, token string) {
 	buf := wowCN.SearchPlayer(name, slug)
 	var response struct {
+		Code int `json:"code"`
 		Data struct {
 			CharacterSummary struct {
 				Name   string `json:"name"`
@@ -50,6 +51,14 @@ func GetPlayerInfo(name, slug string) (data *playerModel.PlayerInfo, token strin
 			Allow bool   `json:"allow"`
 		} `json:"data"`
 	}
+
+	code = response.Code
+
+	if response.Code != 0 {
+		log.Info("error response code: ", response.Code)
+		log.Info("error response: ", string(buf))
+		return
+	}
 	if err := json.Unmarshal(buf, &response); err != nil {
 		log.Info("error unmarshalling player info response: ", string(buf))
 		log.Error(err)
@@ -78,7 +87,7 @@ func GetPlayerInfo(name, slug string) (data *playerModel.PlayerInfo, token strin
 	info.BNetID = bNetId
 
 	info.Updated = time.Now().UnixMilli() // record the time when the data is stored
-	return info, response.Data.Token
+	return response.Code, info, response.Data.Token
 }
 
 func GetPlayerBNetID(name, slug string) int {
@@ -95,7 +104,7 @@ func GetPlayerRoleID(name, slug string) int {
 M+ score from remote server
 */
 
-func GetPlayerDungeonScore(token string) (float32, []*playerModel.DungeonScore) {
+func GetPlayerDungeonRating(token string) (float32, []*playerModel.DungeonScore) {
 	buf := wowCN.RequestPlayerDungeonRating(token)
 
 	var response struct {

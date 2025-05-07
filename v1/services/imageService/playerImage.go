@@ -116,7 +116,7 @@ type ColorRGB struct {
 
 func CreatePlayerImage(name, realm string, height, width int) string {
 
-	data := playerService.GetPlayerInfo(playerService.DefaultCtx(), name, realm)
+	_, data := playerService.GetPlayerInfo(playerService.DefaultCtx(), name, realm)
 	if data == nil {
 		return ""
 	}

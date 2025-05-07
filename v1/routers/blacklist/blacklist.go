@@ -9,6 +9,7 @@ import (
 	"MythicStone/v1/services/playerService"
 	"context"
 	"fmt"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -40,7 +41,7 @@ func AddBlackList(c *gin.Context) {
 		return
 	}
 
-	info := playerService.GetPlayerInfo(context.Background(), Input.Name, Input.Realm)
+	_, info := playerService.GetPlayerInfo(context.Background(), Input.Name, Input.Realm)
 	if info == nil {
 		resp.AddError("Player not found")
 		c.JSON(200, resp)

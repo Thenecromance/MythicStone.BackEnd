@@ -36,7 +36,7 @@ func PlayerBaseInfo(c *gin.Context) {
 	//result := player.SearchPlayerByName(Input.Name, Input.Realm)
 	//score := player.CurrentRoleScore(Input.Name, Input.Realm)
 
-	data := playerService.GetPlayerInfo(playerService.DefaultCtx(), Input.Name, Input.Realm)
+	_, data := playerService.GetPlayerInfo(playerService.DefaultCtx(), Input.Name, Input.Realm)
 	if data == nil {
 		resp.Message = &Response.Message{
 			Level: Response.Error,
@@ -109,7 +109,6 @@ func PlayerBaseInfo(c *gin.Context) {
 	}
 
 	response.OpScore = opScoreService.GetPlayerOpScoreSummary(data.Name, Input.Realm)
-	//白龙至尊-无尽之海
 	resp.Data = response
 	resp.Message = &Response.Message{
 		Level: Response.Success,
@@ -363,7 +362,7 @@ func PlayerEquipment(c *gin.Context) {
 	}
 
 	ctx := playerService.DefaultCtx()
-	info := playerService.GetPlayerInfo(ctx, Input.Name, Input.Realm)
+	_, info := playerService.GetPlayerInfo(ctx, Input.Name, Input.Realm)
 	if info == nil {
 		c.JSON(404, gin.H{"error": "not found"})
 		return
@@ -395,7 +394,7 @@ func PlayerSpecialization(c *gin.Context) {
 	}
 
 	ctx := playerService.DefaultCtx()
-	info := playerService.GetPlayerInfo(ctx, Input.Name, Input.Realm)
+	_, info := playerService.GetPlayerInfo(ctx, Input.Name, Input.Realm)
 	if info == nil {
 		c.JSON(404, gin.H{"error": "not found"})
 		return

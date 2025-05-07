@@ -18,7 +18,7 @@ func checkTokenExpired(token playerModel.PlayerToken) string {
 
 func getPlayerToken(ctx context.Context, name, server string) string {
 
-	info := GetPlayerInfo(ctx, name, server)
+	_, info := GetPlayerInfo(ctx, name, server)
 	if info == nil {
 		return ""
 	}
@@ -31,7 +31,7 @@ func getPlayerToken(ctx context.Context, name, server string) string {
 	if tokenStr := checkTokenExpired(token); tokenStr != "" {
 		return tokenStr
 	} else {
-		info = UpdatePlayerInfo(ctx, name, ServerConverter.NameToSlug(server))
+		_, info = UpdatePlayerInfo(ctx, name, ServerConverter.NameToSlug(server))
 		return db.GetPlayerToken(info.RoleID).Token
 	}
 }

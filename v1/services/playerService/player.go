@@ -2,17 +2,21 @@ package playerService
 
 import (
 	"MythicStone/v1/Converters/ServerConverter"
+	"MythicStone/v1/global"
 	"MythicStone/v1/model/wow/gameModel"
 	"MythicStone/v1/model/wow/playerModel"
 	"MythicStone/v1/storage/locals"
 	"MythicStone/v1/storage/remote"
 	"MythicStone/v1/utils"
 	"MythicStone/v1/utils/log"
+	"MythicStone/v1/wow/WarCraftLog"
 	"MythicStone/v1/wow/wowCN"
 	"context"
 	"encoding/json"
 	"sync"
 	"time"
+
+	"golang.org/x/time/rate"
 )
 
 func getExpireDuration(ctx context.Context, tag string) time.Duration {
@@ -24,25 +28,26 @@ func getExpireDuration(ctx context.Context, tag string) time.Duration {
 	return time.Duration(val.(int)) * time.Hour
 }
 
-func UpdatePlayerInfo(ctx context.Context, name, slug string) *playerModel.PlayerInfo {
+func UpdatePlayerInfo(ctx context.Context, name, slug string) (code int, info *playerModel.PlayerInfo) {
 
 	log.Debug("Remote Get Player Info")
-	info, token := remote.GetPlayerInfo(name, slug)
+	code, info, token := remote.GetPlayerInfo(name, slug)
 	if info == nil {
 		log.Debug("Player not found")
-		return nil
+		return
 	}
 	if info.RoleID == 0 || info.BNetID == 0 {
 		log.Debug("Player's Battle Net BNetID not found")
-		return nil
+		return
 	}
 
-	if info.AllowToShow == false {
+	if !info.AllowToShow {
 		log.Debug("Player not allowed to show")
-		return nil
+		return
 	}
 
 	locals.StorePlayerInfo(info)
+
 	tokens := &playerModel.PlayerToken{
 		RoleID: info.RoleID,
 		Token:  token,
@@ -51,10 +56,10 @@ func UpdatePlayerInfo(ctx context.Context, name, slug string) *playerModel.Playe
 
 	locals.StorePlayerToken(tokens)
 
-	return info
+	return
 }
 
-func GetPlayerInfo(ctx context.Context, name, server string) *playerModel.PlayerInfo {
+func GetPlayerInfo(ctx context.Context, name, server string) (code int, info *playerModel.PlayerInfo) {
 	start := time.Now()
 	defer func() {
 		cost := time.Since(start)
@@ -63,14 +68,14 @@ func GetPlayerInfo(ctx context.Context, name, server string) *playerModel.Player
 
 	slug := ServerConverter.NameToSlug(server)
 	if slug == "" {
-		return nil
+		return 0, nil
 	}
 
 	// player in db
 	if info := locals.GetPlayerInfo(name, slug); info != nil {
 		if !utils.IsTimeout(info.Updated, true, getExpireDuration(ctx, TagUserExpireTime)) {
 			log.Debug("Local player info is valid")
-			return info
+			return 0, info
 		}
 		log.Debug("Local player info has expired")
 	}
@@ -86,27 +91,26 @@ func GetPlayerDetail(ctx context.Context, name, server string) (info *playerMode
 ) {
 
 	var _sync sync.WaitGroup
+	_sync.Add(3)
 	go func() {
-		_sync.Add(1)
-
-		if player := GetPlayerInfo(ctx, name, server); player != nil {
+		defer _sync.Done()
+		if _, player := GetPlayerInfo(ctx, name, server); player != nil {
 			info = &player.PlayerBaseInfo
 		}
-		_sync.Done()
 	}()
 	go func() {
-		_sync.Add(1)
+		defer _sync.Done()
 		if bestScore := GetPlayerBestDungeonScore(ctx, name, server); bestScore != nil {
 			best = &bestScore.BestScoreBase
 		}
-		_sync.Done()
 	}()
 	go func() {
-		_sync.Add(1)
+		defer _sync.Done()
+
 		if summary := GetPlayerThisWeekDungeonScore(ctx, name, server); summary != nil {
 			thisWeek = &summary.ThisWeekDungeonSummaryBase
 		}
-		_sync.Done()
+
 	}()
 
 	if summary := GetPlayerDungeonScore(ctx, name, server); summary != nil {
@@ -147,10 +151,123 @@ func GetPlayerToken(ctx context.Context, name, server string) string {
 func GetPlayerRating(name, server string) {
 	log.Info("Request Player Rating for ", name, server)
 	slug := ServerConverter.NameToSlug(server)
-	info := GetPlayerInfo(context.Background(), name, slug)
+	_, info := GetPlayerInfo(context.Background(), name, slug)
 	if info == nil {
 		return
 	}
 
 	_ = remoteUpdatePlayerDungeonInfo(context.Background(), name, server)
+}
+
+type PlayerData struct {
+	Name          string  `json:"name"`
+	Realm         string  `json:"realm"`
+	Gender        bool    `json:"gender"`          // if true means this character is male
+	Faction       bool    `json:"faction"`         // if true means this character is alliance
+	Race          int     `json:"race"`            // race id
+	Class         int     `json:"class"`           // class id
+	Spec          int     `json:"spec"`            // spec id
+	Level         int     `json:"level"`           // character level
+	ItemLevel     int     `json:"item_level"`      // Equipment level
+	BestRating    float32 `json:"best_rating"`     // if true means this character is allowed to login
+	LastLoginTime int64   `json:"last_login_time"` // player last login time
+	Rating        float32 `json:"rating"`          // Dungeon Score
+	AllowToShow   bool    `json:"allow_to_show"`   // if true means this character is allowed to login
+}
+
+func RequestPlayersInfo(name string, realm string) *PlayerData {
+	ctx := DefaultCtx()
+	start := time.Now()
+	defer func() {
+		cost := time.Since(start)
+		log.Info("[RequestPlayersInfo] ", name, "-", realm, " cost ", cost)
+	}()
+
+	slug := ServerConverter.NameToSlug(realm)
+
+	if slug == "" {
+		return nil
+	}
+
+	info := &playerModel.PlayerInfo{}
+	rating := &playerModel.RoleDungeonScoreSummary{}
+
+	// player in db
+	if info = locals.GetPlayerInfo(name, slug); info != nil && !utils.IsTimeout(info.Updated, true, getExpireDuration(ctx, TagUserExpireTime)) {
+		log.Debug("Local player info is valid")
+	} else {
+		var code int
+		code, info = UpdatePlayerInfo(ctx, name, slug)
+		if code != 0 {
+			for retry := 0; retry < 3; retry++ {
+				code, info = UpdatePlayerInfo(ctx, name, slug)
+				if code == 0 {
+					break
+				}
+			}
+		}
+	}
+
+	if roleID := locals.GetPlayerRoleID(name, slug); roleID != 0 {
+		log.Debug("found player in db , try to get rating")
+		if rating = locals.GetPlayerDungeonScore(name, slug); rating != nil /*  && !utils.IsTimeout(rating.Updated, true, getExpireDuration(ctx, TagScoreExpireTime))  */ {
+			log.Debug("Player rating is valid")
+		} else {
+			log.Debug("Player rating is timeout, try to update")
+			rating = remoteUpdatePlayerDungeonInfo(ctx, name, realm)
+		}
+	} else { // role id is 0
+		rating = remoteUpdatePlayerDungeonInfo(ctx, name, realm)
+	}
+
+	response := &PlayerData{}
+
+	response.Name = info.Name
+	response.Realm = ServerConverter.SlugToName(info.Realm)
+	response.Gender = info.Gender
+	response.Faction = info.Faction
+	response.Race = info.Race
+	response.Class = info.Class
+	response.Spec = info.Spec
+	response.Level = info.Level
+	response.ItemLevel = info.ItemLevel
+	response.LastLoginTime = info.LastLoginTime
+	if rating == nil {
+		response.Rating = 0
+	} else {
+		response.Rating = rating.Rating
+	}
+
+	return response
+
+}
+
+var wg sync.WaitGroup
+
+func ReqeustAllPlayer() {
+	// get all players from db
+	players := make([]WarCraftLog.WCLPlayer, 0)
+	global.DB.Find(&players)
+
+	log.Infof("Total %d players", len(players))
+
+	// rate limit
+	rate := rate.NewLimiter(rate.Every(time.Second), 100)
+
+	for _, player := range players {
+		wg.Add(1)
+		go func(player WarCraftLog.WCLPlayer) {
+			defer wg.Done()
+			rate.Wait(context.Background())
+			log.Infof("Requesting %s-%s", player.Name, player.Server)
+
+			if data := RequestPlayersInfo(player.Name, player.Server); data == nil {
+				log.Infof("%s-%s remove from db", player.Name, player.Server)
+				global.DB.Delete(&player)
+			}
+
+		}(player)
+	}
+	wg.Wait()
+
 }
