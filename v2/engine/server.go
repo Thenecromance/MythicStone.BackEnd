@@ -36,7 +36,7 @@ func New(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
 		srv: &http.Server{
 			Addr: ":8080",
 		},
-		_logger: logger.SugaredLogger(),
+		_logger: logger.SugaredLogger().Named("engine"),
 	}
 	e.srv.Handler = e.router
 

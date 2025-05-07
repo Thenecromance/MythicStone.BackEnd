@@ -15,7 +15,7 @@ func FxNew(lc fx.Lifecycle,
 	schedule *scheduleModule.Module,
 ) *Module {
 	m := &Module{
-		_logger: logger.SugaredLogger(),
+		_logger: logger.SugaredLogger().Named("blz"),
 		cli:     helper.NewRatedClient(),
 	}
 	m.region = viper.GetString(tag + ".region")

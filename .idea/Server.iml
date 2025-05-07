@@ -6,6 +6,7 @@
       <option name="customFlags">
         <array>
           <option value="gin" />
+          <option value="fx" />
         </array>
       </option>
     </buildTags>

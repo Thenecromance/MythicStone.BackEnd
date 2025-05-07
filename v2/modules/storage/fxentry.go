@@ -1,3 +1,5 @@
+//go:build fx
+
 package storageModule
 
 import (

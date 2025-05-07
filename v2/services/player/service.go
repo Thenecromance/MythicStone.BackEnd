@@ -5,6 +5,7 @@ import (
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
 	"context"
+	"time"
 
 	"go.uber.org/zap"
 )
@@ -16,6 +17,15 @@ type Service struct {
 }
 
 func (s *Service) Player(ctx context.Context, name string, realm string) (summary *model.Summary) {
+	if name == "" || realm == "" {
+		s.logger.Error("name or realm is empty")
+		return
+	}
+
+	start := time.Now()
+	defer s.logger.Debugf("Request Player %s %s summary cost time %v", name, realm, time.Since(start))
+	s.logger.Debugf("Request Player %s %s summary", name, realm)
+
 	// search in db or redis cache first
 	// if not found, call api
 	{
@@ -25,6 +35,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		exists, err := s.storage.Has(ctx, target)
 		if err != nil {
 			s.logger.Errorf("error checking existence: %v", err)
+			return nil
 		}
 		if exists {
 			s.storage.Get(ctx, target)
@@ -32,16 +43,9 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 			summary = target
 			return
 		}
-
 	}
 
-	s.logger.Debugf("Request Player %s %s summary", name, realm)
-
-	if name == "" || realm == "" {
-		s.logger.Error("name or realm is empty")
-		return
-	}
-
+	// if not found, call api
 	s.logger.Debugf("request Url is %s", name)
 	summary, err := s.api.CharacterSummary(ctx, name, realm)
 	if err != nil {
@@ -91,6 +95,7 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
 	// s.storage.Get(ctx , )
 	// todo: this part data need to request from other api, so need to be handled in a new way
+
 	return -1
 }
 
