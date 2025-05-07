@@ -1,13 +1,13 @@
 package cnModule
 
 import (
-	"MythicStone/v2/model/gameModel"
+	"MythicStone/v2/models/game_models"
 	"context"
 	"encoding/json"
 	"net/http"
 )
 
-func (m *Module) ServerList(ctx context.Context) (serverlist []*gameModel.Server, err error) {
+func (m *Module) ServerList(ctx context.Context) (serverlist []*game_models.Server, err error) {
 	api := "https://api.cc.163.com/v1/mixteamcoop/wow_formal/serverList"
 	req, _ := http.NewRequest("GET", api, nil)
 	buf := m.ccRequest(ctx, req)
@@ -16,11 +16,11 @@ func (m *Module) ServerList(ctx context.Context) (serverlist []*gameModel.Server
 	}
 
 	var response struct {
-		Data []gameModel.Server `json:"data"`
+		Data []game_models.Server `json:"data"`
 	}
 	json.Unmarshal(buf, &response)
 
-	serverlist = make([]*gameModel.Server, len(response.Data))
+	serverlist = make([]*game_models.Server, len(response.Data))
 	for i, server := range response.Data {
 		serverlist[i] = &server
 	}

@@ -32,7 +32,7 @@ func NewInserter(batchSize int, timeout time.Duration) *Inserter {
 		flushChan:    make(chan struct{}, 1),
 		buffer:       make([]interface{}, 0),
 		retriedTimes: 3,
-		/*modelType:    reflect.TypeOf(&wowopModel.TestData{}),*/ // don't need to set the model type here , it will be set when the first data come in
+		/*modelType:    reflect.TypeOf(&wowopModel.TestData{}),*/ // don't need to set the models type here , it will be set when the first data come in
 	}
 
 	go ins.run()

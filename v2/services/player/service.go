@@ -1,7 +1,7 @@
 package playerservice
 
 import (
-	model "MythicStone/v2/model/gameModel"
+	model "MythicStone/v2/models/game_models"
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
 	"context"

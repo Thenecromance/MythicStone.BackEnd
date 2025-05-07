@@ -31,7 +31,6 @@ func initApp() {
 			return &fxevent.ZapLogger{Logger: mod.Logger()}
 		}),
 	)
-
 }
 
 func RunServer(cmd *cobra.Command, args []string) {

@@ -54,7 +54,7 @@ func (m *Module) request(ctx context.Context, req *http.Request, preProcess func
 
 func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 	return m.request(ctx, req, func(buf []byte) bool {
-		// ==========all response will be unmarshal to model.ResponseCode ==========
+		// ==========all response will be unmarshal to models.ResponseCode ==========
 		var code responseModel.ResponseCode
 		if err := json.Unmarshal(buf, &code); err != nil {
 			m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -71,7 +71,7 @@ func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 
 func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
 	return m.request(ctx, req, func(buf []byte) bool {
-		// ==========all response will be unmarshal to model.ResponseCode ==========
+		// ==========all response will be unmarshal to models.ResponseCode ==========
 		var code struct {
 			Code int `json:"code"`
 		}

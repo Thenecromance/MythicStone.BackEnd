@@ -1,11 +1,17 @@
-package model
+package models
 
-// if object contain this tag struct , means this object is a mysql model
+import "gorm.io/gorm/clause"
+
+// if object contain this tag struct , means this object is a mysql models
 // and will be auto created and updated by gorm
 
-type MySQLTag struct {
+type SqlTag struct {
 	Created int64 `gorm:"autoCreateTime" redis:"-"`
 	Updated int64 `gorm:"autoUpdateTime:milli" redis:"-"`
+}
+
+type SQLAdvanced interface {
+	Conflict() clause.OnConflict
 }
 
 type RedisTag interface {

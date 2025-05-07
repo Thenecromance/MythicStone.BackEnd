@@ -1,7 +1,7 @@
 package converterservice
 
 import (
-	"MythicStone/v2/model/gameModel"
+	"MythicStone/v2/models/game_models"
 	blizzardModule "MythicStone/v2/modules/remote/blizzard"
 	cnModule "MythicStone/v2/modules/remote/cn"
 	"MythicStone/v2/services/converter/models"
@@ -24,7 +24,7 @@ type Service struct {
 	races           []models.Race
 	dungeons        []models.Dungeon
 	specializations []models.Specialization
-	servers         []*gameModel.Server
+	servers         []*game_models.Server
 }
 
 // requestClassConvert fetches and converts the list of playable classes from the API.

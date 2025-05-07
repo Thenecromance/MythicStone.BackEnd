@@ -1,13 +1,13 @@
 package cnModule
 
 import (
-	"MythicStone/v2/model/gameModel"
+	"MythicStone/v2/models/game_models"
 	"context"
 	"encoding/json"
 	"net/http"
 )
 
-func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *gameModel.DungeonSeason, err error) {
+func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *game_models.DungeonSeason, err error) {
 	if token == "" {
 		err = ErrorArgsMissing
 		m.logger.Error(err)
@@ -29,7 +29,7 @@ func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *gameMode
 
 	//----------------- data process -----------------
 	var response struct {
-		Data *gameModel.DungeonSeason `json:"data"`
+		Data *game_models.DungeonSeason `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -39,7 +39,7 @@ func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *gameMode
 	return
 }
 
-func (m *Module) Period(ctx context.Context, token string) (dungeons *gameModel.PeriodDungeon, err error) {
+func (m *Module) Period(ctx context.Context, token string) (dungeons *game_models.PeriodDungeon, err error) {
 	if token == "" {
 		err = ErrorArgsMissing
 		m.logger.Error(err)
@@ -61,7 +61,7 @@ func (m *Module) Period(ctx context.Context, token string) (dungeons *gameModel.
 
 	//----------------- data process -----------------
 	var response struct {
-		Data *gameModel.PeriodDungeon `json:"data"`
+		Data *game_models.PeriodDungeon `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))

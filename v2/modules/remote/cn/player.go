@@ -1,14 +1,14 @@
 package cnModule
 
 import (
-	"MythicStone/v2/model/gameModel"
+	"MythicStone/v2/models/game_models"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
 )
 
-func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *gameModel.Summary, err error) {
+func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *game_models.Summary, err error) {
 	if roleName == "" || realmSlug == "" {
 		err = ErrorArgsMissing
 		m.logger.Error(err)
@@ -34,7 +34,7 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 
 	//----------------- data process -----------------
 	var response struct {
-		Data *gameModel.Summary `json:"data"`
+		Data *game_models.Summary `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -44,7 +44,7 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 	return
 }
 
-func (m *Module) Equipments(ctx context.Context, token string) (equipments *gameModel.Equipment, err error) {
+func (m *Module) Equipments(ctx context.Context, token string) (equipments *game_models.Equipment, err error) {
 	if token == "" {
 		err = ErrorArgsMissing
 		m.logger.Error(err)
@@ -66,7 +66,7 @@ func (m *Module) Equipments(ctx context.Context, token string) (equipments *game
 
 	//----------------- data process -----------------
 	var response struct {
-		Data *gameModel.Equipment `json:"data"`
+		Data *game_models.Equipment `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -76,7 +76,7 @@ func (m *Module) Equipments(ctx context.Context, token string) (equipments *game
 	return
 }
 
-func (m *Module) Static(ctx context.Context, token string) (statics *gameModel.Statistics, err error) {
+func (m *Module) Static(ctx context.Context, token string) (statics *game_models.Statistics, err error) {
 	if token == "" {
 		err = ErrorTokenRequired
 		m.logger.Error(err)
@@ -97,7 +97,7 @@ func (m *Module) Static(ctx context.Context, token string) (statics *gameModel.S
 
 	//----------------- data process -----------------
 	var response struct {
-		Data *gameModel.Statistics `json:"data"`
+		Data *game_models.Statistics `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -107,7 +107,7 @@ func (m *Module) Static(ctx context.Context, token string) (statics *gameModel.S
 	return
 }
 
-func (m *Module) Specialization(ctx context.Context, token string) (achievements *gameModel.Specialization, err error) {
+func (m *Module) Specialization(ctx context.Context, token string) (achievements *game_models.Specialization, err error) {
 
 	if token == "" {
 		err = ErrorArgsMissing
@@ -128,7 +128,7 @@ func (m *Module) Specialization(ctx context.Context, token string) (achievements
 	}
 	//----------------- data process -----------------
 	var response struct {
-		Data *gameModel.Specialization `json:"data"`
+		Data *game_models.Specialization `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))

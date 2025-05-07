@@ -4,13 +4,10 @@ import (
 	"context"
 	"fmt"
 	"github.com/spf13/viper"
+	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"os"
 	"strings"
-	"time"
-
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
 type Module struct {
@@ -132,19 +129,4 @@ func (m *Module) shutdown(ctx context.Context) (err error) {
 			return
 		}*/
 	return
-}
-
-func (m *Module) MiddleWare() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		t := time.Now()
-
-		c.Next()
-
-		// 请求后
-		latency := time.Since(t)
-		// 获取发送的 status
-		status := c.Writer.Status()
-
-		m.sugar.Infof("[%s][%s][%d]cost %s", c.Request.URL.Path, c.Request.Method, status, latency)
-	}
 }

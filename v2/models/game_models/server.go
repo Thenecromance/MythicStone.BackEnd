@@ -1,4 +1,4 @@
-package gameModel
+package game_models
 
 type Server struct {
 	ID   int    `json:"serverId"`

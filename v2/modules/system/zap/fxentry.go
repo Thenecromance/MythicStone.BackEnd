@@ -1,3 +1,5 @@
+//go:build fx
+
 package zapModule
 
 import (

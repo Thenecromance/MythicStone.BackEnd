@@ -1,3 +1,5 @@
+//go:build fx
+
 package redisModule
 
 import (

@@ -1,7 +1,7 @@
 package storageModule
 
 import (
-	"MythicStone/v2/model"
+	"MythicStone/v2/models"
 	"context"
 	"encoding/json"
 	"time"
@@ -29,7 +29,7 @@ func (m *Module) onStop(ctx context.Context) error {
 
 func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
 
-	cacheObj := obj.(model.RedisTag)
+	cacheObj := obj.(models.RedisTag)
 	if cacheObj != nil {
 		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
 		if err == nil && val != "" {
@@ -55,7 +55,7 @@ func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
 
 func (m *Module) Store(ctx context.Context, obj any) error {
 
-	if _, ok := obj.(model.MySQLTag); ok {
+	if _, ok := obj.(models.SqlTag); ok {
 		// Store in database
 		if err := m.db.Create(obj).Error; err != nil {
 			m.logger.Errorf("failed to store object: %v", err)
@@ -63,7 +63,7 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 		}
 	}
 
-	if redisCache, ok := obj.(model.RedisTag); ok {
+	if redisCache, ok := obj.(models.RedisTag); ok {
 		// Cache in Redis
 		key := generateRedisKey(redisCache)
 		data, err := json.Marshal(obj)
@@ -82,7 +82,7 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 
 func (m *Module) Delete(ctx context.Context, obj any) error {
 	// Remove from Redis cache
-	cacheObj := obj.(model.RedisTag)
+	cacheObj := obj.(models.RedisTag)
 	if cacheObj != nil {
 		if err := m.redis.Del(ctx, cacheObj.Key()).Err(); err != nil {
 			m.logger.Errorf("failed to remove object from Redis cache: %v", err)
@@ -90,7 +90,7 @@ func (m *Module) Delete(ctx context.Context, obj any) error {
 	}
 
 	// Delete from database
-	if _, ok := obj.(model.MySQLTag); ok {
+	if _, ok := obj.(models.SqlTag); ok {
 		if err := m.db.Delete(obj).Error; err != nil {
 			m.logger.Errorf("failed to delete object: %v", err)
 			return err
@@ -103,7 +103,7 @@ func (m *Module) Delete(ctx context.Context, obj any) error {
 
 func (m *Module) Update(ctx context.Context, obj any) error {
 	// Update in database
-	if _, ok := obj.(model.MySQLTag); ok {
+	if _, ok := obj.(models.SqlTag); ok {
 		if err := m.db.Save(obj).Error; err != nil {
 			m.logger.Errorf("failed to update object: %v", err)
 			return err
@@ -112,7 +112,7 @@ func (m *Module) Update(ctx context.Context, obj any) error {
 
 	// Update Redis cache
 
-	if cacheObj, ok := obj.(model.RedisTag); ok {
+	if cacheObj, ok := obj.(models.RedisTag); ok {
 		data, err := json.Marshal(obj)
 		if err != nil {
 			m.logger.Errorf("failed to serialize object for Redis: %v", err)
@@ -129,7 +129,7 @@ func (m *Module) Update(ctx context.Context, obj any) error {
 
 func (m *Module) Get(ctx context.Context, obj any) error {
 	// Check Redis cache first
-	cacheObj, ok := obj.(model.RedisTag)
+	cacheObj, ok := obj.(models.RedisTag)
 	if ok {
 		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
 		if err == nil && val != "" {
@@ -145,7 +145,7 @@ func (m *Module) Get(ctx context.Context, obj any) error {
 	}
 
 	// Fallback to database
-	if _, ok := obj.(model.MySQLTag); ok {
+	if _, ok := obj.(models.SqlTag); ok {
 		if err := m.db.First(obj).Error; err != nil {
 			m.logger.Errorf("failed to get object: %v", err)
 			return err
@@ -170,6 +170,6 @@ func (m *Module) Get(ctx context.Context, obj any) error {
 
 // generateRedisKey generates a Redis key for the given object.
 // You can customize this function to suit your key generation logic.
-func generateRedisKey(obj model.RedisTag) string {
+func generateRedisKey(obj models.RedisTag) string {
 	return obj.Key()
 }

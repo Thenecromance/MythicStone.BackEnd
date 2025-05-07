@@ -29,13 +29,13 @@ func createPlayerTokens() {
 
 		//log.Info("create default admin role user and system user")
 		//// create default admin role user
-		//role := model.User{
+		//role := models.User{
 		//	UUID:        "admin",
 		//	HasBeenUsed: true,
 		//	RoleLevel:   7,
 		//}
 		//global.DB.Create(&role)
-		//sys := model.User{
+		//sys := models.User{
 		//	UUID:        "Thenecromance",
 		//	HasBeenUsed: true,
 		//	RoleLevel:   10,
