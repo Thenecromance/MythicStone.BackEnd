@@ -6,18 +6,24 @@ import (
 	storageModule "MythicStone/v2/modules/storage"
 	converterservice "MythicStone/v2/services/converter"
 	"MythicStone/v2/services/player/model"
+	"MythicStone/v2/utils/lru"
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
 	"go.uber.org/zap"
 )
 
+// todo: need to import the cache support for model.Character(po) for other methods checking
+
 type Service struct {
 	logger    *zap.SugaredLogger
 	api       *cnModule.Module
 	converter *converterservice.Service
 	storage   *storageModule.Module
+
+	poLRU *lru.Cache
 }
 
 func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
@@ -76,7 +82,19 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 }
 
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
-	po = &model.Character{}
+	val, ok := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm))
+	if ok {
+		s.logger.Debugf("player %s %s found in cache", name, realm)
+		return val.(*model.Character)
+	}
+
+	defer func() {
+		if po != nil {
+			s.poLRU.Add(fmt.Sprintf("%s-%s", name, realm), po)
+		}
+	}()
+
+	//po = &model.Character{}
 
 	// search in db or redis cache first
 	// if not found, call api
@@ -106,7 +124,6 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		return nil
 	}(name, realm)
-
 	if po != nil {
 		s.logger.Debugf("player %s %s found in cache", name, realm)
 		return po

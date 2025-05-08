@@ -6,7 +6,9 @@ import (
 	zapModule "MythicStone/v2/modules/system/zap"
 	converterservice "MythicStone/v2/services/converter"
 	"MythicStone/v2/services/player/model"
+	"MythicStone/v2/utils/lru"
 	"context"
+
 	"go.uber.org/fx"
 )
 
@@ -25,10 +27,13 @@ func FxNew(lc fx.Lifecycle,
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			s.storage.Migrate(model.Character{})
+			s.poLRU = lru.New(1000)
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
 			// Cleanup the service
+
+			s.poLRU.Clear()
 			return nil
 		},
 	})
