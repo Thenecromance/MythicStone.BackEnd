@@ -11,8 +11,8 @@ import (
 var (
 	Command = &cobra.Command{
 		Use:   "create",
-		Short: "creator",
-		Long:  `creator`,
+		Short: "auto generate code",
+		Long:  `auto generate service or module's base code struct`,
 		Run: func(cmd *cobra.Command, args []string) {
 
 		},
@@ -20,18 +20,18 @@ var (
 
 	serviceCommand = &cobra.Command{
 		Use:   "service",
-		Short: "create service",
+		Short: "auto create the service's base file structure",
 		Run: func(cmd *cobra.Command, args []string) {
 			mkService()
 			for name, tmpl := range file_tmpl {
-				parseTmpl("service", name, tmpl)
+				parseTmpl("services", name, tmpl)
 			}
 		},
 	}
 
 	moduleCommand = &cobra.Command{
 		Use:   "module",
-		Short: "create service",
+		Short: "auto create the module's base file structure",
 		Run: func(cmd *cobra.Command, args []string) {
 			mkModule()
 		},
@@ -57,11 +57,11 @@ func mkModule() {
 	mkdir("module")
 }
 func mkService() {
-	mkdir("service")
+	mkdir("services")
 }
 func mkdir(path string) {
 	// Implement the logic to create a directory
-	folderPath := fmt.Sprintf("./%s/%s", path, name)
+	folderPath := fmt.Sprintf("../%s/%s", path, name)
 	fmt.Printf("Creating directory: %s\n", folderPath)
 	os.MkdirAll(folderPath, os.ModePerm)
 }
@@ -73,7 +73,7 @@ func parseTmpl(folder, fileName, tmpl string) {
 		return
 	}
 
-	filePath := fmt.Sprintf("./%s/%s/%s", folder, name, fileName)
+	filePath := fmt.Sprintf("../%s/%s/%s", folder, name, fileName)
 	file, err := os.Create(filePath)
 	if err != nil {
 		fmt.Printf("Error creating file: %v\n", err)
