@@ -1,8 +1,7 @@
 package scheduleModule
 
 import (
-	"MythicStone/modules/system/zap"
-	"context"
+	zapModule "MythicStone/modules/system/zap"
 
 	"github.com/robfig/cron/v3"
 	"go.uber.org/fx"
@@ -15,16 +14,8 @@ func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Module {
 	}
 
 	lc.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
-			m._logger.Info("initialize schedule modules...")
-			m.schedule.Start()
-			return nil
-		},
-		OnStop: func(ctx context.Context) error {
-			m._logger.Info("stop schedule modules...")
-			m.schedule.Stop()
-			return nil
-		},
+		OnStart: m.onStart,
+		OnStop:  m.onStop,
 	})
 
 	return m

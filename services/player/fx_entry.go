@@ -1,12 +1,13 @@
 package playerservice
 
 import (
-	"MythicStone/modules/remote/cn"
-	"MythicStone/modules/storage"
-	"MythicStone/modules/system/zap"
-	"MythicStone/services/converter"
+	cnModule "MythicStone/modules/remote/cn"
+	storageModule "MythicStone/modules/storage"
+	zapModule "MythicStone/modules/system/zap"
+	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
+
 	"github.com/bluele/gcache"
 
 	"go.uber.org/fx"

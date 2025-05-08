@@ -2,6 +2,7 @@ package creator
 
 var serviceTmpl = `// Path: {{.PackageName}}
 package {{.PackageName}}service
+import "context"
 
 type Service struct {
 }
@@ -22,7 +23,6 @@ var fx_entry_tmpl = `// Path: {{.Path}}
 package {{.PackageName}}service
 
 import (
-	"context"
 	"go.uber.org/fx"
 )
 
@@ -41,9 +41,6 @@ func FxNew(lc fx.Lifecycle,
 `
 var fx_invoker_tmpl = `// Path: {{.Path}}
 package {{.PackageName}}service
-import (
-	"MythicStone/engine"
-)
 
 func Invoker( s *Service) {
 }
@@ -54,6 +51,12 @@ package {{.PackageName}}service
 import "github.com/gin-gonic/gin"
 
 // Add gin Handle function here
+
+func (s *Service)ginHandlerDemo(c *gin.Context) {
+	c.JSON(200, gin.H{
+		"message": "Hello World",
+	})
+}
 `
 
 var gin_routes_tmpl = `// Path: {{.Path}}
@@ -67,13 +70,8 @@ func (s *Service) Handlers() []sys_models.Handlers {
 	handlers := []sys_models.Handlers{
 		/*{
 			Method:  "GET",
-			Path:    "/v1/api/:realm/:name",
-			Handler: s.GetPlayer,
-		},
-		{
-			Method:  "POST",
-			Path:    "/v1/api/equipment",
-			Handler: s.GetEquipment,
+			Path:    "/path",
+			Handler: s.yourApiHandler,
 		},*/
 	}
 
