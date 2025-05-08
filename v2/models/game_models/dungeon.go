@@ -94,6 +94,7 @@ type DungeonSeason struct {
 }
 
 func (b *DungeonSeason) Rating() float32 {
+
 	return float32(b.MythicRating.Rating)
 }
 

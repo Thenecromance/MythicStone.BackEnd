@@ -4,14 +4,41 @@ import (
 	zapModule "MythicStone/v2/modules/system/zap"
 	"context"
 	"fmt"
+	"go.uber.org/zap"
+	"gorm.io/gorm/logger"
+	"time"
 
 	"github.com/spf13/viper"
-	"go.uber.org/fx"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
-func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *gorm.DB {
+type gormLogger struct {
+	l *zap.SugaredLogger
+}
+
+func (g *gormLogger) LogMode(level logger.LogLevel) logger.Interface {
+	return g
+}
+
+func (g *gormLogger) Info(ctx context.Context, s string, i ...interface{}) {
+	g.l.Infof(s, i...)
+}
+
+func (g *gormLogger) Warn(ctx context.Context, s string, i ...interface{}) {
+	g.l.Warnf(s, i...)
+}
+
+func (g *gormLogger) Error(ctx context.Context, s string, i ...interface{}) {
+	g.l.Errorf(s, i...)
+}
+
+func (g *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
+	sql, rowsAffected := fc()
+	g.l.Debugf("SQL: %s, RowsAffected: %d, Error: %v", sql, rowsAffected, err)
+}
+
+func FxNew( /*lc fx.Lifecycle,*/ logger *zapModule.Module) *gorm.DB {
 	host := viper.GetString("db.mysql.host")
 	port := viper.GetInt("db.mysql.port")
 	user := viper.GetString("db.mysql.user")
@@ -27,11 +54,12 @@ func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *gorm.DB {
 		CreateBatchSize: 1000,
 	}
 	client, err := gorm.Open(dia, cfg)
+
 	if err != nil {
 		logger.SugaredLogger().Error(err)
 		return nil
 	}
-	lc.Append(fx.Hook{
+	/*	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			logger.SugaredLogger().Info("MySQL module started")
 			return nil
@@ -41,6 +69,9 @@ func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *gorm.DB {
 
 			return nil
 		},
-	})
+	})*/
+	client.Logger = &gormLogger{
+		l: logger.SugaredLogger().Named("sql"),
+	}
 	return client
 }

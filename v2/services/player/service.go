@@ -49,7 +49,12 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 				s.logger.Errorf("error getting keystone: %v", err)
 				return
 			}
-			c.Rating = dungeons.Rating()
+
+			if dungeons != nil {
+				c.Rating = dungeons.Rating()
+			} else {
+				c.Rating = 0
+			}
 		}
 
 	}()
@@ -87,8 +92,9 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 
 	tryLoadFromLocal := func(name, realm string) (target *dao.Character) {
 		target = &dao.Character{}
+		slug := s.converter.ServerNameToSlug(realm)
 		target.Name = name
-		target.Realm = realm
+		target.Realm = slug
 		exists, err := s.storage.Has(ctx, target)
 
 		// hope this block code will never be triggered

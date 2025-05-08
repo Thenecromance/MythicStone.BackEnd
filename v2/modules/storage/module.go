@@ -55,14 +55,24 @@ func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
 	}
 
 	// Fallback to database
-	if err := m.db.First(obj).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			m.logger.Info("object not found")
+	if _, ok := obj.(models.SqlTag); ok {
+		result := obj
+		tx := m.db.Find(result, obj)
+		if err := tx.Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				m.logger.Info("object not found in database")
+				return false, nil
+			}
+			m.logger.Errorf("error checking object existence in database: %v", err)
+			return false, err
+		}
+		if tx.RowsAffected != 1 {
+			m.logger.Info("object not found in database")
 			return false, nil
 		}
-		m.logger.Errorf("error checking object existence: %v", err)
-		return false, err
+		m.logger.Info(result)
 	}
+
 	m.logger.Debug("object exists")
 	return true, nil
 }
