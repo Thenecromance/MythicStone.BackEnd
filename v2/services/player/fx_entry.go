@@ -5,7 +5,7 @@ import (
 	storageModule "MythicStone/v2/modules/storage"
 	zapModule "MythicStone/v2/modules/system/zap"
 	converterservice "MythicStone/v2/services/converter"
-	"MythicStone/v2/services/player/po"
+	"MythicStone/v2/services/player/model"
 	"context"
 	"go.uber.org/fx"
 )
@@ -24,7 +24,7 @@ func FxNew(lc fx.Lifecycle,
 	}
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			s.storage.Migrate(po.Character{})
+			s.storage.Migrate(model.Character{})
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {

@@ -10,8 +10,8 @@ import (
 
 type SqlBase struct {
 	DAO     `json:"-" gorm:"-" redis:"-"`
-	Created int64 `json:"-" gorm:"autoCreateTime:milli" redis:"-"`
-	Updated int64 `json:"-" gorm:"autoUpdateTime:milli" redis:"-"`
+	Created int64 `gorm:"autoCreateTime:milli" redis:"-"`
+	Updated int64 `gorm:"autoUpdateTime:milli" redis:"-"`
 }
 
 type DAO interface {

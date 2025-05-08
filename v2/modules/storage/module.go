@@ -84,7 +84,7 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 			m.logger.Errorf("failed to serialize object for Redis: %v", err)
 			return err
 		}
-		if err = m.redis.HSet(ctx, redisCache.Key(), data, 4*time.Hour).Err(); err != nil {
+		if err = m.redis.Set(ctx, redisCache.Key(), data, 4*time.Hour).Err(); err != nil {
 			m.logger.Errorf("failed to cache object in Redis: %v", err)
 		}
 	}
@@ -176,10 +176,4 @@ func (m *Module) Get(ctx context.Context, obj any) error {
 
 	m.logger.Info("object retrieved successfully")
 	return nil
-}
-
-// generateRedisKey generates a Redis key for the given object.
-// You can customize this function to suit your key generation logic.
-func generateRedisKey(obj models.RedisTag) string {
-	return obj.Key()
 }

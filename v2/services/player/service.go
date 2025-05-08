@@ -1,11 +1,11 @@
 package playerservice
 
 import (
-	model "MythicStone/v2/models/game_models"
+	"MythicStone/v2/models/game_models"
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
 	converterservice "MythicStone/v2/services/converter"
-	"MythicStone/v2/services/player/po"
+	"MythicStone/v2/services/player/model"
 	"context"
 	"sync"
 	"time"
@@ -20,9 +20,9 @@ type Service struct {
 	storage   *storageModule.Module
 }
 
-func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *po.Character) {
+func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
 	var wg sync.WaitGroup
-	c = &po.Character{}
+	c = &model.Character{}
 
 	wg.Add(2)
 	go func() {
@@ -75,23 +75,15 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	return
 }
 
-func (s *Service) Player(ctx context.Context, name string, realm string) (summary *po.Character) {
-	if name == "" || realm == "" {
-		s.logger.Warn("name or realm is empty")
-		return
-	}
-
-	start := time.Now()
-	defer s.logger.Debugf("Request Player %s %s summary cost time %v", name, realm, time.Since(start))
-	s.logger.Debugf("Request Player %s %s summary", name, realm)
-
-	summary = &po.Character{}
+func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
+	po = &model.Character{}
 
 	// search in db or redis cache first
 	// if not found, call api
 
-	tryLoadFromLocal := func(name, realm string) (target *po.Character) {
-		target = &po.Character{}
+	// load from local data storage system
+	po = func(name, realm string) (target *model.Character) {
+		target = &model.Character{}
 		slug := s.converter.ServerNameToSlug(realm)
 		target.Name = name
 		target.Realm = slug
@@ -113,35 +105,55 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 			return
 		}
 		return nil
-	}
-	summary = tryLoadFromLocal(name, realm)
-	if summary != nil {
+	}(name, realm)
+
+	if po != nil {
 		s.logger.Debugf("player %s %s found in cache", name, realm)
-		return summary
+		return po
 	}
 
-	// if not found, call api
-	s.logger.Debugf("request Url is %s", name)
+	s.logger.Debugf("player %s %s not found in local, try to request from remote", name, realm)
+	po = s.requestPlayerSummary(ctx, name, realm)
+	if po == nil {
+		s.logger.Infof("player %s %s not found", name, realm)
+		return nil
+	}
 
-	summary = s.requestPlayerSummary(ctx, name, realm)
-	if summary == nil {
+	s.logger.Infof("player %s %s requested from remote", name, realm)
+	if err := s.storage.Store(ctx, po); err != nil {
+		s.logger.Errorf("error storing object: %v", err)
+	}
+
+	return po
+}
+
+func (s *Service) Player(ctx context.Context, name string, realm string) (summary *model.CharacterDTO) {
+	// precheck invalid name and realm
+	if name == "" || realm == "" {
+		s.logger.Warn("name or realm is empty")
 		return
 	}
 
-	if err := s.storage.Store(ctx, summary); err != nil {
-		s.logger.Errorf("error storing object: %v", err)
-	}
-	return
-}
+	// time profiler
+	start := time.Now()
+	defer s.logger.Debugf("Request  %s %s summary cost time %v", name, realm, time.Since(start))
+	s.logger.Debugf("Request  %s %s summary", name, realm)
 
-func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *model.Equipment) {
-	summary := s.Player(ctx, name, realm)
-	if summary == nil {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
 		return nil
 	}
-	token := summary.Token
+	return po.ToDTO()
+}
 
-	s.logger.Debugf("Request Player %s %s equipment", name, realm)
+func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *game_models.Equipment) {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
+		return nil
+	}
+	token := po.Token
+
+	s.logger.Debugf("Request  %s %s equipment", name, realm)
 	equip, err := s.api.Equipments(ctx, token)
 	if err != nil {
 		s.logger.Errorf("error getting equipment: %v", err)
@@ -150,14 +162,14 @@ func (s *Service) Equipment(ctx context.Context, name string, realm string) (equ
 
 }
 
-func (s *Service) Statics(ctx context.Context, name string, realm string) (statics *model.Statistics) {
-	summary := s.Player(ctx, name, realm)
-	if summary == nil {
+func (s *Service) Statics(ctx context.Context, name string, realm string) (statics *game_models.Statistics) {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
 		return nil
 	}
-	token := summary.Token
+	token := po.Token
 
-	s.logger.Debugf("Request Player %s %s equipment", name, realm)
+	s.logger.Debugf("Request  %s %s equipment", name, realm)
 	statics, err := s.api.Static(ctx, token)
 	if err != nil {
 		s.logger.Errorf("error getting equipment: %v", err)
@@ -170,12 +182,12 @@ func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
 		s.logger.Warn("name or realm is empty")
 		return -1
 	}
-	summary := s.Player(ctx, name, realm)
-	if summary == nil {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
 		s.logger.Warnf("player %s %s not found", name, realm)
 		return -1
 	}
-	return summary.BNetId
+	return po.BNetId
 }
 
 func (s *Service) RoleID(ctx context.Context, name string, realm string) int {
@@ -183,10 +195,10 @@ func (s *Service) RoleID(ctx context.Context, name string, realm string) int {
 		s.logger.Warn("name or realm is empty")
 		return -1
 	}
-	summary := s.Player(ctx, name, realm)
-	if summary == nil {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
 		s.logger.Warnf("player %s %s not found", name, realm)
 		return -1
 	}
-	return summary.RoleId
+	return po.RoleId
 }
