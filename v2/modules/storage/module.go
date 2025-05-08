@@ -20,7 +20,7 @@ type Module struct {
 
 func (m *Module) Migrate(objs ...interface{}) {
 	for _, obj := range objs {
-		if _, ok := obj.(models.SqlTag); ok {
+		if _, ok := obj.(models.DAO); ok {
 			m.logger.Debug("migrating object to database")
 			m.db.Model(obj)
 		}
@@ -42,9 +42,8 @@ func (m *Module) onStop(ctx context.Context) error {
 }
 
 func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
-
-	cacheObj := obj.(models.RedisTag)
-	if cacheObj != nil {
+	if models.Is[models.RedisTag](obj) {
+		cacheObj, _ := obj.(models.RedisTag)
 		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
 		if err == nil && val != "" {
 			m.logger.Debug("object found in Redis cache")
@@ -54,57 +53,38 @@ func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
 		}
 	}
 
-	// Fallback to database
-	if _, ok := obj.(models.SqlTag); ok {
-		result := obj
-		tx := m.db.Find(result, obj)
-		if err := tx.Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				m.logger.Info("object not found in database")
-				return false, nil
-			}
-			m.logger.Errorf("error checking object existence in database: %v", err)
-			return false, err
-		}
-		if tx.RowsAffected != 1 {
-			m.logger.Info("object not found in database")
-			return false, nil
-		}
-		m.logger.Info(result)
+	if models.Is[models.DAO](obj) {
+		daoObj, _ := obj.(models.DAO)
+		exists := daoObj.Exists(ctx, m.db)
+
+		return exists, nil
 	}
 
-	m.logger.Debug("object exists")
-	return true, nil
+	return false, nil
 }
 
 func (m *Module) Store(ctx context.Context, obj any) error {
 
-	if _, ok := obj.(models.SqlTag); ok {
+	if models.Is[models.DAO](obj) {
 		m.logger.Debug("storing object in database")
 		// Store in database
-		if cl, ok := obj.(models.SQLAdvanced); ok {
-			if err := m.db.Clauses(cl.Conflict()).Create(obj).Error; err != nil {
-				m.logger.Errorf("failed to store object: %v", err)
-				return err
-			}
-		} else {
-			if err := m.db.Create(obj).Error; err != nil {
-				m.logger.Errorf("failed to store object: %v", err)
-				return err
-			}
+		cl, _ := obj.(models.DAO)
+		if err := cl.Store(ctx, m.db); err != nil {
+			m.logger.Errorf("failed to store object: %v", err)
 		}
 	}
 
-	if redisCache, ok := obj.(models.RedisTag); ok {
+	if models.Is[models.RedisTag](obj) {
+
+		redisCache, _ := obj.(models.RedisTag)
 		m.logger.Debug("storing object in Redis cache")
 		// Cache in Redis
-		key := generateRedisKey(redisCache)
 		data, err := json.Marshal(obj)
 		if err != nil {
 			m.logger.Errorf("failed to serialize object for Redis: %v", err)
 			return err
 		}
-		if err := m.redis.HSet(ctx, key, data, 4*time.Hour).Err(); err != nil {
+		if err = m.redis.HSet(ctx, redisCache.Key(), data, 4*time.Hour).Err(); err != nil {
 			m.logger.Errorf("failed to cache object in Redis: %v", err)
 		}
 	}
@@ -114,18 +94,17 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 }
 
 func (m *Module) Delete(ctx context.Context, obj any) error {
-	// Remove from Redis cache
-	cacheObj := obj.(models.RedisTag)
-	if cacheObj != nil {
+	if models.Is[models.RedisTag](obj) {
+		cacheObj, _ := obj.(models.RedisTag)
 		if err := m.redis.Del(ctx, cacheObj.Key()).Err(); err != nil {
 			m.logger.Errorf("failed to remove object from Redis cache: %v", err)
 		}
 	}
 
-	// Delete from database
-	if _, ok := obj.(models.SqlTag); ok {
-		if err := m.db.Delete(obj).Error; err != nil {
-			m.logger.Errorf("failed to delete object: %v", err)
+	if models.Is[models.DAO](obj) {
+		daoObj, _ := obj.(models.DAO)
+		if err := daoObj.Delete(ctx, m.db); err != nil {
+			m.logger.Errorf("failed to delete object from database: %v", err)
 			return err
 		}
 	}
@@ -135,17 +114,16 @@ func (m *Module) Delete(ctx context.Context, obj any) error {
 }
 
 func (m *Module) Update(ctx context.Context, obj any) error {
-	// Update in database
-	if _, ok := obj.(models.SqlTag); ok {
-		if err := m.db.Save(obj).Error; err != nil {
-			m.logger.Errorf("failed to update object: %v", err)
+	if models.Is[models.DAO](obj) {
+		daoObj, _ := obj.(models.DAO)
+		if err := daoObj.Update(ctx, m.db); err != nil {
+			m.logger.Errorf("failed to update object in database: %v", err)
 			return err
 		}
 	}
 
-	// Update Redis cache
-
-	if cacheObj, ok := obj.(models.RedisTag); ok {
+	if models.Is[models.RedisTag](obj) {
+		cacheObj, _ := obj.(models.RedisTag)
 		data, err := json.Marshal(obj)
 		if err != nil {
 			m.logger.Errorf("failed to serialize object for Redis: %v", err)
@@ -161,9 +139,8 @@ func (m *Module) Update(ctx context.Context, obj any) error {
 }
 
 func (m *Module) Get(ctx context.Context, obj any) error {
-	// Check Redis cache first
-	cacheObj, ok := obj.(models.RedisTag)
-	if ok {
+	if models.Is[models.RedisTag](obj) {
+		cacheObj, _ := obj.(models.RedisTag)
 		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
 		if err == nil && val != "" {
 			if err := json.Unmarshal([]byte(val), obj); err != nil {
@@ -177,16 +154,16 @@ func (m *Module) Get(ctx context.Context, obj any) error {
 		}
 	}
 
-	// Fallback to database
-	if _, ok := obj.(models.SqlTag); ok {
-		if err := m.db.First(obj).Error; err != nil {
-			m.logger.Errorf("failed to get object: %v", err)
+	if models.Is[models.DAO](obj) {
+		daoObj, _ := obj.(models.DAO)
+		if err := daoObj.Get(ctx, m.db); err != nil {
+			m.logger.Errorf("failed to retrieve object from database: %v", err)
 			return err
 		}
 	}
 
-	// Cache in Redis
-	if ok {
+	if models.Is[models.RedisTag](obj) {
+		cacheObj, _ := obj.(models.RedisTag)
 		data, err := json.Marshal(obj)
 		if err != nil {
 			m.logger.Errorf("failed to serialize object for Redis: %v", err)

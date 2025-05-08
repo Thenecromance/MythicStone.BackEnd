@@ -1,7 +1,9 @@
-package dao
+package po
 
 import (
 	"MythicStone/v2/models"
+	"context"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -31,9 +33,26 @@ func (c *Character) Value() any {
 	return c
 }
 
-func (c *Character) Conflict() clause.OnConflict {
-	return clause.OnConflict{
-		DoNothing: false,
-		//Columns:   []string{"role_id", "b_net_id", "name", "realm", "level", "last_login_timestamp", "average_item_level", "equipped_item_level", "token", "allow"},
-	}
+/*
+Dao suppport
+*/
+
+func (c *Character) Store(ctx context.Context, db *gorm.DB) error {
+	return db.Model(c).Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).Create(c).Error
+}
+func (c *Character) Get(ctx context.Context, db *gorm.DB) error {
+	return db.First(c, c).Error
+}
+func (c *Character) Update(ctx context.Context, db *gorm.DB) error {
+	return db.Model(c).Updates(c).Error
+
+}
+func (c *Character) Delete(ctx context.Context, db *gorm.DB) error {
+	return db.Delete(c).Error
+
+}
+func (c *Character) Exists(ctx context.Context, db *gorm.DB) bool {
+	return db.First(c, c).RowsAffected > 0
 }

@@ -5,7 +5,7 @@ import (
 	cnModule "MythicStone/v2/modules/remote/cn"
 	storageModule "MythicStone/v2/modules/storage"
 	converterservice "MythicStone/v2/services/converter"
-	"MythicStone/v2/services/player/dao"
+	"MythicStone/v2/services/player/po"
 	"context"
 	"sync"
 	"time"
@@ -20,9 +20,9 @@ type Service struct {
 	storage   *storageModule.Module
 }
 
-func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *dao.Character) {
+func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *po.Character) {
 	var wg sync.WaitGroup
-	c = &dao.Character{}
+	c = &po.Character{}
 
 	wg.Add(2)
 	go func() {
@@ -75,7 +75,7 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	return
 }
 
-func (s *Service) Player(ctx context.Context, name string, realm string) (summary *dao.Character) {
+func (s *Service) Player(ctx context.Context, name string, realm string) (summary *po.Character) {
 	if name == "" || realm == "" {
 		s.logger.Warn("name or realm is empty")
 		return
@@ -85,13 +85,13 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	defer s.logger.Debugf("Request Player %s %s summary cost time %v", name, realm, time.Since(start))
 	s.logger.Debugf("Request Player %s %s summary", name, realm)
 
-	summary = &dao.Character{}
+	summary = &po.Character{}
 
 	// search in db or redis cache first
 	// if not found, call api
 
-	tryLoadFromLocal := func(name, realm string) (target *dao.Character) {
-		target = &dao.Character{}
+	tryLoadFromLocal := func(name, realm string) (target *po.Character) {
+		target = &po.Character{}
 		slug := s.converter.ServerNameToSlug(realm)
 		target.Name = name
 		target.Realm = slug

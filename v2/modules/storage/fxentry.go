@@ -8,6 +8,7 @@ import (
 )
 
 func FxNew(lc fx.Lifecycle, log *zapModule.Module, db *gorm.DB, redis *redis.Client) *Module {
+
 	storage := &Module{
 		logger: log.SugaredLogger().Named("storage"),
 		db:     db,
