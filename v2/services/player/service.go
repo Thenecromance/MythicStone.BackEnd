@@ -6,16 +6,14 @@ import (
 	storageModule "MythicStone/v2/modules/storage"
 	converterservice "MythicStone/v2/services/converter"
 	"MythicStone/v2/services/player/model"
-	"MythicStone/v2/utils/lru"
 	"context"
 	"fmt"
+	"github.com/bluele/gcache"
 	"sync"
 	"time"
 
 	"go.uber.org/zap"
 )
-
-// todo: need to import the cache support for model.Character(po) for other methods checking
 
 type Service struct {
 	logger    *zap.SugaredLogger
@@ -23,7 +21,8 @@ type Service struct {
 	converter *converterservice.Service
 	storage   *storageModule.Module
 
-	poLRU *lru.Cache
+	poLRU        gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
+	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 }
 
 func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
@@ -82,15 +81,17 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 }
 
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
-	val, ok := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm))
-	if ok {
+
+	// try to get from cache first
+	val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm))
+	if err == nil {
 		s.logger.Debugf("player %s %s found in cache", name, realm)
 		return val.(*model.Character)
 	}
 
 	defer func() {
 		if po != nil {
-			s.poLRU.Add(fmt.Sprintf("%s-%s", name, realm), po)
+			s.poLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), po, 8*time.Hour) // cache for 8 hours
 		}
 	}()
 
@@ -151,6 +152,11 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		return
 	}
 
+	if obj, err := s.playerDTOLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
+		s.logger.Debugf("player %s %s found in cache", name, realm)
+		return obj.(*model.CharacterDTO)
+	}
+
 	// time profiler
 	start := time.Now()
 	defer s.logger.Debugf("Request  %s %s summary cost time %v", name, realm, time.Since(start))
@@ -160,7 +166,11 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	if po == nil {
 		return nil
 	}
-	return po.ToDTO()
+
+	dto := po.ToDTO()
+	s.playerDTOLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), dto, 1*time.Hour) // cache for 8 hours
+
+	return dto
 }
 
 func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *game_models.Equipment) {
