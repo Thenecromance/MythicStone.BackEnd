@@ -16,12 +16,14 @@ func FxNew(lc fx.Lifecycle,
 	cron *scheduleModule.Module,
 ) *Service {
 	s := New()
+	s.api = api
 	s.logger = _logger.SugaredLogger().Named("[period]")
 
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
+			s.updatePeriod()
 			//every thursday at 10:00
-			id, err := cron.AddSchedule("0 10 * * 4", s.updatePeriod)
+			id, err := cron.AddSchedule("0 0 5 * * 4", s.updatePeriod)
 			if err != nil {
 				return err
 			}

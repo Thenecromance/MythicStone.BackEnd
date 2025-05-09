@@ -1,17 +1,19 @@
 package main
 
 import (
-	"MythicStone/modules/remote/blizzard"
-	"MythicStone/modules/remote/cn"
-	"MythicStone/modules/schedule"
-	"MythicStone/modules/storage"
-	"MythicStone/modules/system/mysql"
-	"MythicStone/modules/system/redis"
-	"MythicStone/modules/system/zap"
-	"MythicStone/services/converter"
-	"MythicStone/services/mythicdungeon"
-	"MythicStone/services/ping"
-	"MythicStone/services/player"
+	blizzardModule "MythicStone/modules/remote/blizzard"
+	cnModule "MythicStone/modules/remote/cn"
+	scheduleModule "MythicStone/modules/schedule"
+	storageModule "MythicStone/modules/storage"
+	mysqlModule "MythicStone/modules/system/mysql"
+	redisModule "MythicStone/modules/system/redis"
+	zapModule "MythicStone/modules/system/zap"
+	converterservice "MythicStone/services/converter"
+	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
+	periodservice "MythicStone/services/period"
+	pingservice "MythicStone/services/ping"
+	playerservice "MythicStone/services/player"
+
 	"go.uber.org/fx"
 )
 
@@ -38,8 +40,9 @@ func services() fx.Option {
 	return fx.Provide(
 		// service support
 		converterservice.FxNew,
-		mythicdungeonservice.FxNew,
 		playerservice.FxNew,
+		mythic_dungeonservice.FxNew,
+		periodservice.FxNew,
 		pingservice.FxNew,
 	)
 }

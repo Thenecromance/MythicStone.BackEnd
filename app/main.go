@@ -3,8 +3,9 @@ package main
 import (
 	"MythicStone/engine"
 	"MythicStone/global"
-	"MythicStone/services/ping"
-	"MythicStone/services/player"
+	periodservice "MythicStone/services/period"
+	pingservice "MythicStone/services/ping"
+	playerservice "MythicStone/services/player"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -23,9 +24,10 @@ func initApp() {
 		systemModules(),
 		services(),
 
-		fx.Invoke(engine.Invoker),
-		fx.Invoke(playerservice.Invoker),
-		fx.Invoke(pingservice.Invoker),
+		fx.Invoke(engine.Invoker,
+			playerservice.Invoker,
+			periodservice.Invoker,
+			pingservice.Invoker),
 
 		/* fx.WithLogger(func(mod *zapModule.Module) fxevent.Logger {
 			l := &fxevent.ZapLogger{

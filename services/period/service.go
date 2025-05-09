@@ -5,6 +5,7 @@ import (
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	"context"
 	"encoding/json"
+	"sync"
 
 	"github.com/robfig/cron/v3"
 	"go.uber.org/zap"
@@ -16,17 +17,23 @@ type Service struct {
 	api    *blizzardModule.Module
 
 	//
-	PeriodId int
+	rwLock sync.RWMutex
+	//
+	periodId int
 }
 
-func (s *Service) onStart(ctx context.Context) error {
+/* func (s *Service) onStart(ctx context.Context) error {
 	return nil
 }
 func (s *Service) onStop(ctx context.Context) error {
 	return nil
-}
+} */
 
-func (s *Service) Period() {
+func (s *Service) Period() int {
+	s.rwLock.RLock()
+	defer s.rwLock.RUnlock()
+
+	return s.periodId
 
 }
 
@@ -44,8 +51,13 @@ func (s *Service) updatePeriod() {
 		} `json:"current_period"`
 	}
 	json.Unmarshal(buf, &PeriodIndex)
-	s.PeriodId = PeriodIndex.CurrentPeriod.Id
-	s.logger.Infof("current period id: %d", s.PeriodId)
+
+	{
+		s.rwLock.Lock()
+		defer s.rwLock.Unlock()
+		s.periodId = PeriodIndex.CurrentPeriod.Id
+	}
+	s.logger.Infof("current period id: %d", s.periodId)
 
 }
 

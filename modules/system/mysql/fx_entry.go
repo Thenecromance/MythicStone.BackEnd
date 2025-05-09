@@ -1,12 +1,13 @@
 package mysqlModule
 
 import (
-	"MythicStone/modules/system/zap"
+	zapModule "MythicStone/modules/system/zap"
 	"context"
 	"fmt"
+	"time"
+
 	"go.uber.org/zap"
 	"gorm.io/gorm/logger"
-	"time"
 
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
@@ -45,7 +46,7 @@ func FxNew( /*lc fx.Lifecycle,*/ logger *zapModule.Module) *gorm.DB {
 	password := viper.GetString("db.mysql.password")
 	dbname := viper.GetString("db.mysql.dbname")
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, password, host, port, dbname)
-	logger.SugaredLogger().Named("sql").Infof("MySQL DSN: %s", dsn)
+	logger.SugaredLogger().Named("sql").Debugf("MySQL DSN: %s", dsn)
 	var err error
 	dia := mysql.New(mysql.Config{
 		DSN: dsn, // data source name
