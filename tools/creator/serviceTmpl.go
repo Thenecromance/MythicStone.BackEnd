@@ -20,6 +20,7 @@ func New() *Service {
 `
 
 var fx_entry_tmpl = `// Path: {{.Path}}
+// +build fx
 package {{.PackageName}}service
 
 import (
@@ -40,6 +41,7 @@ func FxNew(lc fx.Lifecycle,
 }
 `
 var fx_invoker_tmpl = `// Path: {{.Path}}
+//+build fx
 package {{.PackageName}}service
 
 func Invoker( s *Service) {
@@ -47,6 +49,7 @@ func Invoker( s *Service) {
 `
 
 var gin_handler_tmpl = `// Path: {{.Path}}
+//+build gin
 package {{.PackageName}}service
 import "github.com/gin-gonic/gin"
 
@@ -60,6 +63,7 @@ func (s *Service)ginHandlerDemo(c *gin.Context) {
 `
 
 var gin_routes_tmpl = `// Path: {{.Path}}
+//+build gin
 package {{.PackageName}}service
 
 import (

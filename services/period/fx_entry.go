@@ -2,18 +2,39 @@
 package periodservice
 
 import (
+	blizzardModule "MythicStone/modules/remote/blizzard"
+	scheduleModule "MythicStone/modules/schedule"
+	zapModule "MythicStone/modules/system/zap"
+	"context"
+
 	"go.uber.org/fx"
 )
 
 func FxNew(lc fx.Lifecycle,
-	/*
-	add dependencies here
-	*/
+	_logger *zapModule.Module,
+	api *blizzardModule.Module,
+	cron *scheduleModule.Module,
 ) *Service {
 	s := New()
+	s.logger = _logger.SugaredLogger().Named("[period]")
+
 	lc.Append(fx.Hook{
-		OnStart: s.onStart,
-		OnStop:s.onStop,
+		OnStart: func(ctx context.Context) error {
+			//every thursday at 10:00
+			id, err := cron.AddSchedule("0 10 * * 4", s.updatePeriod)
+			if err != nil {
+				return err
+			}
+			s.jobsId = append(s.jobsId, id)
+
+			return nil
+		},
+		OnStop: func(ctx context.Context) error {
+			for _, id := range s.jobsId {
+				cron.RemoveSchedule(id)
+			}
+			return nil
+		},
 	})
 	return s
 }

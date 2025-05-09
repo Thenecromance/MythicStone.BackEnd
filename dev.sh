@@ -1,0 +1,1 @@
+go run -tags gin,fx,dev ./app/. server 
