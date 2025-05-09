@@ -7,42 +7,35 @@ import (
 	storageModule "MythicStone/modules/storage"
 	mysqlModule "MythicStone/modules/system/mysql"
 	redisModule "MythicStone/modules/system/redis"
+
+	jwtModule "MythicStone/modules/system/jwt"
 	zapModule "MythicStone/modules/system/zap"
 	converterservice "MythicStone/services/converter"
 	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
 	periodservice "MythicStone/services/period"
 	pingservice "MythicStone/services/ping"
 	playerservice "MythicStone/services/player"
-
-	"go.uber.org/fx"
 )
 
-func logicModules() fx.Option {
-	return fx.Provide(
-		// api modules
-		cnModule.FxNew,
-		blizzardModule.FxNew,
-	)
-}
-func systemModules() fx.Option {
-	return fx.Provide(
-		// modules
-		zapModule.FxNew,
-		scheduleModule.FxNew,
-		mysqlModule.FxNew,
-		redisModule.FxNew,
+// module auto register
+var (
+	_ = (*zapModule.Module)(nil)
+	_ = (*redisModule.Module)(nil)
+	_ = (*mysqlModule.Module)(nil)
 
-		storageModule.FxNew,
-	)
-}
+	_ = (*cnModule.Module)(nil)
+	_ = (*blizzardModule.Module)(nil)
 
-func services() fx.Option {
-	return fx.Provide(
-		// service support
-		converterservice.FxNew,
-		playerservice.FxNew,
-		mythic_dungeonservice.FxNew,
-		periodservice.FxNew,
-		pingservice.FxNew,
-	)
-}
+	_ = (*scheduleModule.Module)(nil)
+	_ = (*storageModule.Module)(nil)
+	_ = (*jwtModule.Module)(nil)
+)
+
+// service auto register
+var (
+	_ = (*playerservice.Service)(nil)
+	_ = (*pingservice.Service)(nil)
+	_ = (*periodservice.Service)(nil)
+	_ = (*converterservice.Service)(nil)
+	_ = (*mythic_dungeonservice.Service)(nil)
+)

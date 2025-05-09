@@ -4,6 +4,8 @@ func init() {
 	DefaultConfig()
 }
 
+type Module struct{}
+
 /* type Module struct {
 	log    *zap.SugaredLogger
 	client *gorm.DB

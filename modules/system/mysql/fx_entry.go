@@ -1,42 +1,20 @@
 package mysqlModule
 
 import (
+	"MythicStone/global"
 	zapModule "MythicStone/modules/system/zap"
-	"context"
 	"fmt"
-	"time"
 
-	"go.uber.org/zap"
-	"gorm.io/gorm/logger"
+	"go.uber.org/fx"
 
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
-type gormLogger struct {
-	l *zap.SugaredLogger
-}
-
-func (g *gormLogger) LogMode(level logger.LogLevel) logger.Interface {
-	return g
-}
-
-func (g *gormLogger) Info(ctx context.Context, s string, i ...interface{}) {
-	g.l.Infof(s, i...)
-}
-
-func (g *gormLogger) Warn(ctx context.Context, s string, i ...interface{}) {
-	g.l.Warnf(s, i...)
-}
-
-func (g *gormLogger) Error(ctx context.Context, s string, i ...interface{}) {
-	g.l.Errorf(s, i...)
-}
-
-func (g *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
-	sql, rowsAffected := fc()
-	g.l.Debugf("SQL: %s, RowsAffected: %d, Error: %v", sql, rowsAffected, err)
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
 func FxNew( /*lc fx.Lifecycle,*/ logger *zapModule.Module) *gorm.DB {

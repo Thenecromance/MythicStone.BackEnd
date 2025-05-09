@@ -1,13 +1,19 @@
 package redisModule
 
 import (
-	"MythicStone/modules/system/zap"
+	"MythicStone/global"
+	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 func FxNew(lc fx.Lifecycle, log *zapModule.Module) *redis.Client {
 	cli := redis.NewClient(&redis.Options{

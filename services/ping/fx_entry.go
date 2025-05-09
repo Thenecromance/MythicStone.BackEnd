@@ -2,8 +2,16 @@ package pingservice
 
 import (
 	"MythicStone/engine"
+	"MythicStone/global"
 	"MythicStone/models/sys_models"
+
+	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 func FxNew() *Service {
 	s := &Service{}

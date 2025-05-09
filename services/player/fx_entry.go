@@ -1,6 +1,7 @@
 package playerservice
 
 import (
+	"MythicStone/global"
 	cnModule "MythicStone/modules/remote/cn"
 	storageModule "MythicStone/modules/storage"
 	zapModule "MythicStone/modules/system/zap"
@@ -12,6 +13,11 @@ import (
 
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 func FxNew(lc fx.Lifecycle,
 	logger *zapModule.Module,

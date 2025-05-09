@@ -1,14 +1,20 @@
 package blizzardModule
 
 import (
+	"MythicStone/global"
 	"MythicStone/modules/remote/blizzard/helper"
-	"MythicStone/modules/schedule"
-	"MythicStone/modules/system/zap"
+	scheduleModule "MythicStone/modules/schedule"
+	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 func FxNew(lc fx.Lifecycle,
 	logger *zapModule.Module,

@@ -1,9 +1,16 @@
 package zapModule
 
 import (
+	"MythicStone/global"
 	"context"
+
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 // New creates a new instance of the Module and registers lifecycle hooks.
 func FxNew(lc fx.Lifecycle) *Module {

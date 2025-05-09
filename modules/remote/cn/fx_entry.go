@@ -1,12 +1,18 @@
 package cnModule
 
 import (
+	"MythicStone/global"
 	"MythicStone/modules/remote/cn/helper"
-	"MythicStone/modules/system/zap"
+	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 func FxNew(lc fx.Lifecycle, log *zapModule.Module) *Module {
 	m := &Module{

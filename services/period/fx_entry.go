@@ -2,6 +2,7 @@
 package periodservice
 
 import (
+	"MythicStone/global"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	scheduleModule "MythicStone/modules/schedule"
 	zapModule "MythicStone/modules/system/zap"
@@ -9,6 +10,11 @@ import (
 
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 func FxNew(lc fx.Lifecycle,
 	_logger *zapModule.Module,

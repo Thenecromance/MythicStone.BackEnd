@@ -4,6 +4,8 @@ func init() {
 	DefaultConfig()
 }
 
+type Module struct{}
+
 // // Module represents the Redis module with its client and logger.
 // type Module struct {
 // 	// cli is the Redis client used to interact with the Redis server.
