@@ -27,6 +27,19 @@ import (
 	"go.uber.org/fx"
 )
 
+//------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
+var(
+_ = (*{{.PackageName}}service.Service)(nil)
+)
+//----------------------------------------------------------------------------------
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew)) //auto reigster dependency
+
+	// if this service don't need to be triggered by yourself, comment this line
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
+
 func FxNew(lc fx.Lifecycle,
 	/*
 	add dependencies here

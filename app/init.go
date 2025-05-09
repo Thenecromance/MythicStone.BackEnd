@@ -2,18 +2,29 @@ package main
 
 import (
 	blizzardModule "MythicStone/modules/remote/blizzard"
+
 	cnModule "MythicStone/modules/remote/cn"
+
 	scheduleModule "MythicStone/modules/schedule"
+
 	storageModule "MythicStone/modules/storage"
+
 	mysqlModule "MythicStone/modules/system/mysql"
+
 	redisModule "MythicStone/modules/system/redis"
 
 	jwtModule "MythicStone/modules/system/jwt"
+
 	zapModule "MythicStone/modules/system/zap"
+
 	converterservice "MythicStone/services/converter"
+
 	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
+
 	periodservice "MythicStone/services/period"
+
 	pingservice "MythicStone/services/ping"
+
 	playerservice "MythicStone/services/player"
 )
 
