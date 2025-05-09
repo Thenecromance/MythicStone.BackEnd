@@ -32,14 +32,14 @@ func (m *Module) authorization() {
 	m.authLock.Lock()
 	defer m.authLock.Unlock()
 
-	m._logger.Debug("start to authorization blizzard api...")
+	m.logger.Debug("start to authorization blizzard api...")
 	m.auth_url = viper.GetString(tag + ".auth_url")
 	m.region = viper.GetString(tag + ".region")
 	m.client_id = viper.GetString(tag + ".client_id")
 	m.client_secret = viper.GetString(tag + ".client_secret")
 
 	if m.auth_url == "" || m.client_id == "" || m.client_secret == "" {
-		m._logger.Error("blizzard api config is empty")
+		m.logger.Error("blizzard api config is empty")
 		return
 	}
 

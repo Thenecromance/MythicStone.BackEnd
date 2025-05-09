@@ -15,7 +15,7 @@ var app *fx.App
 func initApp() {
 	options := []fx.Option{
 		fx.Provide(
-			engine.New,
+			engine.FxNew,
 		),
 		fx.Invoke(engine.Invoker),
 	}

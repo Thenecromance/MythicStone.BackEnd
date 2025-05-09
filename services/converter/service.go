@@ -1,29 +1,28 @@
 package converterservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/models/game_models"
-	"MythicStone/modules/remote/blizzard"
-	"MythicStone/modules/remote/cn"
-	models2 "MythicStone/services/converter/models"
+	blizzardModule "MythicStone/modules/remote/blizzard"
+	cnModule "MythicStone/modules/remote/cn"
+	"MythicStone/services/converter/models"
 	"context"
 	"encoding/json"
 	"sync"
-
-	"go.uber.org/zap"
 )
 
 type Service struct {
-	logger *zap.SugaredLogger
+	logger Interface.Logger
 
 	initWG sync.WaitGroup
 
 	api   *blizzardModule.Module
 	cnapi *cnModule.Module
 
-	classes         []models2.Class
-	races           []models2.Race
-	dungeons        []models2.Dungeon
-	specializations []models2.Specialization
+	classes         []models.Class
+	races           []models.Race
+	dungeons        []models.Dungeon
+	specializations []models.Specialization
 	servers         []*game_models.Server
 }
 
@@ -35,7 +34,7 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 	list_buf := s.api.PlayableClass.Index(ctx)
 
 	var response struct {
-		Classes []models2.Class `json:"classes"`
+		Classes []models.Class `json:"classes"`
 	}
 
 	if err := json.Unmarshal(list_buf, &response); err != nil {
@@ -55,7 +54,7 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 	list_buf := s.api.PlayableRace.Index(ctx)
 
 	var response struct {
-		Races []models2.Race `json:"races"`
+		Races []models.Race `json:"races"`
 	}
 
 	if err := json.Unmarshal(list_buf, &response); err != nil {
@@ -75,7 +74,7 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 
 	list_buf := s.api.MythicDungeon.Index(ctx)
 	var response struct {
-		Dungeons []models2.Dungeon `json:"dungeons"`
+		Dungeons []models.Dungeon `json:"dungeons"`
 	}
 
 	if err := json.Unmarshal(list_buf, &response); err != nil {
@@ -108,7 +107,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 
 	list_buf := s.api.Specialization.Index(ctx)
 	var response struct {
-		Specializations []models2.Specialization `json:"specializations"`
+		Specializations []models.Specialization `json:"specializations"`
 	}
 	if err := json.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal specializations list: %v", err)

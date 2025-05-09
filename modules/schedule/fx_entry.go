@@ -15,7 +15,7 @@ func init() {
 
 func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Module {
 	m := &Module{
-		_logger:  logger.SugaredLogger(),
+		logger:   logger.SugaredLogger(),
 		schedule: cron.New(cron.WithSeconds()),
 	}
 

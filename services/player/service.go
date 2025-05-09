@@ -1,6 +1,7 @@
 package playerservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/models/game_models"
 	cnModule "MythicStone/modules/remote/cn"
 	storageModule "MythicStone/modules/storage"
@@ -12,12 +13,10 @@ import (
 	"time"
 
 	"github.com/bluele/gcache"
-
-	"go.uber.org/zap"
 )
 
 type Service struct {
-	logger    *zap.SugaredLogger
+	logger    Interface.Logger
 	api       *cnModule.Module
 	converter *converterservice.Service
 	storage   *storageModule.Module

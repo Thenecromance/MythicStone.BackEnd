@@ -2,20 +2,20 @@ package engine
 
 import (
 	"MythicStone/models/sys_models"
-	"MythicStone/modules/system/zap"
 	"context"
 	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
 
 type Engine struct {
-	router  *gin.Engine
-	srv     *http.Server
-	_logger *zap.SugaredLogger
+	middleWareMgr *middleWareMgr
+	routerMgr     *routerMgr
+	router        *gin.Engine
+	srv           *http.Server
+	_logger       *zap.SugaredLogger
 }
 
 func (e *Engine) Run() {
@@ -25,33 +25,9 @@ func (e *Engine) Run() {
 	}
 
 }
-func (e *Engine) stop(ctx context.Context) error {
+func (e *Engine) onStop(ctx context.Context) error {
 	e._logger.Info("Stopping HTTP server...")
 	return e.srv.Shutdown(ctx)
-}
-
-func New(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
-	e := &Engine{
-		router: gin.Default(),
-		srv: &http.Server{
-			Addr: ":8080",
-		},
-		_logger: logger.SugaredLogger().Named("engine"),
-	}
-	e.srv.Handler = e.router
-
-	lc.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
-			e._logger.Info("initialize gin...")
-			e.router.Use(logger.MiddleWare())
-			e.router.Use(gin.Recovery())
-
-			go e.Run()
-			return nil
-		},
-		OnStop: e.stop,
-	})
-	return e
 }
 
 func (e *Engine) LoadRoute(route []sys_models.Handlers) {

@@ -1,8 +1,9 @@
 package cnModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/modules/remote/cn/helper"
-	responseModel2 "MythicStone/modules/remote/cn/model"
+	responseModel "MythicStone/modules/remote/cn/model"
 	"context"
 	"encoding/json"
 	"io"
@@ -10,7 +11,6 @@ import (
 	"net/url"
 
 	"github.com/spf13/viper"
-	"go.uber.org/zap"
 )
 
 var (
@@ -24,7 +24,7 @@ func init() {
 
 type Module struct {
 	cli    *helper.RatedClient
-	logger *zap.SugaredLogger
+	logger Interface.Logger
 }
 
 func (m *Module) request(ctx context.Context, req *http.Request, preProcess func(buf []byte) bool) []byte {
@@ -54,7 +54,7 @@ func (m *Module) request(ctx context.Context, req *http.Request, preProcess func
 func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 	return m.request(ctx, req, func(buf []byte) bool {
 		// ==========all response will be unmarshal to models.ResponseCode ==========
-		var code responseModel2.ResponseCode
+		var code responseModel.ResponseCode
 		if err := json.Unmarshal(buf, &code); err != nil {
 			m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 			return false
@@ -92,7 +92,7 @@ func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
 	})
 }
 
-func (m *Module) Search(ctx context.Context, playerName string) (result []responseModel2.SearchResult, err error) {
+func (m *Module) Search(ctx context.Context, playerName string) (result []responseModel.SearchResult, err error) {
 	//----------------- required data process -----------------
 	if viper.GetString("api.cn.token") == "" {
 		err = ErrorTokenRequired
@@ -131,7 +131,7 @@ func (m *Module) Search(ctx context.Context, playerName string) (result []respon
 
 	//----------------- data process -----------------
 	var response struct {
-		Data []responseModel2.SearchResult `json:"data"`
+		Data []responseModel.SearchResult `json:"data"`
 	}
 	if err = json.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))

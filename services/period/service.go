@@ -2,18 +2,18 @@
 package periodservice
 
 import (
+	"MythicStone/Interface"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	"context"
 	"encoding/json"
 	"sync"
 
 	"github.com/robfig/cron/v3"
-	"go.uber.org/zap"
 )
 
 type Service struct {
 	jobsId []cron.EntryID
-	logger *zap.SugaredLogger
+	logger Interface.Logger
 	api    *blizzardModule.Module
 
 	//

@@ -1,6 +1,7 @@
 package storageModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/models"
 	"context"
 	"encoding/json"
@@ -8,12 +9,11 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
 type Module struct {
-	logger *zap.SugaredLogger
+	logger *Interface.Logger
 	db     *gorm.DB
 	redis  *redis.Client
 }

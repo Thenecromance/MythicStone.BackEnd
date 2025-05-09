@@ -1,13 +1,12 @@
 package blizzardModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/modules/remote/blizzard/helper"
 	"context"
 	"fmt"
 	"net/http"
 	"sync"
-
-	"go.uber.org/zap"
 )
 
 const (
@@ -24,7 +23,7 @@ func init() {
 }
 
 type Module struct {
-	_logger *zap.SugaredLogger
+	logger Interface.Logger
 
 	authLock      sync.RWMutex
 	auth_url      string
@@ -50,7 +49,7 @@ func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc str
 	// Construct the URL using the provided parameters.
 	url := fmt.Sprintf(url_formatter, region, path, namespace, locale)
 
-	m._logger.Debugf("build blizzard api url: %s", url)
+	m.logger.Debugf("build blizzard api url: %s", url)
 	// Create a new HTTP GET request.
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -71,11 +70,11 @@ func (m *Module) do(ctx context.Context, path, nspc string) []byte {
 
 	buf, err := m.cli.Do(req)
 	if err != nil {
-		m._logger.Error(err)
+		m.logger.Error(err)
 		return nil
 	}
 	if buf == nil {
-		m._logger.Error("request blizzard api error")
+		m.logger.Error("request blizzard api error")
 		return nil
 	}
 	return buf

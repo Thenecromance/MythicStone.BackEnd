@@ -26,7 +26,7 @@ func FxNew(lc fx.Lifecycle,
 	converter *converterservice.Service,
 ) *Service {
 	s := &Service{
-		logger:    logger.SugaredLogger(),
+		logger:    logger.SugaredLogger().Named("PlayerService"),
 		storage:   storage,
 		api:       cnApi,
 		converter: converter,
