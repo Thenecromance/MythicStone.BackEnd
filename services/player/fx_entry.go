@@ -19,19 +19,29 @@ func init() {
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle,
-	logger Interface.LoggerModule,
-	storage *storageModule.Module,
-	cnApi *cnModule.Module,
-	converter *converterservice.Service,
-) *Service {
+type Params struct {
+	fx.In
+	Lc        fx.Lifecycle
+	Logger    Interface.LoggerModule
+	Storage   *storageModule.Module
+	CnApi     *cnModule.Module
+	Converter *converterservice.Service
+}
+
+type Result struct {
+	fx.Out
+
+	Service *Service
+}
+
+func FxNew(p Params) (Result, error) {
 	s := &Service{
-		logger:    logger.GetLoggerByName("PlayerService"),
-		storage:   storage,
-		api:       cnApi,
-		converter: converter,
+		logger:    p.Logger.GetLoggerByName("PlayerService"),
+		storage:   p.Storage,
+		api:       p.CnApi,
+		converter: p.Converter,
 	}
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			s.storage.Migrate(model.Character{})
 			//s.poLRU = lru.New(1000)
@@ -51,5 +61,5 @@ func FxNew(lc fx.Lifecycle,
 			return nil
 		},
 	})
-	return s
+	return Result{Service: s}, nil
 }

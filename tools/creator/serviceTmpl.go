@@ -29,6 +29,7 @@ import (
 )
 
 //------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
+// this code is used to declare the dependency of this service in app/init.go (to let app auto load package)
 var(
 _ = (*{{.PackageName}}service.Service)(nil)
 )
@@ -41,18 +42,27 @@ func init() {
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle,
-	/*
-	add dependencies here
-	*/
-) *Service {
-	s := New()
-	lc.Append(fx.Hook{
-		OnStart: s.onStart,
-		OnStop:s.onStop,
-	})
-	return s
+type Params struct {
+	fx.In
+	Lc        fx.Lifecycle
+	/* add what you need in here */
 }
+
+
+type Result struct {
+	fx.Out
+	Service *Service
+}
+
+func FxNew(p Params) (Result, error) {
+	s := New()
+	p.Lc.Append(fx.Hook{
+		OnStart: s.onStart,
+		OnStop:  s.onStop,
+	})
+	return Result{Service: s}, nil
+}
+
 `
 var fx_invoker_tmpl = `// Path: {{.Path}}
 //+build fx

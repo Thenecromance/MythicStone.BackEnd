@@ -1,7 +1,5 @@
-//go:build gin
-// +build gin
-
 // Path: ../services/top_rating/gin_routes.go
+//+build gin
 package top_ratingservice
 
 import (

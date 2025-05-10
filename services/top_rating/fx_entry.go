@@ -5,13 +5,13 @@
 package top_ratingservice
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
 
 	"go.uber.org/fx"
 )
 
-// ------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
+//------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
+// this code is used to declare the dependency of this service in app/init.go (to let app auto load package)
 
 //----------------------------------------------------------------------------------
 
@@ -22,14 +22,22 @@ func init() {
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle,
-	logger Interface.LoggerModule,
-) *Service {
+type Params struct {
+	fx.In
+	Lc fx.Lifecycle
+	/* add what you need in here */
+}
+
+type Result struct {
+	fx.Out
+	Service *Service
+}
+
+func FxNew(p Params) (Result, error) {
 	s := New()
-	s.logger = logger.GetLoggerByName("top_rating")
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,
 	})
-	return s
+	return Result{Service: s}, nil
 }

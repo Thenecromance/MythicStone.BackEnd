@@ -13,6 +13,7 @@ import (
 var app *fx.App
 
 func initApp() {
+	defer global.Clear()
 	options := []fx.Option{
 		fx.Provide(
 			engine.FxNew,
