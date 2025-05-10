@@ -2,10 +2,10 @@
 package periodservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	scheduleModule "MythicStone/modules/schedule"
-	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"go.uber.org/fx"
@@ -17,13 +17,13 @@ func init() {
 }
 
 func FxNew(lc fx.Lifecycle,
-	_logger *zapModule.Module,
+	_logger Interface.LoggerModule,
 	api *blizzardModule.Module,
 	cron *scheduleModule.Module,
 ) *Service {
 	s := New()
 	s.api = api
-	s.logger = _logger.SugaredLogger().Named("[period]")
+	s.logger = _logger.GetLoggerByName("[period]")
 
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

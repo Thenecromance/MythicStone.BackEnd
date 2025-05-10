@@ -1,13 +1,15 @@
 package zapModule
 
 import (
+	"MythicStone/Interface"
 	"context"
 	"fmt"
+	"os"
+	"strings"
+
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
-	"os"
-	"strings"
 )
 
 type Module struct {
@@ -22,6 +24,14 @@ func (m *Module) Logger() *zap.Logger {
 
 // SugaredLogger returns the zap.SugaredLogger instance for structured logging.
 func (m *Module) SugaredLogger() *zap.SugaredLogger {
+	return m.sugar
+}
+
+func (m *Module) GetLoggerByName(name string) Interface.Logger {
+	return m.SugaredLogger().Named(name)
+}
+
+func (m *Module) GetLogger() Interface.Logger {
 	return m.sugar
 }
 
@@ -71,7 +81,7 @@ func parseLevel(level string) zapcore.Level {
 	}
 }
 
-func (m *Module) startUp(ctx context.Context) error {
+func (m *Module) onStart(ctx context.Context) error {
 	if err := viper.ReadInConfig(); err != nil {
 		panic(fmt.Errorf("读取配置失败: %s", err))
 	}
@@ -120,8 +130,8 @@ func (m *Module) startUp(ctx context.Context) error {
 	return nil
 }
 
-// shutdown ensures that the logger resources are properly flushed and closed.
-func (m *Module) shutdown(ctx context.Context) (err error) {
+// onStop ensures that the logger resources are properly flushed and closed.
+func (m *Module) onStop(ctx context.Context) (err error) {
 	/*	if err = m.logger.Sync(); err != nil {
 			return
 		}

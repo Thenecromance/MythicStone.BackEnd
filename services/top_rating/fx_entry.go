@@ -5,6 +5,7 @@
 package top_ratingservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 
 	"go.uber.org/fx"
@@ -22,10 +23,10 @@ func init() {
 }
 
 func FxNew(lc fx.Lifecycle,
-	zapMod *zapModule.Module,
+	logger Interface.LoggerModule,
 ) *Service {
 	s := New()
-	s.logger = global.ZapLogger.Named("top_rating")
+	s.logger = logger.GetLoggerByName("top_rating")
 	lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,

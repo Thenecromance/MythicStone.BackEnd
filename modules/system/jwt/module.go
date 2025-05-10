@@ -1,19 +1,19 @@
 package jwtModule
 
 import (
+	"MythicStone/Interface"
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
 
 	"github.com/golang-jwt/jwt/v5"
-	"go.uber.org/zap"
 )
 
 type Module struct {
 	key   *rsa.PrivateKey
 	token *jwt.Token
 
-	logger *zap.SugaredLogger
+	logger Interface.Logger
 }
 
 func (m *Module) onStart(ctx context.Context) (err error) {

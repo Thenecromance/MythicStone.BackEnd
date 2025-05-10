@@ -1,10 +1,10 @@
 package blizzardModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 	"MythicStone/modules/remote/blizzard/helper"
 	scheduleModule "MythicStone/modules/schedule"
-	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"github.com/spf13/viper"
@@ -17,11 +17,11 @@ func init() {
 }
 
 func FxNew(lc fx.Lifecycle,
-	logger *zapModule.Module,
+	logger Interface.LoggerModule,
 	schedule *scheduleModule.Module,
 ) *Module {
 	m := &Module{
-		logger: logger.SugaredLogger().Named("blz"),
+		logger: logger.GetLoggerByName("blz"),
 		cli:    helper.NewRatedClient(),
 	}
 	m.region = viper.GetString(tag + ".region")

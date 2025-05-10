@@ -1,10 +1,10 @@
 package playerservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 	cnModule "MythicStone/modules/remote/cn"
 	storageModule "MythicStone/modules/storage"
-	zapModule "MythicStone/modules/system/zap"
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
@@ -20,13 +20,13 @@ func init() {
 }
 
 func FxNew(lc fx.Lifecycle,
-	logger *zapModule.Module,
+	logger Interface.LoggerModule,
 	storage *storageModule.Module,
 	cnApi *cnModule.Module,
 	converter *converterservice.Service,
 ) *Service {
 	s := &Service{
-		logger:    logger.SugaredLogger().Named("PlayerService"),
+		logger:    logger.GetLoggerByName("PlayerService"),
 		storage:   storage,
 		api:       cnApi,
 		converter: converter,

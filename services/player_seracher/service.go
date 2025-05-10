@@ -1,8 +1,16 @@
 // Path: player_seracher
 package player_seracherservice
-import "context"
+
+import (
+	"MythicStone/Interface"
+	"context"
+
+	"gorm.io/gorm"
+)
 
 type Service struct {
+	logger Interface.Logger
+	reader *gorm.DB
 }
 
 func (s *Service) onStart(ctx context.Context) error {

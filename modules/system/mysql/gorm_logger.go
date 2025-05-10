@@ -1,15 +1,15 @@
 package mysqlModule
 
 import (
+	"MythicStone/Interface"
 	"context"
 	"time"
 
-	"go.uber.org/zap"
 	"gorm.io/gorm/logger"
 )
 
 type gormLogger struct {
-	l *zap.SugaredLogger
+	l Interface.Logger
 }
 
 func (g *gormLogger) LogMode(level logger.LogLevel) logger.Interface {

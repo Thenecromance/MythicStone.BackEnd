@@ -3,9 +3,10 @@ package engine
 import (
 	zapModule "MythicStone/modules/system/zap"
 	"context"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
-	"net/http"
 )
 
 func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
@@ -14,19 +15,19 @@ func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
 		srv: &http.Server{
 			Addr: ":8080",
 		},
-		_logger: logger.SugaredLogger().Named("engine"),
+		logger: logger.GetLoggerByName("engine"),
 		middleWareMgr: &middleWareMgr{
-			logger: logger.SugaredLogger().Named("middle ware manager"),
+			logger: logger.GetLoggerByName("middle ware manager"),
 		},
 		routerMgr: &routerMgr{
-			logger: logger.SugaredLogger().Named("router manager"),
+			logger: logger.GetLoggerByName("router manager"),
 		},
 	}
 	e.srv.Handler = e.router
 
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			e._logger.Info("initialize gin...")
+			e.logger.Info("initialize gin...")
 			e.router.Use(logger.MiddleWare())
 			e.router.Use(gin.Recovery())
 

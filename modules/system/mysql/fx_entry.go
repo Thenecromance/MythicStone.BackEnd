@@ -1,8 +1,8 @@
 package mysqlModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
-	zapModule "MythicStone/modules/system/zap"
 	"fmt"
 
 	"go.uber.org/fx"
@@ -17,14 +17,14 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew( /*lc fx.Lifecycle,*/ logger *zapModule.Module) *gorm.DB {
+func FxNew( /*lc fx.Lifecycle,*/ logger Interface.LoggerModule) *gorm.DB {
 	host := viper.GetString("db.mysql.host")
 	port := viper.GetInt("db.mysql.port")
 	user := viper.GetString("db.mysql.user")
 	password := viper.GetString("db.mysql.password")
 	dbname := viper.GetString("db.mysql.dbname")
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, password, host, port, dbname)
-	logger.SugaredLogger().Named("sql").Debugf("MySQL DSN: %s", dsn)
+	logger.GetLoggerByName("sql").Debugf("MySQL DSN: %s", dsn)
 	var err error
 	dia := mysql.New(mysql.Config{
 		DSN: dsn, // data source name
@@ -35,7 +35,7 @@ func FxNew( /*lc fx.Lifecycle,*/ logger *zapModule.Module) *gorm.DB {
 	client, err := gorm.Open(dia, cfg)
 
 	if err != nil {
-		logger.SugaredLogger().Error(err)
+		logger.GetLogger().Error(err)
 		return nil
 	}
 	/*	lc.Append(fx.Hook{
@@ -50,7 +50,7 @@ func FxNew( /*lc fx.Lifecycle,*/ logger *zapModule.Module) *gorm.DB {
 		},
 	})*/
 	client.Logger = &gormLogger{
-		l: logger.SugaredLogger().Named("sql"),
+		l: logger.GetLoggerByName("sql"),
 	}
 	return client
 }

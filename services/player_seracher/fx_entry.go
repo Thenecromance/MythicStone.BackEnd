@@ -5,9 +5,11 @@
 package player_seracherservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 
 	"go.uber.org/fx"
+	"gorm.io/gorm"
 )
 
 //----------------------------------------------------------------------------------
@@ -20,12 +22,13 @@ func init() {
 }
 
 func FxNew(lc fx.Lifecycle,
-
-/*
-add dependencies here
-*/
+	db *gorm.DB,
+	logger Interface.LoggerModule,
 ) *Service {
 	s := New()
+	s.reader = db
+	s.logger = logger.GetLoggerByName("player_seracher")
+
 	lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,

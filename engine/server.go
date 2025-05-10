@@ -1,13 +1,13 @@
 package engine
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/models/sys_models"
 	"context"
 	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
 type Engine struct {
@@ -15,18 +15,18 @@ type Engine struct {
 	routerMgr     *routerMgr
 	router        *gin.Engine
 	srv           *http.Server
-	_logger       *zap.SugaredLogger
+	logger        Interface.Logger
 }
 
 func (e *Engine) Run() {
-	e._logger.Info("Starting HTTP server...")
+	e.logger.Info("Starting HTTP server...")
 	if err := e.srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		e._logger.Error("Failed to start server: ", err)
+		e.logger.Error("Failed to start server: ", err)
 	}
 
 }
 func (e *Engine) onStop(ctx context.Context) error {
-	e._logger.Info("Stopping HTTP server...")
+	e.logger.Info("Stopping HTTP server...")
 	return e.srv.Shutdown(ctx)
 }
 
@@ -43,7 +43,7 @@ func (e *Engine) LoadRoute(route []sys_models.Handlers) {
 		case "DELETE":
 			e.router.DELETE(r.Path, r.Handler)
 		default:
-			e._logger.Error("Unsupported method: ", r.Method)
+			e.logger.Error("Unsupported method: ", r.Method)
 		}
 	}
 }

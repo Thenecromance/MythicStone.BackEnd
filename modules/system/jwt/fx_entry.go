@@ -3,8 +3,8 @@
 package jwtModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
-	zapModule "MythicStone/modules/system/zap"
 
 	"go.uber.org/fx"
 )
@@ -14,9 +14,9 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Module {
+func FxNew(lc fx.Lifecycle, logger Interface.LoggerModule) *Module {
 	m := &Module{
-		logger: logger.SugaredLogger().Named("jwt"),
+		logger: logger.GetLoggerByName("jwt"),
 	}
 	lc.Append(fx.Hook{
 		OnStart: m.onStart,

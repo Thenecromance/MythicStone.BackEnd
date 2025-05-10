@@ -16,3 +16,10 @@ type Logger interface {
 	DPanic(args ...interface{})
 	DPanicf(template string, args ...interface{})
 }
+
+type LoggerModule interface {
+	// return a logger by name
+	GetLoggerByName(name string) Logger
+	// return the default logger
+	GetLogger() Logger
+}
