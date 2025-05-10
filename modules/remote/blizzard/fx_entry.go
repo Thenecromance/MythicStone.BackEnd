@@ -16,12 +16,21 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle,
-	logger Interface.LoggerModule,
-	schedule *scheduleModule.Module,
-) *Module {
+type Params struct {
+	fx.In
+	Lc       fx.Lifecycle
+	Logger   Interface.LoggerModule
+	Schedule *scheduleModule.Module
+}
+
+type Result struct {
+	fx.Out
+	Module *Module
+}
+
+func FxNew(p Params) (Result, error) {
 	m := &Module{
-		logger: logger.GetLoggerByName("blz"),
+		logger: p.Logger.GetLoggerByName("bllizard api"),
 		cli:    helper.NewRatedClient(),
 	}
 	m.region = viper.GetString(tag + ".region")
@@ -31,9 +40,9 @@ func FxNew(lc fx.Lifecycle,
 	m.client_secret = viper.GetString(tag + ".client_secret")
 	requestHandler = m.do
 	m.authorization()
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			schedule.AddSchedule("0 0 */23 * * ?", m.authorization)
+			p.Schedule.AddSchedule("0 0 */23 * * ?", m.authorization)
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
@@ -41,5 +50,5 @@ func FxNew(lc fx.Lifecycle,
 		},
 	})
 
-	return m
+	return Result{Module: m}, nil
 }

@@ -1,10 +1,10 @@
 package converterservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	cnModule "MythicStone/modules/remote/cn"
-	zapModule "MythicStone/modules/system/zap"
 
 	"go.uber.org/fx"
 )
@@ -14,17 +14,32 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, log *zapModule.Module, api *blizzardModule.Module, cnApi *cnModule.Module) *Service {
+type Params struct {
+	fx.In
+
+	Lc    fx.Lifecycle
+	Log   Interface.LoggerModule
+	Api   *blizzardModule.Module
+	CnApi *cnModule.Module
+}
+
+type Result struct {
+	fx.Out
+
+	Service *Service
+}
+
+func FxNew(p Params) (Result, error) {
 	s := &Service{
-		logger: log.SugaredLogger(),
-		api:    api,
-		cnapi:  cnApi,
+		logger: p.Log.GetLoggerByName("converter"),
+		api:    p.Api,
+		cnapi:  p.CnApi,
 	}
 
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,
 	})
 
-	return s
+	return Result{Service: s}, nil
 }

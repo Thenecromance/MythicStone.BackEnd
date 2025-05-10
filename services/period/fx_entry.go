@@ -16,33 +16,39 @@ func init() {
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle,
-	_logger Interface.LoggerModule,
-	api *blizzardModule.Module,
-	cron *scheduleModule.Module,
-) *Service {
-	s := New()
-	s.api = api
-	s.logger = _logger.GetLoggerByName("[period]")
+type Params struct {
+	fx.In
+	Lc     fx.Lifecycle
+	Logger Interface.LoggerModule
+	Api    *blizzardModule.Module
+	Cron   *scheduleModule.Module
+}
 
-	lc.Append(fx.Hook{
+type Result struct {
+	fx.Out
+	Service *Service
+}
+
+func FxNew(p Params) (Result, error) {
+	s := New()
+	s.api = p.Api
+	s.logger = p.Logger.GetLoggerByName("period")
+	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			s.updatePeriod()
-			//every thursday at 10:00
-			id, err := cron.AddSchedule("0 0 5 * * 4", s.updatePeriod)
+			id, err := p.Cron.AddSchedule("0 0 5 * * 4", s.updatePeriod)
 			if err != nil {
 				return err
 			}
 			s.jobsId = append(s.jobsId, id)
-
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
 			for _, id := range s.jobsId {
-				cron.RemoveSchedule(id)
+				p.Cron.RemoveSchedule(id)
 			}
 			return nil
 		},
 	})
-	return s
+	return Result{Service: s}, nil
 }

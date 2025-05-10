@@ -42,7 +42,7 @@ func (m *Module) onStop(ctx context.Context) error {
 }
 
 func (m *Module) Has(ctx context.Context, obj any) (bool, error) {
-	if models.Is[models.RedisTag](obj) {
+	if m.redis != nil && models.Is[models.RedisTag](obj) {
 		cacheObj, _ := obj.(models.RedisTag)
 		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
 		if err == nil && val != "" {
@@ -74,7 +74,7 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 		}
 	}
 
-	if models.Is[models.RedisTag](obj) {
+	if m.redis != nil && models.Is[models.RedisTag](obj) {
 
 		redisCache, _ := obj.(models.RedisTag)
 		m.logger.Debug("storing object in Redis cache")
@@ -94,7 +94,7 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 }
 
 func (m *Module) Delete(ctx context.Context, obj any) error {
-	if models.Is[models.RedisTag](obj) {
+	if m.redis != nil && models.Is[models.RedisTag](obj) {
 		cacheObj, _ := obj.(models.RedisTag)
 		if err := m.redis.Del(ctx, cacheObj.Key()).Err(); err != nil {
 			m.logger.Errorf("failed to remove object from Redis cache: %v", err)
@@ -122,7 +122,7 @@ func (m *Module) Update(ctx context.Context, obj any) error {
 		}
 	}
 
-	if models.Is[models.RedisTag](obj) {
+	if m.redis != nil && models.Is[models.RedisTag](obj) {
 		cacheObj, _ := obj.(models.RedisTag)
 		data, err := json.Marshal(obj)
 		if err != nil {
@@ -139,7 +139,7 @@ func (m *Module) Update(ctx context.Context, obj any) error {
 }
 
 func (m *Module) Get(ctx context.Context, obj any) error {
-	if models.Is[models.RedisTag](obj) {
+	if m.redis != nil && models.Is[models.RedisTag](obj) {
 		cacheObj, _ := obj.(models.RedisTag)
 		val, err := m.redis.Get(ctx, cacheObj.Key()).Result()
 		if err == nil && val != "" {

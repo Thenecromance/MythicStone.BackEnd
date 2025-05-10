@@ -15,16 +15,20 @@ func init() {
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle,
+type Params struct {
+	fx.In
+	Lc fx.Lifecycle
+}
+type Result struct {
+	fx.Out
+	Service *Service
+}
 
-/*
-add dependencies here
-*/
-) *Service {
+func FxNew(p Params) (Result, error) {
 	s := New()
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,
 	})
-	return s
+	return Result{Service: s}, nil
 }

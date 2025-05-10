@@ -5,27 +5,27 @@
 package top_ratingservice
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
+	playerservice "MythicStone/services/player"
 
 	"go.uber.org/fx"
+	"gorm.io/gorm"
 )
 
-//------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
-// this code is used to declare the dependency of this service in app/init.go (to let app auto load package)
-
-//----------------------------------------------------------------------------------
-
 func init() {
-	global.Providers = append(global.Providers, fx.Provide(FxNew)) //auto reigster dependency
-
-	// if this service don't need to be triggered by yourself, comment this line
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
 type Params struct {
 	fx.In
 	Lc fx.Lifecycle
-	/* add what you need in here */
+	// ...add other dependencies here...
+
+	DB     *gorm.DB
+	Logger Interface.LoggerModule
+	Player *playerservice.Service
 }
 
 type Result struct {
@@ -34,7 +34,8 @@ type Result struct {
 }
 
 func FxNew(p Params) (Result, error) {
-	s := New()
+	s := New(p.DB, p.Logger, p.Player)
+
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,

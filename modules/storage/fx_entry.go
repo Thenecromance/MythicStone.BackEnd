@@ -1,8 +1,8 @@
 package storageModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
-	zapModule "MythicStone/modules/system/zap"
 
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/fx"
@@ -14,16 +14,33 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, log *zapModule.Module, db *gorm.DB, redis *redis.Client) *Module {
+type Params struct {
+	fx.In
+	Lc    fx.Lifecycle
+	Log   Interface.LoggerModule
+	DB    *gorm.DB
+	Redis *redis.Client `optional:"true"`
+}
+type Result struct {
+	fx.Out
+	Module *Module
+}
+
+func FxNew(p Params) (Result, error) {
 
 	storage := &Module{
-		logger: log.SugaredLogger().Named("storage"),
-		db:     db,
-		redis:  redis,
+		logger: p.Log.GetLoggerByName("storage"),
+		db:     p.DB,
 	}
-	lc.Append(fx.Hook{
+	if p.Redis != nil {
+		storage.redis = p.Redis
+	} else {
+		storage.logger.Warn("Redis not set, using db only")
+	}
+
+	p.Lc.Append(fx.Hook{
 		OnStart: storage.onStart,
 		OnStop:  storage.onStop,
 	})
-	return storage
+	return Result{Module: storage}, nil
 }

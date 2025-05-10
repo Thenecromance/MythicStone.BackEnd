@@ -1,9 +1,9 @@
 package cnModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
 	"MythicStone/modules/remote/cn/helper"
-	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"go.uber.org/fx"
@@ -14,12 +14,23 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, log *zapModule.Module) *Module {
+type Params struct {
+	fx.In
+	Lc  fx.Lifecycle
+	Log Interface.LoggerModule
+}
+
+type Result struct {
+	fx.Out
+	Module *Module
+}
+
+func FxNew(p Params) (Result, error) {
 	m := &Module{
 		cli:    helper.NewRatedClient(),
-		logger: log.SugaredLogger().Named("cn api"),
+		logger: p.Log.GetLoggerByName("netease api"),
 	}
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			return nil
 		},
@@ -27,5 +38,5 @@ func FxNew(lc fx.Lifecycle, log *zapModule.Module) *Module {
 			return nil
 		},
 	})
-	return m
+	return Result{Module: m}, nil
 }

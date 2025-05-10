@@ -13,16 +13,27 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, logger Interface.LoggerModule) *Module {
+type Params struct {
+	fx.In
+	Lc     fx.Lifecycle
+	Logger Interface.LoggerModule
+}
+
+type Result struct {
+	fx.Out
+	Module *Module
+}
+
+func FxNew(p Params) (Result, error) {
 	m := &Module{
-		logger:   logger.GetLoggerByName("schedule"),
+		logger:   p.Logger.GetLoggerByName("schedule"),
 		schedule: cron.New(cron.WithSeconds()),
 	}
 
-	lc.Append(fx.Hook{
+	p.Lc.Append(fx.Hook{
 		OnStart: m.onStart,
 		OnStop:  m.onStop,
 	})
 
-	return m
+	return Result{Module: m}, nil
 }

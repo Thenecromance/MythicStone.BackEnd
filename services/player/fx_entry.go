@@ -10,7 +10,6 @@ import (
 	"context"
 
 	"github.com/bluele/gcache"
-
 	"go.uber.org/fx"
 )
 
@@ -30,7 +29,6 @@ type Params struct {
 
 type Result struct {
 	fx.Out
-
 	Service *Service
 }
 
@@ -44,20 +42,12 @@ func FxNew(p Params) (Result, error) {
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			s.storage.Migrate(model.Character{})
-			//s.poLRU = lru.New(1000)
-
-			s.poLRU = gcache.New(1000).
-				LRU().
-				Build()
-
-			s.playerDTOLRU = gcache.New(1000).
-				LRU().
-				Build()
+			s.poLRU = gcache.New(1000).LRU().Build()
+			s.playerDTOLRU = gcache.New(1000).LRU().Build()
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
 			// Cleanup the service
-
 			return nil
 		},
 	})

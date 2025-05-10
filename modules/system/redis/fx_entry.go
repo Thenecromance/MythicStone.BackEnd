@@ -1,8 +1,8 @@
 package redisModule
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/global"
-	zapModule "MythicStone/modules/system/zap"
 	"context"
 
 	"github.com/redis/go-redis/v9"
@@ -15,7 +15,7 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, log *zapModule.Module) *redis.Client {
+func FxNew(lc fx.Lifecycle, log Interface.LoggerModule) *redis.Client {
 	cli := redis.NewClient(&redis.Options{
 		Addr:       viper.GetString("db.redis.host") + ":" + viper.GetString("db.redis.port"),
 		Password:   viper.GetString("db.redis.password"),
@@ -23,7 +23,7 @@ func FxNew(lc fx.Lifecycle, log *zapModule.Module) *redis.Client {
 		MaxRetries: viper.GetInt("db.redis.max_retries"),
 	})
 
-	logger := log.SugaredLogger()
+	logger := log.GetLoggerByName("redis")
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			logger.Info("Starting Redis module...")

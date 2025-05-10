@@ -28,7 +28,7 @@ func (m *Module) SugaredLogger() *zap.SugaredLogger {
 }
 
 func (m *Module) GetLoggerByName(name string) Interface.Logger {
-	return m.SugaredLogger().Named(name)
+	return m.SugaredLogger().Named(fmt.Sprintf("[%s]", name))
 }
 
 func (m *Module) GetLogger() Interface.Logger {
