@@ -19,7 +19,8 @@ func New() *Service {
 }
 `
 
-var fx_entry_tmpl = `// +build fx
+var fx_entry_tmpl = `//go:build fx
+//+build fx
 // Path: {{.Path}}
 package {{.PackageName}}service
 
@@ -64,16 +65,22 @@ func FxNew(p Params) (Result, error) {
 }
 
 `
-var fx_invoker_tmpl = `// Path: {{.Path}}
+var fx_invoker_tmpl = `
+//go:build fx
 //+build fx
+// Path: {{.Path}}
+
 package {{.PackageName}}service
 
 func Invoker( s *Service) {
 }
 `
 
-var gin_handler_tmpl = `// Path: {{.Path}}
+var gin_handler_tmpl = `
+//go:build gin
 //+build gin
+// Path: {{.Path}}
+
 package {{.PackageName}}service
 import "github.com/gin-gonic/gin"
 
@@ -86,8 +93,10 @@ func (s *Service)ginHandlerDemo(c *gin.Context) {
 }
 `
 
-var gin_routes_tmpl = `// Path: {{.Path}}
+var gin_routes_tmpl = `
+//go:build gin
 //+build gin
+// Path: {{.Path}}
 package {{.PackageName}}service
 
 import (

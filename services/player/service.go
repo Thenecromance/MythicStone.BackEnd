@@ -80,20 +80,39 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	return
 }
 
-func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
-
-	// try to get from cache first
-	val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm))
-	if err == nil {
-		s.logger.Debugf("player %s %s found in cache", name, realm)
-		return val.(*model.Character)
+func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
+	// check if the summary need to be updated
+	if po.LastLoginTimestamp == 0 {
+		return true
 	}
 
+	now := time.Now().Unix()
+	if now-po.LastLoginTimestamp > 60*60*8 { // 8 hours
+		return true
+	}
+
+	return false
+}
+
+func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
 	defer func() {
 		if po != nil {
 			s.poLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), po, 8*time.Hour) // cache for 8 hours
 		}
 	}()
+
+	// try to get from cache first
+	val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm))
+	if err == nil {
+		if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
+			s.logger.Debugf("player %s %s found in cache", name, realm)
+
+		} else {
+			s.logger.Debugf("player %s %s found in cache but need to update", name, realm)
+			val, _ = s.api.CharacterSummary(ctx, name, realm)
+		}
+		return val.(*model.Character)
+	}
 
 	//po = &model.Character{}
 
@@ -106,7 +125,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		slug := s.converter.ServerNameToSlug(realm)
 		target.Name = name
 		target.Realm = slug
-		exists, err := s.storage.Has(ctx, target)
+		exists, err := s.storage.Has(ctx, target) // try to load from redis first then sql
 
 		// hope this block code will never be triggered
 		if err != nil {

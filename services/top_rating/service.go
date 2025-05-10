@@ -38,6 +38,7 @@ func New(_db *gorm.DB, _logger Interface.LoggerModule, player *playerservice.Ser
 	}
 }
 
+// todo: this methods need to be moved to player service
 func (s *Service) findAllOtherUsers(ctx context.Context, name string, realm string) []model.Character {
 	start := time.Now()
 	defer s.logger.Info(time.Since(start))
