@@ -18,6 +18,8 @@ import (
 	zapModule "MythicStone/modules/system/zap"
 
 	converterservice "MythicStone/services/converter"
+	player_seracherservice "MythicStone/services/player_seracher"
+	top_ratingservice "MythicStone/services/top_rating"
 
 	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
 
@@ -49,4 +51,6 @@ var (
 	_ = (*periodservice.Service)(nil)
 	_ = (*converterservice.Service)(nil)
 	_ = (*mythic_dungeonservice.Service)(nil)
+	_ = (*top_ratingservice.Service)(nil)
+	_ = (*player_seracherservice.Service)(nil)
 )

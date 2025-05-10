@@ -13,7 +13,7 @@ import (
 )
 
 type Module struct {
-	logger *Interface.Logger
+	logger Interface.Logger
 	db     *gorm.DB
 	redis  *redis.Client
 }

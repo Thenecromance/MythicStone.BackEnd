@@ -19,11 +19,12 @@ func New() *Service {
 }
 `
 
-var fx_entry_tmpl = `// Path: {{.Path}}
-// +build fx
+var fx_entry_tmpl = `// +build fx
+// Path: {{.Path}}
 package {{.PackageName}}service
 
 import (
+	"MythicStone/global"
 	"go.uber.org/fx"
 )
 
