@@ -1,5 +1,6 @@
 // Path: mythic_dungeon
 package mythic_dungeonservice
+
 import "context"
 
 type Service struct {

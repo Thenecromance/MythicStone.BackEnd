@@ -1,5 +1,7 @@
+//go:build gin
+// +build gin
+
 // Path: ../services/mythic_dungeon/gin_routes.go
-//+build gin
 package mythic_dungeonservice
 
 import (

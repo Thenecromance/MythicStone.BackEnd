@@ -1,3 +1,6 @@
+//go:build gin
+// +build gin
+
 // Path: ../services/period/gin_handler.go
 package periodservice
 

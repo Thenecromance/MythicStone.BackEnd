@@ -1,3 +1,6 @@
+//go:build fx
+// +build fx
+
 package engine
 
 import (

@@ -1,3 +1,6 @@
+//go:build fx && gin
+// +build fx,gin
+
 package playerservice
 
 import (

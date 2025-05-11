@@ -1,3 +1,6 @@
+//go:build fx
+// +build fx
+
 // Path: ../services/period/fx_entry.go
 package periodservice
 

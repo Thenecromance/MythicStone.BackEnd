@@ -1,3 +1,6 @@
+//go:build gin
+// +build gin
+
 package engine
 
 import (

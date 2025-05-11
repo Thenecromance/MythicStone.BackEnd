@@ -302,12 +302,13 @@ func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
 		s.logger.Warn("name or realm is empty")
 		return -1
 	}
-	po := s.playerPO(ctx, name, realm)
-	if po == nil {
+
+	if po := s.playerPO(ctx, name, realm); po == nil {
 		s.logger.Warnf("%s-%s not found", name, realm)
 		return -1
+	} else {
+		return po.BNetId
 	}
-	return po.BNetId
 }
 
 func (s *Service) RoleID(ctx context.Context, name string, realm string) int {

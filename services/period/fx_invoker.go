@@ -1,3 +1,6 @@
+//go:build fx && gin
+// +build fx,gin
+
 // Path: ../services/period/fx_invoker.go
 package periodservice
 

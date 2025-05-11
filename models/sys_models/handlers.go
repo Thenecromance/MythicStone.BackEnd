@@ -1,3 +1,6 @@
+//go:build gin
+// +build gin
+
 package sys_models
 
 import "github.com/gin-gonic/gin"
