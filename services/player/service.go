@@ -80,96 +80,138 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	return
 }
 
+func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *model.Character) {
+
+	summary, err := s.api.CharacterSummary(ctx, role.Name, role.Realm)
+	if err != nil {
+		s.logger.Errorf("error getting summary: %v", err)
+		return
+	}
+
+	role.Name = summary.CharacterSummary.Name
+	role.Realm = summary.CharacterSummary.Realm.Slug
+	role.Level = summary.CharacterSummary.Level
+	role.LastLoginTimestamp = summary.CharacterSummary.LastLoginTimestamp
+	role.AverageItemLevel = summary.CharacterSummary.AverageItemLevel
+	role.EquippedItemLevel = summary.CharacterSummary.EquippedItemLevel
+	role.Allow = summary.Allow
+	role.Token = summary.Token
+
+	if role.Allow {
+		dungeons, err := s.api.KeyStone(ctx, role.Token)
+		if err != nil {
+			s.logger.Errorf("error getting keystone: %v", err)
+			return
+		}
+
+		if dungeons != nil {
+			role.Rating = dungeons.Rating()
+		} else {
+			role.Rating = 0
+		}
+	}
+
+}
+
 func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 	// check if the summary need to be updated
 	if po.Updated == 0 {
-		s.logger.Debugf("player %s %s not found in cache", po.Name, po.Realm)
+		s.logger.Debugf("%s-%s not found in cache", po.Name, po.Realm)
 		return true
 	}
 
 	now := time.Now().UnixMilli()
-	s.logger.Debugf("player %s %s last updated at %d", po.Name, po.Realm, po.Updated)
-	s.logger.Debugf("player %s %s now at %d", po.Name, po.Realm, now)
 	if now-po.Updated > 60*60*8 { // 8 hours
-		s.logger.Debugf("player %s %s found in cache but need to update", po.Name, po.Realm)
+		s.logger.Debugf("%s-%s found in cache but need to update", po.Name, po.Realm)
 		return true
 	}
 
 	// check if the summary need to be updated
-	s.logger.Debugf("player %s %s don't need to be updated", po.Name, po.Realm)
+	s.logger.Debugf("%s-%s don't need to be updated", po.Name, po.Realm)
 	return false
 }
 
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
+	po = nil // prevent nil pointer dereference
+
 	defer func() {
 		if po != nil {
 			s.poLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), po, 8*time.Hour) // cache for 8 hours
 		}
 	}()
-
-	// try to get from cache first
-	val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm))
-	if err == nil {
-		if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
-			s.logger.Debugf("player %s %s found in cache", name, realm)
-
-		} else {
-			s.logger.Debugf("player %s %s found in cache but need to update", name, realm)
-			val, _ = s.api.CharacterSummary(ctx, name, realm)
-		}
-		return val.(*model.Character)
-	}
 	// search in db or redis cache first
 	// if not found, call api
 
-	// load from local data storage system
-	po = func(name, realm string) (target *model.Character) {
-		target = &model.Character{}
-		slug := s.converter.ServerNameToSlug(realm)
-		target.Name = name
-		target.Realm = slug
-		exists, err := s.storage.Has(ctx, target) // try to load from redis first then sql
-
-		// hope this block code will never be triggered
-		if err != nil {
-			s.logger.Errorf("error checking existence: %v", err)
-			return nil
+	// try to get from cache first
+	if val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
+		if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
+			s.logger.Debugf("%s-%s found in cache", name, realm)
+			po = val.(*model.Character)
+		} else {
+			s.logger.Debugf("%s-%s found in cache but need to update, remove it", name, realm)
+			s.poLRU.Remove(fmt.Sprintf("%s-%s", name, realm)) // remove the expired cache
 		}
+	}
 
-		if exists {
-			if err = s.storage.Get(ctx, target); err != nil {
-				s.logger.Errorf("error getting object: %v", err)
+	// not found in memory, try to get from storage system
+	if po == nil {
+		po = func(name, realm string) (target *model.Character) {
+			target = &model.Character{}
+			slug := s.converter.ServerNameToSlug(realm)
+			target.Name = name
+			target.Realm = slug
+			exists, err := s.storage.Has(ctx, target) // try to load from redis first then sql
+
+			// hope this block code will never be triggered
+			if err != nil {
+				s.logger.Errorf("error checking existence: %v", err)
 				return nil
 			}
-			s.logger.Debugf("player %s %s found in cache", name, realm)
 
-			return
-		}
-		return nil
-	}(name, realm)
-	if po != nil && !s.summaryNeedToUpdate(po) {
-		s.logger.Debugf("player %s %s found in cache", name, realm)
-		return po
+			if exists {
+				if err = s.storage.Get(ctx, target); err != nil {
+					s.logger.Errorf("error getting object: %v", err)
+					return nil
+				}
+				s.logger.Debugf("%s-%s found in cache", name, realm)
+
+				return
+			}
+			return nil
+		}(name, realm)
 	}
 
-	s.logger.Debugf("player %s %s not found in local, try to request from remote", name, realm)
-	po = s.requestPlayerSummary(ctx, name, realm)
+	// if still not found , try to get from remote
 	if po == nil {
-		s.logger.Infof("player %s %s not found", name, realm)
-		return nil
-	}
-	// request failed, don't need to be stored
-	if po.BNetId == 0 || po.LastLoginTimestamp == 0 {
-		s.logger.Infof("player %s %s not found", name, realm)
-		return nil
+		s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
+		po = s.requestPlayerSummary(ctx, name, realm)
+		if po == nil { // player not found
+			s.logger.Infof("%s-%s not found", name, realm)
+			return nil // just return
+		}
+
+		// request failed, don't need to be stored
+		if po.BNetId == 0 || po.LastLoginTimestamp == 0 {
+			s.logger.Infof("%s-%s invalid", name, realm)
+			return nil // wrong data, don't need to be stored
+		}
+
+		// store the object to local storage
+		if err := s.storage.Store(ctx, po); err != nil {
+			s.logger.Errorf("error storing object: %v", err)
+		}
+	} else if s.summaryNeedToUpdate(po) {
+		// exists in, but need to update
+		// data exists in local storage, check if need to update
+		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
+
+		// store the object to local storage
+		if err := s.storage.Store(ctx, po); err != nil {
+			s.logger.Errorf("error storing object: %v", err)
+		}
 	}
 
-	s.logger.Infof("player %s %s requested from remote", name, realm)
-	if err := s.storage.Store(ctx, po); err != nil {
-		s.logger.Errorf("error storing object: %v", err)
-	}
-
-	return po
+	return
 }
 
 func (s *Service) setUpPlayerTopRating(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
@@ -180,13 +222,13 @@ func (s *Service) setUpPlayerTopRating(ctx context.Context, po *model.Character)
 		return // return the original dto
 	}
 	if len(other) == 0 {
-		s.logger.Warnf("something goes wrong with searching %s %s,  'other' value should not be 0 or nil", po.Name, po.Realm)
+		s.logger.Warnf("something goes wrong with searching %s-%s,  'other' value should not be 0 or nil", po.Name, po.Realm)
 		return // return the original dto
 	}
 
 	mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
 	if s.summaryNeedToUpdate(mainRole) {
-		s.logger.Debugf("player %s %s found in cache but need to update", mainRole.Name, mainRole.Realm)
+		s.logger.Debugf("%s-%s found in cache but need to update", mainRole.Name, mainRole.Realm)
 		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
 	}
 	// just set the current role's rating as the top rating
@@ -202,14 +244,14 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	}
 
 	if obj, err := s.playerDTOLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
-		s.logger.Debugf("player %s %s found in cache", name, realm)
+		s.logger.Debugf("%s-%s found in cache", name, realm)
 		return obj.(*model.CharacterDTO)
 	}
 
 	// time profiler
 	start := time.Now()
-	defer s.logger.Debugf("Request  %s %s summary cost time %v", name, realm, time.Since(start))
-	s.logger.Debugf("Request  %s %s summary", name, realm)
+	defer s.logger.Debugf("Request  %s-%s summary cost time %v", name, realm, time.Since(start))
+	s.logger.Debugf("Request  %s-%s summary", name, realm)
 
 	po := s.playerPO(ctx, name, realm)
 	if po == nil {
@@ -231,7 +273,7 @@ func (s *Service) Equipment(ctx context.Context, name string, realm string) (equ
 	}
 	token := po.Token
 
-	s.logger.Debugf("Request  %s %s equipment", name, realm)
+	s.logger.Debugf("Request  %s-%s equipment", name, realm)
 	equip, err := s.api.Equipments(ctx, token)
 	if err != nil {
 		s.logger.Errorf("error getting equipment: %v", err)
@@ -247,7 +289,7 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 	}
 	token := po.Token
 
-	s.logger.Debugf("Request  %s %s equipment", name, realm)
+	s.logger.Debugf("Request  %s-%s equipment", name, realm)
 	statics, err := s.api.Static(ctx, token)
 	if err != nil {
 		s.logger.Errorf("error getting equipment: %v", err)
@@ -262,7 +304,7 @@ func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
 	}
 	po := s.playerPO(ctx, name, realm)
 	if po == nil {
-		s.logger.Warnf("player %s %s not found", name, realm)
+		s.logger.Warnf("%s-%s not found", name, realm)
 		return -1
 	}
 	return po.BNetId
@@ -275,7 +317,7 @@ func (s *Service) RoleID(ctx context.Context, name string, realm string) int {
 	}
 	po := s.playerPO(ctx, name, realm)
 	if po == nil {
-		s.logger.Warnf("player %s %s not found", name, realm)
+		s.logger.Warnf("%s-%s not found", name, realm)
 		return -1
 	}
 	return po.RoleId
