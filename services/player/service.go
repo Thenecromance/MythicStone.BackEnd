@@ -119,9 +119,6 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		return val.(*model.Character)
 	}
-
-	//po = &model.Character{}
-
 	// search in db or redis cache first
 	// if not found, call api
 
@@ -158,6 +155,11 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	s.logger.Debugf("player %s %s not found in local, try to request from remote", name, realm)
 	po = s.requestPlayerSummary(ctx, name, realm)
 	if po == nil {
+		s.logger.Infof("player %s %s not found", name, realm)
+		return nil
+	}
+	// request failed, don't need to be stored
+	if po.BNetId == 0 || po.LastLoginTimestamp == 0 {
 		s.logger.Infof("player %s %s not found", name, realm)
 		return nil
 	}
