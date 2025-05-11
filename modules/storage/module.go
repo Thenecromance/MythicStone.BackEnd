@@ -177,3 +177,7 @@ func (m *Module) Get(ctx context.Context, obj any) error {
 	m.logger.Info("object retrieved successfully")
 	return nil
 }
+
+func (m *Module) GetDB() *gorm.DB {
+	return m.db
+}

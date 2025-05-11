@@ -29,6 +29,7 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 	req, _ := http.NewRequest("GET", api.String(), nil)
 
 	buf := m.webApiRequest(ctx, req)
+
 	if buf == nil {
 		return nil, ErrorResponseBufNil
 	}

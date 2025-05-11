@@ -82,15 +82,21 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 
 func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 	// check if the summary need to be updated
-	if po.LastLoginTimestamp == 0 {
+	if po.Updated == 0 {
+		s.logger.Debugf("player %s %s not found in cache", po.Name, po.Realm)
 		return true
 	}
 
-	now := time.Now().Unix()
-	if now-po.LastLoginTimestamp > 60*60*8 { // 8 hours
+	now := time.Now().UnixMilli()
+	s.logger.Debugf("player %s %s last updated at %d", po.Name, po.Realm, po.Updated)
+	s.logger.Debugf("player %s %s now at %d", po.Name, po.Realm, now)
+	if now-po.Updated > 60*60*8 { // 8 hours
+		s.logger.Debugf("player %s %s found in cache but need to update", po.Name, po.Realm)
 		return true
 	}
 
+	// check if the summary need to be updated
+	s.logger.Debugf("player %s %s don't need to be updated", po.Name, po.Realm)
 	return false
 }
 
@@ -144,7 +150,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		return nil
 	}(name, realm)
-	if po != nil {
+	if po != nil && !s.summaryNeedToUpdate(po) {
 		s.logger.Debugf("player %s %s found in cache", name, realm)
 		return po
 	}
@@ -162,6 +168,28 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	}
 
 	return po
+}
+
+func (s *Service) setUpPlayerTopRating(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
+	dto = po.ToDTO()
+	other, err := po.FindOtherUsers(ctx, s.storage.GetDB())
+	if err != nil {
+		s.logger.Errorf("error getting other users: %v", err)
+		return // return the original dto
+	}
+	if len(other) == 0 {
+		s.logger.Warnf("something goes wrong with searching %s %s,  'other' value should not be 0 or nil", po.Name, po.Realm)
+		return // return the original dto
+	}
+
+	mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
+	if s.summaryNeedToUpdate(mainRole) {
+		s.logger.Debugf("player %s %s found in cache but need to update", mainRole.Name, mainRole.Realm)
+		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
+	}
+	// just set the current role's rating as the top rating
+	dto.TopRating = mainRole.Rating
+	return
 }
 
 func (s *Service) Player(ctx context.Context, name string, realm string) (summary *model.CharacterDTO) {
@@ -186,7 +214,9 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		return nil
 	}
 
-	dto := po.ToDTO()
+	//dto := po.ToDTO()
+	dto := s.setUpPlayerTopRating(ctx, po)
+
 	s.playerDTOLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), dto, 1*time.Hour) // cache for 8 hours
 
 	return dto
