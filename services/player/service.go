@@ -48,6 +48,10 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		c.Allow = summary.Allow
 		c.Token = summary.Token
 
+		c.Class = summary.CharacterSummary.CharacterClass.Id
+		c.Spec = s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name)
+		c.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
+
 		if c.Allow {
 			dungeons, err := s.api.KeyStone(ctx, c.Token)
 			if err != nil {
@@ -96,6 +100,9 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 	role.EquippedItemLevel = summary.CharacterSummary.EquippedItemLevel
 	role.Allow = summary.Allow
 	role.Token = summary.Token
+	role.Class = summary.CharacterSummary.CharacterClass.Id
+	role.Spec = s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name)
+	role.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
 
 	if role.Allow {
 		dungeons, err := s.api.KeyStone(ctx, role.Token)
@@ -220,6 +227,9 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 	other, err := po.FindOtherUsers(ctx, s.storage.GetDB())
 
 	dto.Realm = s.converter.ServerSlugToName(po.Realm)
+	dto.Class = s.converter.ClassIdToName(po.Class)
+	dto.Spec = s.converter.SpecIdToName(po.Spec)
+	dto.Race = s.converter.RaceIdToName(po.Race)
 
 	if err != nil {
 		s.logger.Errorf("error getting other users: %v", err)

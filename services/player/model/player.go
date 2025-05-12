@@ -21,6 +21,7 @@ type Character struct {
 	Allow              bool    `json:"allow"`
 	Class              int     `json:"class"`
 	Spec               int     `json:"spec"`
+	Race               int     `json:"race"`
 	Rating             float32 `json:"rating" `
 
 	models.SqlBase
@@ -36,6 +37,9 @@ type CharacterDTO struct {
 	AverageItemLevel   int     `json:"average_item_level" `
 	EquippedItemLevel  int     `json:"equipped_item_level" `
 	Allow              bool    `json:"allow" `
+	Class              any     `json:"class"`
+	Spec               any     `json:"spec"`
+	Race               any     `json:"race"`
 	Rating             float32 `json:"rating" `
 	TopRating          float32 `json:"top_rating" `
 }
@@ -49,8 +53,13 @@ func (c *Character) ToDTO() *CharacterDTO {
 		AverageItemLevel:   c.AverageItemLevel,
 		EquippedItemLevel:  c.EquippedItemLevel,
 		Allow:              c.Allow,
-		Rating:             c.Rating,
-		TopRating:          c.Rating, // just set the current role's rating as the top rating
+
+		Rating:    c.Rating,
+		TopRating: c.Rating, // just set the current role's rating as the top rating
+
+		Class: c.Class,
+		Spec:  c.Spec,
+		Race:  c.Race,
 	}
 }
 
