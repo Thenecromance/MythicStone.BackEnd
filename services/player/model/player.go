@@ -18,7 +18,9 @@ type Character struct {
 	AverageItemLevel   int     `json:"average_item_level" `
 	EquippedItemLevel  int     `json:"equipped_item_level" `
 	Token              string  `json:"token" gorm:"index"`
-	Allow              bool    `json:"allow" `
+	Allow              bool    `json:"allow"`
+	Class              int     `json:"class"`
+	Spec               int     `json:"spec"`
 	Rating             float32 `json:"rating" `
 
 	models.SqlBase
@@ -70,7 +72,7 @@ func (c *Character) Value() any {
 
 func (c *Character) Store(ctx context.Context, db *gorm.DB) error {
 	return db.Model(c).Clauses(clause.OnConflict{
-		UpdateAll: c.BNetId != 0 && c.LastLoginTimestamp != 0,
+		UpdateAll: c.RoleId != 0 && c.BNetId != 0 && c.LastLoginTimestamp != 0,
 	}).Create(c).Error
 }
 func (c *Character) Get(ctx context.Context, db *gorm.DB) error {

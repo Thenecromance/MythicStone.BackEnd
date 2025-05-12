@@ -121,8 +121,8 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 	}
 
 	now := time.Now().UnixMilli()
-	if now-po.Updated > 60*60*8 { // 8 hours
-		s.logger.Debugf("%s-%s found in cache but need to update", po.Name, po.Realm)
+	if now-po.Updated > 1000*60*60*8 { // 8 hours
+		s.logger.Debugf("%s-%s found in cache but need to update now %d %d", po.Name, po.Realm, now, po.Updated)
 		return true
 	}
 
@@ -168,16 +168,17 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 				return nil
 			}
 
-			if exists {
-				if err = s.storage.Get(ctx, target); err != nil {
-					s.logger.Errorf("error getting object: %v", err)
-					return nil
-				}
-				s.logger.Debugf("%s-%s found in cache", name, realm)
-
-				return
+			if !exists {
+				return nil
 			}
-			return nil
+
+			if err := s.storage.Get(ctx, target); err != nil {
+				s.logger.Errorf("error getting object: %v", err)
+				return nil
+			}
+			s.logger.Debugf("%s-%s found in cache", name, realm)
+
+			return
 		}(name, realm)
 	}
 
@@ -214,9 +215,12 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	return
 }
 
-func (s *Service) setUpPlayerTopRating(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
+func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
 	dto = po.ToDTO()
 	other, err := po.FindOtherUsers(ctx, s.storage.GetDB())
+
+	dto.Realm = s.converter.ServerSlugToName(po.Realm)
+
 	if err != nil {
 		s.logger.Errorf("error getting other users: %v", err)
 		return // return the original dto
@@ -232,8 +236,20 @@ func (s *Service) setUpPlayerTopRating(ctx context.Context, po *model.Character)
 		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
 	}
 	// just set the current role's rating as the top rating
-	dto.TopRating = mainRole.Rating
+	if mainRole != nil {
+		dto.TopRating = mainRole.Rating
+	}
+
 	return
+}
+
+func (s *Service) tryToFindPlayerInMemory(ctx context.Context, name, realm string) (*model.CharacterDTO, error) {
+	// try to find in memory
+	obj, err := s.playerDTOLRU.Get(fmt.Sprintf("%s-%s", name, realm))
+	if obj == nil {
+		return nil, fmt.Errorf("player not found in memory")
+	}
+	return obj.(*model.CharacterDTO), err
 }
 
 func (s *Service) Player(ctx context.Context, name string, realm string) (summary *model.CharacterDTO) {
@@ -243,14 +259,12 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		return
 	}
 
-	if obj, err := s.playerDTOLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
+	// try to find in memory
+	if obj, err := s.tryToFindPlayerInMemory(ctx, name, realm); err == nil {
 		s.logger.Debugf("%s-%s found in cache", name, realm)
-		return obj.(*model.CharacterDTO)
+		return obj
 	}
 
-	// time profiler
-	start := time.Now()
-	defer s.logger.Debugf("Request  %s-%s summary cost time %v", name, realm, time.Since(start))
 	s.logger.Debugf("Request  %s-%s summary", name, realm)
 
 	po := s.playerPO(ctx, name, realm)
@@ -259,10 +273,9 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	}
 
 	//dto := po.ToDTO()
-	dto := s.setUpPlayerTopRating(ctx, po)
+	dto := s.buildPlayerDTO(ctx, po)
 
 	s.playerDTOLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), dto, 1*time.Hour) // cache for 8 hours
-
 	return dto
 }
 

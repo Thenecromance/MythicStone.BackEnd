@@ -5,76 +5,47 @@ package api_response
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
 )
 
-type Content map[string]any
-
 type Response struct {
-	Input   any
-	Service any
-	Method  string
-
 	*gin.Context
-	Content
+	Content map[string]any
 }
 
 func New(ctx *gin.Context) *Response {
 	return &Response{
 		Context: ctx,
-		Content: make(Content),
+		Content: make(map[string]any),
 	}
 }
 
-func (r *Response) Bind(object any, methods ...binding.Binding) *Response {
-	if len(methods) == 0 {
-		if err := r.ShouldBind(object); err != nil {
-			r.JSON(400, Content{"error": "Invalid parameters"})
-			r.Abort()
-		}
-	} else {
-		if err := r.ShouldBindWith(object, methods[0]); err != nil {
-			r.JSON(400, Content{"error": "Invalid parameters"})
-			r.Abort()
-		}
-	}
-
-	return r
-}
-func (r *Response) BindHandler(handler any, methodName string) *Response {
-	r.Service = handler
-	r.Method = methodName
-	return r
+func (r *Response) ResponseError(code int, msg string) {
+	r.Content = make(map[string]any)
+	r.Content["error"] = msg
+	r.JSON(code, r.Content)
 }
 
-func (r *Response) Build() {
-
-	/*
-		 	method := reflect.ValueOf(r.Handler).MethodByName(r.Method)
-
-			(r.Handler.(func(ctx context.Context, name string, realm string) any))(r.Context, r.Input.(string), r.Input.(string))
-	*/
-}
-
-/*
-func (r *Response) Succss() {
+func (r *Response) Success() {
 	r.JSON(200, r.Content)
 }
 
 func (r *Response) NotFound() {
-	r.JSON(404, r.Content)
+	r.ResponseError(404, "operation not found")
 }
 func (r *Response) BadRequest() {
-	r.JSON(400, r.Content)
+	//r.JSON(400, r.Content)
+	r.ResponseError(400, "bad request")
 }
 
 func (r *Response) InternalServerError() {
-	r.JSON(500, r.Content)
+	//r.JSON(500, r.Content)
+	r.ResponseError(500, "internal server error")
 }
 func (r *Response) Unauthorized() {
-	r.JSON(401, r.Content)
+	//r.JSON(401, r.Content)
+	r.ResponseError(401, "user unauthorized")
 }
 func (r *Response) Forbidden() {
-	r.JSON(403, r.Content)
+	//r.JSON(403, r.Content)
+	r.ResponseError(403, "you are not allowed to access this resource")
 }
-*/
