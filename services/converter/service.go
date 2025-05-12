@@ -107,7 +107,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 
 	list_buf := s.api.Specialization.Index(ctx)
 	var response struct {
-		Specializations []models.Specialization `json:"specializations"`
+		Specializations []models.Specialization `json:"character_specializations"`
 	}
 	if err := json.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal specializations list: %v", err)
