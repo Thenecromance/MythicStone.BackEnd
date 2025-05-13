@@ -7,6 +7,7 @@ import (
 	pmodel "MythicStone/services/player/model"
 	"MythicStone/services/sync_player/model"
 	"context"
+	"github.com/spf13/viper"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"sync"
@@ -126,6 +127,19 @@ func (s *Service) syncPendingToPlayersInDB(ctx context.Context) {
 // then it will be used to sync their base info and rating
 // this should also can base on the dungeon result to sync the player @see: dungeon response with netease api
 func (s *Service) influenceSearchSystem(ctx context.Context) {
+	s.logger.Warnf("DANGER this system will use a battle net cookie to search all players by name, and this will might let the netease banned your account!!!")
+	if viper.GetBool("sync.danger_mode") == false {
+		s.logger.Warnf("the last warning, this might get your account banned!!!, if you really want to use this system, please set sync.danger_mode to true")
+		return
+	}
+	//todo: finish this system
+	// plan: 1. get all players' name in character table, make it to unique
+	//       2. using the powerful api to directly search the player by name, then it will return all of the players' name and realm
+	//       3. erase all the roles which are not 80 level, and request the player data
+	//       4. sync the player data to the database
+	//       5. updating all the players' dungeon data, it will return some player whose not getting caught by the system
+	//       6. compare all the players' name and realm with the database, if the player is not in the database, then put it into the pending list
+	//       7. sync the player data to the database
 
 }
 
