@@ -67,7 +67,6 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 				c.Rating = 0
 			}
 		}
-
 	}()
 	go func() {
 		defer wg.Done()
