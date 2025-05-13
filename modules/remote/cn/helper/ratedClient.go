@@ -3,6 +3,7 @@ package helper
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"golang.org/x/time/rate"
 )
@@ -16,7 +17,7 @@ type RatedClient struct {
 func NewRatedClient() *RatedClient {
 	return &RatedClient{
 		client:  &http.Client{},
-		limiter: rate.NewLimiter(rate.Every(1e9/10), 10), // 10 requests per second (36,000/hour)
+		limiter: rate.NewLimiter(rate.Every(time.Second/10), 10), // 10 requests per second (36,000/hour)
 	}
 }
 

@@ -173,3 +173,39 @@ func (m *Module) BidAndRoleId(ctx context.Context, roleName string, realmSlug st
 	rid, err = strconv.Atoi(response.Data.BaseInfo.RoleId)
 	return
 }
+
+func (m *Module) SummaryFromCC(ctx context.Context, roleName string, realmSlug string) (summary *game_models.CCBaseSummary, err error) {
+	if roleName == "" || realmSlug == "" {
+		err = ErrorArgsMissing
+		m.logger.Error(err)
+		return
+	}
+	api := ccApi
+	{
+		api = api.JoinPath("v1", "mixteamcoop", "wow_formal", "queryRoleReduceProfile")
+		params := url.Values{}
+		params.Add("roleName", roleName)
+		params.Add("serverName", realmSlug)
+		api.RawQuery = params.Encode()
+		m.logger.Debugf("request Url is %s", api.String())
+	}
+	req, _ := http.NewRequest("GET", api.String(), nil)
+	buf := m.ccRequest(ctx, req)
+	if buf == nil {
+		return nil, ErrorResponseBufNil
+	}
+
+	//----------------- data process -----------------
+	response := &game_models.IDSummary{}
+
+	if err = json.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+
+	/*bid = response.Data.BaseInfo.BnetId
+	rid, err = strconv.Atoi(response.Data.BaseInfo.RoleId)*/
+
+	summary = response.Data.BaseInfo
+	return
+}

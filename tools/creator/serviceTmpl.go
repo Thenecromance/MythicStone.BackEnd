@@ -100,7 +100,7 @@ var gin_routes_tmpl = `
 package {{.PackageName}}service
 
 import (
-	"MythicStone/models/sys_models"
+	"MythicStone/model/sys_models"
 )
 
 func (s *Service) Handlers() []sys_models.Handlers {

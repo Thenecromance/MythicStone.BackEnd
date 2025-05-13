@@ -5,7 +5,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// if object contain this tag struct , means this object is a mysql models
+// if object contain this tag struct , means this object is a mysql model
 // and will be auto created and updated by gorm
 
 type SqlBase struct {

@@ -9,6 +9,7 @@ import (
 	"MythicStone/services/player/model"
 	"context"
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 
@@ -28,7 +29,8 @@ type Service struct {
 func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
 	var wg sync.WaitGroup
 	c = &model.Character{}
-
+	ccsummary := &game_models.CCBaseSummary{}
+	var err error
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
@@ -69,15 +71,30 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	}()
 	go func() {
 		defer wg.Done()
-		bid, rid, err := s.api.BidAndRoleId(ctx, name, realm)
+		ccsummary, err = s.api.SummaryFromCC(ctx, name, s.converter.ServerSlugToName(realm))
 		if err != nil {
 			s.logger.Errorf("error getting bid and role id: %v", err)
 			return
 		}
 
-		c.RoleId = rid
-		c.BNetId = bid
+		c.RoleId, _ = strconv.Atoi(ccsummary.RoleId)
+		c.BNetId = ccsummary.BnetId
 	}()
+
+	if !c.Allow && ccsummary != nil && ccsummary.BnetId != 0 {
+		c.Rating = 0
+		c.Name = ccsummary.RoleName
+		c.Level = ccsummary.RoleLevel
+		c.Realm = ccsummary.ServerSlug
+		c.Class = ccsummary.CharacterClassId
+		c.Spec = ccsummary.ActiveSpecId
+		c.Race = ccsummary.RaceId
+		c.LastLoginTimestamp = 1 // to avoid the player not found
+		c.AverageItemLevel = 0
+		c.EquippedItemLevel = 0
+		c.Allow = false
+		c.Token = ""
+	}
 
 	wg.Wait()
 
@@ -146,47 +163,49 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			s.poLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), po, 8*time.Hour) // cache for 8 hours
 		}
 	}()
+
+	// todo : temp disable request from cache
 	// search in db or redis cache first
 	// if not found, call api
-
-	// try to get from cache first
-	if val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
-		if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
-			s.logger.Debugf("%s-%s found in cache", name, realm)
-			po = val.(*model.Character)
-		} else {
-			s.logger.Debugf("%s-%s found in cache but need to update, remove it", name, realm)
-			s.poLRU.Remove(fmt.Sprintf("%s-%s", name, realm)) // remove the expired cache
+	if false { // try to get from cache first
+		if val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
+			if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
+				s.logger.Debugf("%s-%s found in cache", name, realm)
+				po = val.(*model.Character)
+			} else {
+				s.logger.Debugf("%s-%s found in cache but need to update, remove it", name, realm)
+				s.poLRU.Remove(fmt.Sprintf("%s-%s", name, realm)) // remove the expired cache
+			}
 		}
-	}
 
-	// not found in memory, try to get from storage system
-	if po == nil {
-		po = func(name, realm string) (target *model.Character) {
-			target = &model.Character{}
-			slug := s.converter.ServerNameToSlug(realm)
-			target.Name = name
-			target.Realm = slug
-			exists, err := s.storage.Has(ctx, target) // try to load from redis first then sql
+		// not found in memory, try to get from storage system
+		if po == nil {
+			po = func(name, realm string) (target *model.Character) {
+				target = &model.Character{}
+				slug := s.converter.ServerNameToSlug(realm)
+				target.Name = name
+				target.Realm = slug
+				exists, err := s.storage.Has(ctx, target) // try to load from redis first then sql
 
-			// hope this block code will never be triggered
-			if err != nil {
-				s.logger.Errorf("error checking existence: %v", err)
-				return nil
-			}
+				// hope this block code will never be triggered
+				if err != nil {
+					s.logger.Errorf("error checking existence: %v", err)
+					return nil
+				}
 
-			if !exists {
-				return nil
-			}
+				if !exists {
+					return nil
+				}
 
-			if err := s.storage.Get(ctx, target); err != nil {
-				s.logger.Errorf("error getting object: %v", err)
-				return nil
-			}
-			s.logger.Debugf("%s-%s found in cache", name, realm)
+				if err := s.storage.Get(ctx, target); err != nil {
+					s.logger.Errorf("error getting object: %v", err)
+					return nil
+				}
+				s.logger.Debugf("%s-%s found in cache", name, realm)
 
-			return
-		}(name, realm)
+				return
+			}(name, realm)
+		}
 	}
 
 	// if still not found , try to get from remote
@@ -282,6 +301,8 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		return nil
 	}
 
+	// temp disable request top rating system running
+	return nil
 	//dto := po.ToDTO()
 	dto := s.buildPlayerDTO(ctx, po)
 

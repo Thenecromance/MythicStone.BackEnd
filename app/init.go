@@ -2,6 +2,7 @@ package main
 
 import (
 	blizzardModule "MythicStone/modules/remote/blizzard"
+	sync_playerservice "MythicStone/services/sync_player"
 
 	cnModule "MythicStone/modules/remote/cn"
 
@@ -48,4 +49,8 @@ var (
 	_ = (*periodservice.Service)(nil)
 	_ = (*converterservice.Service)(nil)
 	_ = (*mythic_dungeonservice.Service)(nil)
+)
+
+var (
+	_ = (*sync_playerservice.Service)(nil)
 )

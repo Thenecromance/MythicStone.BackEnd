@@ -54,15 +54,15 @@ func (m *Module) request(ctx context.Context, req *http.Request, preProcess func
 func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 	return m.request(ctx, req, func(buf []byte) bool {
 		m.logger.Debugf("unmarshal  response:\n %s", string(buf))
-		// ==========all response will be unmarshal to models.ResponseCode ==========
+		// ==========all response will be unmarshal to model.ResponseCode ==========
 		var code responseModel.ResponseCode
 		if err := json.Unmarshal(buf, &code); err != nil {
-			m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+			m.logger.Warnf("unmarshal response failed: %v, response: %s", err, string(buf))
 			return false
 		}
 
 		if !code.IsSuccess() {
-			m.logger.Errorf("request failed with code: %d, message: %s", code.Code, code.Message)
+			m.logger.Warnf("request failed with code: %d, message: %s", code.Code, code.Message)
 			return false
 		}
 		return true
@@ -71,12 +71,12 @@ func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 
 func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
 	return m.request(ctx, req, func(buf []byte) bool {
-		// ==========all response will be unmarshal to models.ResponseCode ==========
+		// ==========all response will be unmarshal to model.ResponseCode ==========
 		var code struct {
 			Code int `json:"code"`
 		}
 		if err := json.Unmarshal(buf, &code); err != nil {
-			m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+			m.logger.Warnf("unmarshal response failed: %v, response: %s", err, string(buf))
 			return false
 		}
 
@@ -86,7 +86,7 @@ func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
 			}
 			json.Unmarshal(buf, &err)
 
-			m.logger.Errorf("request failed with code: %d, message: %s", code.Code, err.ErrorMessage)
+			m.logger.Warnf("request failed with code: %d, message: %s", code.Code, err.ErrorMessage)
 			return false
 		}
 		return true
