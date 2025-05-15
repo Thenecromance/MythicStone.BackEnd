@@ -11,9 +11,11 @@ type ApiGroup struct {
 }
 
 func (ap *ApiGroup) fixed() {
-	fixedName := ap.ApiGroupName[:len(ap.ApiGroupName)-4]
-	fixedName = strings.ReplaceAll(fixedName, " ", "")
-	ap.ApiGroupName = fixedName
+	if strings.Contains(ap.ApiGroupName, " API") {
+		fixedName := ap.ApiGroupName[:len(ap.ApiGroupName)-4]
+		fixedName = strings.ReplaceAll(fixedName, " ", "")
+		ap.ApiGroupName = fixedName
+	}
 	for i := 0; i < len(ap.Apis); i++ {
 		ap.Apis[i].fixed()
 	}
@@ -121,11 +123,7 @@ func (a *Api) fixPath() {
 	if !notRequired {
 		a.Path = a.formatPath(a.Path, params)
 	} else {
-		/*	a.Path = a.Path + "?"
-			paramList := make([]string, 0)
-			for _, args := range a.Params {
-				a.Path = a.Path + args.Name + "=" + args.Name + "&"
-			}*/
+		a.Path = fmt.Sprintf("\"%s\"", a.Path)
 	}
 }
 
@@ -140,6 +138,10 @@ type Parameters struct {
 func (p *Parameters) fixed() {
 	p.Name = strings.ReplaceAll(p.Name, "{", "") // remove
 	p.Name = strings.ReplaceAll(p.Name, "}", "")
+
+	if strings.HasPrefix(p.Name, ":") {
+		p.Name = strings.ReplaceAll(p.Name, ":", "")
+	}
 
 	// todo: parse Type to support golang types
 	switch p.Type {

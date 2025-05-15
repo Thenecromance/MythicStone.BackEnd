@@ -9,6 +9,9 @@ import (
 
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
+
+	data "MythicStone/modules/remote/blizzard/api/wow/DataService"
+	profile "MythicStone/modules/remote/blizzard/api/wow/ProfileService"
 )
 
 func init() {
@@ -39,6 +42,10 @@ func FxNew(p Params) (Result, error) {
 	m.client_id = viper.GetString(tag + ".client_id")
 	m.client_secret = viper.GetString(tag + ".client_secret")
 	requestHandler = m.do
+
+	m.Data = data.ApiFactory(m.do)
+	m.Profile = profile.ApiFactory(m.do)
+
 	m.authorization()
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

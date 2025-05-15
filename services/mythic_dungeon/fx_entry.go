@@ -23,7 +23,7 @@ type Params struct {
 	fx.In
 	Lc fx.Lifecycle
 
-	Api    *blizzardModule.Module `name:"blizzard"`
+	Api    *blizzardModule.Module
 	Logger Interface.LoggerModule
 	Cron   *scheduleModule.Module
 }

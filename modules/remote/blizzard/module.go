@@ -2,6 +2,8 @@ package blizzardModule
 
 import (
 	"MythicStone/Interface"
+	data "MythicStone/modules/remote/blizzard/api/wow/DataService"
+	profile "MythicStone/modules/remote/blizzard/api/wow/ProfileService"
 	"MythicStone/modules/remote/blizzard/helper"
 	"context"
 	"fmt"
@@ -40,6 +42,8 @@ type Module struct {
 	PlayableRace
 	Specialization
 	MythicDungeon
+	Data    *data.Api
+	Profile *profile.Api
 }
 
 func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc string) *http.Request {
