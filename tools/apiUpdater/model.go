@@ -44,6 +44,10 @@ func (a *Api) fixParams() {
 			continue
 		} else if strings.Contains(p.Name, "namespace") {
 			a.NameSpace = strings.Split(p.DefaultValue.(string), "-")[0] // just need this api is static or dynamic
+		} else if strings.Contains(p.Name, ".") {
+			p.Name = strings.ReplaceAll(p.Name, ".", "Dot")
+			fmt.Printf("wrong params need to be fixed %s\n", p.Name)
+			filtered = append(filtered, p)
 		} else {
 			filtered = append(filtered, p)
 		}
@@ -88,7 +92,7 @@ func (a *Api) formatPath(template string, params map[string]string) string {
 }
 
 func (a *Api) fixPath() {
-
+	// remove unnecessary slashes
 	if strings.Contains(a.Path, "/data/wow/") {
 		a.Path = strings.ReplaceAll(a.Path, "/data/wow/", "") // Remove slashes
 	}
@@ -101,13 +105,28 @@ func (a *Api) fixPath() {
 	// Create a map to hold the parameters
 	params := make(map[string]string)
 
+	var notRequired bool
 	// Iterate over the parameters and add them to the map
 	for _, param := range a.Params {
 		params[param.Name] = param.Type
+		if !param.Required {
+			notRequired = true
+		}
 	}
 
 	// Format the path with the parameters
-	a.Path = a.formatPath(a.Path, params)
+	// the final params will be like ===>fmt.Sprintf("apis/%s" , ...args )
+	// but if the params contains the not required params,  the final path should be like====> fmt.Sprintf("api/?paramsName=paramsValue")
+	// not done yet lol
+	if !notRequired {
+		a.Path = a.formatPath(a.Path, params)
+	} else {
+		/*	a.Path = a.Path + "?"
+			paramList := make([]string, 0)
+			for _, args := range a.Params {
+				a.Path = a.Path + args.Name + "=" + args.Name + "&"
+			}*/
+	}
 }
 
 type Parameters struct {
