@@ -8,9 +8,7 @@ import "context"
 
 type Handler = func(ctx context.Context, path, nspc string) []byte
 
-var requestHandler = func(ctx context.Context, path, nspc string) []byte {
-	return nil
-}
+var requestHandler Handler
 
 func ApiFactory(handler Handler) *Api {
 	requestHandler = handler

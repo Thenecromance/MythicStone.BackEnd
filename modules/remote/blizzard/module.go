@@ -81,5 +81,6 @@ func (m *Module) do(ctx context.Context, path, nspc string) []byte {
 		m.logger.Error("request blizzard api error")
 		return nil
 	}
+	m.logger.Debugf("request %s , with result:%s", req.URL.String(), string(buf))
 	return buf
 }

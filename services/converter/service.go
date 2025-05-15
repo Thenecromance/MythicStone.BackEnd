@@ -51,7 +51,7 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestRaceConvert(ctx context.Context) {
 
-	list_buf := s.api.PlayableRace.Index(ctx)
+	list_buf := s.api.Data.PlayableSpecializationsIndex(ctx)
 
 	var response struct {
 		Races []models.Race `json:"races"`
@@ -72,7 +72,7 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestDungeonConvert(ctx context.Context) {
 
-	list_buf := s.api.MythicDungeon.Index(ctx)
+	list_buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
 	var response struct {
 		Dungeons []models.Dungeon `json:"dungeons"`
 	}
@@ -106,7 +106,7 @@ func (s *Service) requestServerConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestSpecializationConvert(ctx context.Context) {
 
-	list_buf := s.api.Specialization.Index(ctx)
+	list_buf := s.api.Data.PlayableSpecializationsIndex(ctx)
 	var response struct {
 		Specializations []models.Specialization `json:"character_specializations"`
 	}
@@ -115,7 +115,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 	}
 	// response.Classes
 
-	s.logger.Debugf("specializations list: %v", response.Specializations)
+	s.logger.Infof("specializations list: %v", response.Specializations)
 	s.specializations = response.Specializations
 }
 

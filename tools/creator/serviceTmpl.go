@@ -1,3 +1,6 @@
+//go:build dev
+// +build dev
+
 package creator
 
 var serviceTmpl = `// Path: {{.PackageName}}

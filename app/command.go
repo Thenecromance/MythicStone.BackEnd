@@ -2,8 +2,6 @@ package main
 
 import (
 	"MythicStone/global"
-	"MythicStone/tools/apiUpdater"
-	"MythicStone/tools/creator"
 	"log"
 
 	"github.com/spf13/cobra"
@@ -18,9 +16,6 @@ func init() {
 	global.RootCmd.AddCommand(ServerCommand)
 	ServerCommand.AddCommand(InitConfigCommand)
 
-	global.RootCmd.AddCommand(creator.Command)
-
-	global.RootCmd.AddCommand(apiUpdater.Command)
 }
 
 var ServerCommand = &cobra.Command{
