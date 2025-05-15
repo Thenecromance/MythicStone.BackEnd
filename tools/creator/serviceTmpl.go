@@ -29,13 +29,6 @@ import (
 	"go.uber.org/fx"
 )
 
-//------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
-// this code is used to declare the dependency of this service in app/init.go (to let app auto load package)
-var(
-_ = (*{{.PackageName}}service.Service)(nil)
-)
-//----------------------------------------------------------------------------------
-
 func init() {
 	global.Providers = append(global.Providers, fx.Provide(FxNew)) //auto reigster dependency
 
@@ -114,6 +107,20 @@ func (s *Service) Handlers() []sys_models.Handlers {
 
 	return handlers
 }
+`
+
+var service_import_tmpl = `
+package {{.PackageName}}service
+
+//-----------------------------------------------------------------
+//
+// when you want to auto load this service, place this file in the app folder 
+//
+//-----------------------------------------------------------------
+
+var(
+_ = (*{{.PackageName}}service.Service)(nil)
+)
 `
 
 var file_tmpl = map[string]string{

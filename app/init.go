@@ -23,8 +23,6 @@ import (
 
 	periodservice "MythicStone/services/period"
 
-	pingservice "MythicStone/services/ping"
-
 	playerservice "MythicStone/services/player"
 )
 
@@ -45,7 +43,6 @@ var (
 // service auto register
 var (
 	_ = (*playerservice.Service)(nil)
-	_ = (*pingservice.Service)(nil)
 	_ = (*periodservice.Service)(nil)
 	_ = (*converterservice.Service)(nil)
 	_ = (*mythic_dungeonservice.Service)(nil)

@@ -5,10 +5,11 @@ import (
 	"MythicStone/global"
 	"bytes"
 	"fmt"
+	"log"
+
 	"github.com/gocolly/colly/v2"
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
-	"log"
 )
 
 var app *fx.App
