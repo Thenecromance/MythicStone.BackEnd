@@ -6,7 +6,7 @@ import (
 	"github.com/spf13/cobra"
 	"io"
 	"net/http"
-	"strings"
+	"os"
 	"text/template"
 )
 
@@ -30,7 +30,7 @@ func init() {
 	Command.AddCommand(ApiUpdateCommand)
 }
 
-func updateFromRemote() []ApiGroup {
+func updateFromRemote() []*ApiGroup {
 	url := "https://develop.battle.net/api/pages/content/documentation/world-of-warcraft/game-data-apis.json"
 	resp, err := http.Get(url)
 	if err != nil {
@@ -45,7 +45,7 @@ func updateFromRemote() []ApiGroup {
 	}
 
 	var Response struct {
-		ApiList []ApiGroup `json:"resources"`
+		ApiList []*ApiGroup `json:"resources"`
 	}
 
 	if err = json.Unmarshal(buf, &Response); err != nil {
@@ -54,15 +54,6 @@ func updateFromRemote() []ApiGroup {
 		//fmt.Printf("%s\n", string(buf))
 		return nil
 	}
-
-	/*for _, group := range Response.ApiList {
-		fmt.Printf("API Group: %s\n", group.ApiGroupName)
-		for _, api := range group.Apis {
-			fmt.Printf("  API: %s\n", api.ApiGroupName)
-			fmt.Printf("    URL: %s\n", api.Path)
-			fmt.Printf("    Description: %s\n", api.Description)
-		}
-	}*/
 
 	return Response.ApiList
 }
@@ -75,21 +66,33 @@ func parseTemplate() {
 	}
 
 	apis := updateFromRemote()
-	apiGroup := apis[0]
-	apiGroup.fixed()
-	//io.Writer
-	//write to string
-	stringWriter := &strings.Builder{}
 
-	/*for _, apiGroup := range apis {
+	os.Mkdir("./api", os.ModePerm)
+	for _, apiGroup := range apis {
+		apiGroup.fixed()
+		file, err := os.Create("./api/" + apiGroup.ApiGroupName + ".go")
+		if err = t.Execute(file, apiGroup); err != nil {
+			fmt.Printf("Error executing template: %v\n", err)
+			return
+		}
+		fmt.Printf("generate api %s\n", apiGroup.ApiGroupName)
+	}
 
-	}*/
-
-	err = t.Execute(stringWriter, apiGroup)
+	// Generate the index file
+	indexFile, err := os.Create("./api/index.go")
 	if err != nil {
-		fmt.Printf("Error executing template: %v\n", err)
+		fmt.Printf("Error creating index file: %v\n", err)
 		return
 	}
-	fmt.Println(stringWriter.String())
-
+	indexTmpl, err := template.New("index").Parse(apiListTmpl)
+	if err != nil {
+		fmt.Printf("Error parsing index template: %v\n", err)
+		return
+	}
+	if err = indexTmpl.Execute(indexFile, map[string]any{
+		"Apis": apis,
+	}); err != nil {
+		fmt.Printf("Error executing index template: %v\n", err)
+		return
+	}
 }

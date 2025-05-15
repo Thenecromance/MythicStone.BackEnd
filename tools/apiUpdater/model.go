@@ -1,6 +1,9 @@
 package apiUpdater
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 type ApiGroup struct {
 	ApiGroupName string `json:"name"`    // just like "Achievement API"
@@ -29,11 +32,12 @@ type Api struct {
 func (a *Api) fixed() {
 	a.Name = strings.ReplaceAll(a.Name, " ", "") // Remove spaces
 	a.Description = a.Name + " " + a.Description
+	a.fixParams()
+	a.fixPath()
 
-	if strings.Contains(a.Path, "data/wow/") {
-		a.Path = strings.ReplaceAll(a.Path, "data/wow/", "") // Remove slashes
-	}
+}
 
+func (a *Api) fixParams() {
 	var filtered []*Parameters
 	for _, p := range a.Params {
 		if strings.Contains(p.Name, "locale") {
@@ -47,9 +51,63 @@ func (a *Api) fixed() {
 	a.Params = filtered
 
 	for i := 0; i < len(a.Params); i++ {
-
 		a.Params[i].fixed()
 	}
+}
+
+func (a *Api) formatPath(template string, params map[string]string) string {
+	var args = make([]string, 0)
+	for key, value := range params {
+		placeholder := "{" + key + "}"
+		switch value {
+		case "string":
+
+			template = strings.Replace(template, placeholder, "%s", -1)
+			args = append(args, key)
+		case "int":
+			template = strings.Replace(template, placeholder, "%d", -1)
+			args = append(args, key)
+		case "float":
+			template = strings.Replace(template, placeholder, "%f", -1)
+			args = append(args, key)
+		default:
+			panic(fmt.Errorf("unsupported type: %s", value))
+		}
+	}
+
+	fmt.Sprintf("fmt.Sprinf(template, args...) ")
+
+	result := "fmt.Sprintf(\"" + template + "\","
+	for _, arg := range args {
+		result += arg + ","
+	}
+	result = strings.TrimRight(result, ",")
+	result += ")"
+
+	return result
+}
+
+func (a *Api) fixPath() {
+
+	if strings.Contains(a.Path, "/data/wow/") {
+		a.Path = strings.ReplaceAll(a.Path, "/data/wow/", "") // Remove slashes
+	}
+
+	// path with params
+	if len(a.Params) == 0 {
+		a.Path = "\"" + a.Path + "\""
+		return
+	}
+	// Create a map to hold the parameters
+	params := make(map[string]string)
+
+	// Iterate over the parameters and add them to the map
+	for _, param := range a.Params {
+		params[param.Name] = param.Type
+	}
+
+	// Format the path with the parameters
+	a.Path = a.formatPath(a.Path, params)
 }
 
 type Parameters struct {

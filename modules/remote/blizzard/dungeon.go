@@ -33,7 +33,7 @@ func (Affix) Index(ctx context.Context) []byte {
 }
 
 func (Affix) Affix(ctx context.Context, id int) []byte {
-	path := "keystone-affix/%d"
+	path := fmt.Sprintf("keystone-affix/%d", id)
 	nspc := "static"
 	return requestHandler(ctx, path, nspc)
 }
