@@ -89,7 +89,7 @@ func (m *Module) Store(ctx context.Context, obj any) error {
 		}
 	}
 
-	m.logger.Info("object stored successfully")
+	m.logger.Debugf("object stored successfully")
 	return nil
 }
 

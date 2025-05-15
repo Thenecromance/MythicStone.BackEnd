@@ -143,10 +143,10 @@ func (s *Service) influenceSearchSystem(ctx context.Context) {
 
 }
 
-func (s *Service) SyncAllPlayers(ctx context.Context) {
+func (s *Service) SyncAllPlayers(ctx context.Context) int {
 	var wait_for_sync []pmodel.Character
-	s.db.Where("rating = 0 AND last_login_timestamp > 1741795659000").Find(&wait_for_sync)
-	s.logger.Infof("syncing %d players", len(wait_for_sync))
+	s.db.Where("rating = 0 AND last_login_timestamp > 1741795659000 and equipped_item_level > 650  ORDER BY `equipped_item_level` desc").Find(&wait_for_sync)
+
 	go func() {
 		//split into 100 as a group
 		// and sync them in parallel
@@ -159,7 +159,7 @@ func (s *Service) SyncAllPlayers(ctx context.Context) {
 			s.syncPlayers(ctx, wait_for_sync[i:end])
 		}
 	}()
-
+	return len(wait_for_sync)
 	/*for _, p := range wait_for_sync {
 
 	}*/

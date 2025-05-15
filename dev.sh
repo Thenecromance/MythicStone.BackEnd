@@ -1,1 +1,1 @@
-go run -tags gin,fx,dev ./app/. server 
+GODEBUG=httpdebug=1 go run -tags gin,fx,dev ./app/. server

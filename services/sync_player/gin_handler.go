@@ -10,7 +10,10 @@ import "github.com/gin-gonic/gin"
 // Add gin Handle function here
 
 func (s *Service) syncPlayerHandler(c *gin.Context) {
-	s.SyncAllPlayers(c)
+	cnt := s.SyncAllPlayers(c)
 
-	c.JSON(200, gin.H{"message": "Syncing all players"})
+	c.JSON(200, gin.H{
+		"message": "Syncing all players",
+		"count":   cnt,
+	})
 }
