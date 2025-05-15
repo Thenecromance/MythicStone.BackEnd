@@ -50,6 +50,7 @@ func FxNew(p Params) (Result, error) {
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			p.Schedule.AddSchedule("0 0 */23 * * ?", m.authorization)
+
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {

@@ -99,9 +99,8 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 }
 
 func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeon) {
-	
+
 }
 
-func (s *Service) GetSeasonDungeons() {
-	//s.storage.Get(context.Background(), &model.Dungeon{}, nil)
+func (s *Service) GetSeasonDungeons(ctx context.Context) {
 }

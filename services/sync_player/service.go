@@ -160,7 +160,5 @@ func (s *Service) SyncAllPlayers(ctx context.Context) int {
 		}
 	}()
 	return len(wait_for_sync)
-	/*for _, p := range wait_for_sync {
 
-	}*/
 }

@@ -163,10 +163,12 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 	}()
 
-	// todo : temp disable request from cache
-	// search in db or redis cache first
-	// if not found, call api
-	if false { // try to get from cache first
+	/*	// todo : temp disable request from cache
+		// search in db or redis cache first
+		// if not found, call api
+		if false */
+
+	{ // try to get from cache first
 		if val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
 			if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
 				s.logger.Debugf("%s-%s found in cache", name, realm)
@@ -300,8 +302,8 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		return nil
 	}
 
-	// temp disable request top rating system running
-	return nil
+	/*// todo: temp disable request top rating system running
+	return nil*/
 	//dto := po.ToDTO()
 	dto := s.buildPlayerDTO(ctx, po)
 
