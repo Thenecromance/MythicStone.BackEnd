@@ -62,7 +62,7 @@ func mkService() {
 }
 func mkdir(path string) {
 	// Implement the logic to create a directory
-	folderPath := fmt.Sprintf("../%s/%s", path, name)
+	folderPath := fmt.Sprintf("./%s/%s", path, name)
 	fmt.Printf("Creating directory: %s\n", folderPath)
 	os.MkdirAll(folderPath, os.ModePerm)
 }
@@ -74,7 +74,7 @@ func parseTmpl(folder, fileName, tmpl string) {
 		return
 	}
 
-	filePath := fmt.Sprintf("../%s/%s/%s", folder, name, fileName)
+	filePath := fmt.Sprintf("./%s/%s/%s", folder, name, fileName)
 	file, err := os.Create(filePath)
 	if err != nil {
 		fmt.Printf("Error creating file: %v\n", err)

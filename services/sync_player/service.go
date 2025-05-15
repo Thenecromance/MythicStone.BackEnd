@@ -45,16 +45,6 @@ func (s *Service) syncPlayers(ctx context.Context, players []pmodel.Character) {
 			defer wg.Done()
 			s.logger.Infof("syncing player %s %s", pp.Name, pp.Realm)
 			_ = s.player.Player(ctx, p.Name, p.Realm)
-
-			/*if pp := s.player.Player(ctx, p.ApiGroupName, p.Realm); pp != nil {
-				pp.Valid = true
-			} else {
-				pp.Valid = false
-			}
-			pp.Synced = true*/
-			/*	s.db.Clauses(clause.OnConflict{
-				UpdateAll: true,
-			}).Create(&pp)*/
 		}(p)
 	}
 	wg.Wait()

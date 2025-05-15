@@ -78,6 +78,7 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 	}
 
 	if err := json.Unmarshal(list_buf, &response); err != nil {
+		s.logger.Info(string(list_buf))
 		s.logger.Errorf("failed to unmarshal dungeons list: %v", err)
 	}
 	// response.Classes
