@@ -65,13 +65,13 @@ type DungeonSeason struct {
 		Key struct {
 			Href string `json:"href"`
 		} `json:"key"`
-		Name  string `json:"name"`
+		ApiGroupName  string `json:"name"`
 		Realm struct {
 			Id  int `json:"id"`
 			Key struct {
 				Href string `json:"href"`
 			} `json:"key"`
-			Name string `json:"name"`
+			ApiGroupName string `json:"name"`
 			Slug string `json:"slug"`
 		} `json:"realm"`
 	} `json:"character"`*/
@@ -100,9 +100,9 @@ func (b *DungeonSeason) Rating() float32 {
 
 type PeriodDungeon struct {
 	/*Character struct {
-		Name  string `json:"name"`
+		ApiGroupName  string `json:"name"`
 		Realm struct {
-			Name string `json:"name"`
+			ApiGroupName string `json:"name"`
 			Slug string `json:"slug"`
 		} `json:"realm"`
 	} `json:"character"`*/

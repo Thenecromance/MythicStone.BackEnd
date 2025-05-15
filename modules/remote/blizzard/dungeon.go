@@ -18,7 +18,7 @@ func (MythicDungeon) Index(ctx context.Context) []byte {
 }
 
 func (MythicDungeon) Dungeon(ctx context.Context, id int) []byte {
-	path := "mythic-keystone/dungeon/%d"
+	path := fmt.Sprintf("mythic-keystone/dungeon/%d", id)
 	nspc := "dynamic"
 	return requestHandler(ctx, path, nspc)
 }

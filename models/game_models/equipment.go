@@ -2,9 +2,9 @@ package game_models
 
 type Equipment struct {
 	/*Character struct {
-		Name  string `json:"name"`
+		ApiGroupName  string `json:"name"`
 		Realm struct {
-			Name string `json:"name"`
+			ApiGroupName string `json:"name"`
 			Slug string `json:"slug"`
 		} `json:"realm"`
 	} `json:"character"`*/
