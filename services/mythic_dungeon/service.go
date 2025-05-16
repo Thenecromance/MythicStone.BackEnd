@@ -19,6 +19,10 @@ type Service struct {
 	logger        Interface.Logger
 	storage       *storageModule.Module
 	seasonDungeon []*model.Dungeon
+	allDungeons   []*model.Dungeon
+
+	strSeasonCache     string
+	strAllDungeonCache string
 
 	jobIds []cron.EntryID
 }
@@ -49,11 +53,9 @@ func (s *Service) syncFromStorage(ctx context.Context) (dungeons []*model.Dungeo
 
 	// fine , me met a very dangerous problem , so far I need to load all datas from storage, but my storage system only support
 	// load one by one, THAT'S FUCKING STUPID!!!!!!!!!!! WHAT I'M I DOING THIS SYSTEM!!!!!!!FUCK
-	dungeons = make([]*model.Dungeon, 0)
-	s.storage.GetDB().Find(&dungeons)
+
 	// get all dungeons from storage
-	err := s.storage.Get(ctx, dungeons)
-	if err != nil {
+	if err := s.storage.GetDB().Find(&s.allDungeons).Error; err != nil {
 		s.logger.Errorf("failed to get dungeons from storage: %v", err)
 		return nil
 	}
@@ -66,6 +68,8 @@ func (s *Service) syncFromStorage(ctx context.Context) (dungeons []*model.Dungeo
 	if dungeons[0].Updated+global.DungeonCacheTimer.Milliseconds() < time.Now().UnixMilli() {
 		dungeons = nil
 	}
+
+	dungeons = s.allDungeons
 
 	return dungeons
 }
@@ -204,4 +208,11 @@ func (s *Service) GetSeasonDungeons(ctx context.Context) []*model.Dungeon {
 		s.storage.GetDB().Where("is_tracked = true").Find(&s.seasonDungeon)
 	}
 	return s.seasonDungeon
+}
+
+func (s *Service) GetAllMythicDungeon(ctx context.Context) []*model.Dungeon {
+	if s.allDungeons == nil {
+		s.syncFromStorage(ctx)
+	}
+	return s.allDungeons
 }
