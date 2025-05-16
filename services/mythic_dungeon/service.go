@@ -3,6 +3,7 @@ package mythic_dungeonservice
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/global"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	storageModule "MythicStone/modules/storage"
 	"MythicStone/services/mythic_dungeon/model"
@@ -10,6 +11,7 @@ import (
 	"encoding/json"
 	"github.com/robfig/cron/v3"
 	"sync"
+	"time"
 )
 
 type Service struct {
@@ -28,7 +30,7 @@ func (s *Service) onStop(ctx context.Context) error {
 }
 
 func New(api *blizzardModule.Module, logger Interface.Logger, storage *storageModule.Module) *Service {
-	storage.Migrate(&model.Dungeon{})
+	storage.Migrate(&model.Dungeon{}) // migrate the dungeon table
 	return &Service{
 		api:     api,
 		logger:  logger,
@@ -42,7 +44,38 @@ func (s *Service) scheduledUpdate() {
 	s.updateDungeonIndex(ctx)
 }
 
+func (s *Service) syncFromStorage(ctx context.Context) (dungeons []*model.Dungeon) {
+
+	// fine , me met a very dangerous problem , so far I need to load all datas from storage, but my storage system only support
+	// load one by one, THAT'S FUCKING STUPID!!!!!!!!!!! WHAT I'M I DOING THIS SYSTEM!!!!!!!FUCK
+	dungeons = make([]*model.Dungeon, 0)
+	s.storage.GetDB().Find(&dungeons)
+	// get all dungeons from storage
+	err := s.storage.Get(ctx, dungeons)
+	if err != nil {
+		s.logger.Errorf("failed to get dungeons from storage: %v", err)
+		return nil
+	}
+	if len(dungeons) == 0 {
+		s.logger.Warnf("no dungeons found in storage")
+		return nil
+	}
+
+	// if dungeon last update time has passed the cache time, then update the dungeon
+	if dungeons[0].Updated+global.DungeonCacheTimer.Milliseconds() < time.Now().UnixMilli() {
+		dungeons = nil
+	}
+
+	return dungeons
+}
+
 func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dungeon) {
+
+	dungeons = s.syncFromStorage(ctx)
+	if dungeons != nil {
+		s.logger.Infof("dungeons found in storage, no need to update")
+		return dungeons
+	}
 
 	buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
 	var Data struct {

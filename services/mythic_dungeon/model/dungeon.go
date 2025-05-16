@@ -40,7 +40,7 @@ func (d *Dungeon) Value() any {
 
 func (d *Dungeon) Store(ctx context.Context, db *gorm.DB) error {
 	return db.Model(d).Clauses(clause.OnConflict{
-		UpdateAll: d.IsTracked, // just update if this is current season's M+ dungeon
+		UpdateAll: true,
 	}).Create(d).Error
 }
 func (d *Dungeon) Get(ctx context.Context, db *gorm.DB) error {
