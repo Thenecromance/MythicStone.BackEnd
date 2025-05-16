@@ -50,8 +50,8 @@ func (s *Service) GetEquipment(ctx *gin.Context) {
 
 	// Implement the logic to get player information
 	ctx.JSON(200, gin.H{
-		"message": name + " " + realm,
-		"player":  equip,
+		"message":   name + " " + realm,
+		"equipment": equip,
 	})
 
 }
@@ -64,7 +64,7 @@ func (s *Service) GetStatics(ctx *gin.Context) {
 	// Implement the logic to get player information
 	ctx.JSON(200, gin.H{
 		"message": name + " " + realm,
-		"player":  statics,
+		"statics": statics,
 	})
 
 }

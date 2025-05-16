@@ -9,17 +9,17 @@ import (
 )
 
 type Dungeon struct {
-	Name        string `json:"name,omitempty" `
-	Id          int    `json:"id,omitempty" gorm:"primaryKey;unique"`
-	MapId       int    `json:"map_id,omitempty"`
-	DungeonId   int    `json:"dungeon_id,omitempty"`
-	Upgrade1    int    `json:"upgrade_1,omitempty"`  // seconds
-	Upgrade2    int    `json:"upgrade_2,omitempty"`  // seconds
-	Upgrade3    int    `json:"upgrade_3,omitempty"`  // seconds
-	IsTracked   bool   `json:"is_tracked,omitempty"` // if true, means this is current season's M+ dungeon
-	Asset       string `json:"assets,omitempty"`     // json string
-	Description string `json:"description,omitempty"`
-	models.SqlBase
+	Name           string `json:"name,omitempty" `
+	Id             int    `json:"id,omitempty" gorm:"primaryKey;unique"`
+	MapId          int    `json:"map_id,omitempty"`
+	DungeonId      int    `json:"dungeon_id,omitempty"`
+	Upgrade1       int    `json:"upgrade_1,omitempty"` // seconds
+	Upgrade2       int    `json:"upgrade_2,omitempty"` // seconds
+	Upgrade3       int    `json:"upgrade_3,omitempty"` // seconds
+	IsTracked      bool   `json:"-"`                   // if true, means this is current season's M+ dungeon
+	Asset          string `json:"assets,omitempty"`    // json string
+	Description    string `json:"description,omitempty"`
+	models.SqlBase `json:"-"`
 }
 
 /*

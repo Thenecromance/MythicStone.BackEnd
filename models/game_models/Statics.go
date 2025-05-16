@@ -15,13 +15,13 @@ type Statistics struct {
 		RatingNormalized int     `json:"rating_normalized"`
 	} `json:"avoidance"`
 	Block struct {
-		RatingBonus      int `json:"rating_bonus"`
-		RatingNormalized int `json:"rating_normalized"`
-		Value            int `json:"value"`
+		RatingBonus      float64 `json:"rating_bonus"`
+		RatingNormalized int     `json:"rating_normalized"`
+		Value            float64 `json:"value"`
 	} `json:"block"`
 	BonusArmor int `json:"bonus_armor"`
 	Dodge      struct {
-		RatingBonus      int     `json:"rating_bonus"`
+		RatingBonus      float64 `json:"rating_bonus"`
 		RatingNormalized int     `json:"rating_normalized"`
 		Value            float64 `json:"value"`
 	} `json:"dodge"`
@@ -30,10 +30,10 @@ type Statistics struct {
 		Base      int `json:"base"`
 		Effective int `json:"effective"`
 	} `json:"intellect"`
-	Lifesteal struct {
-		RatingBonus      int `json:"rating_bonus"`
-		RatingNormalized int `json:"rating_normalized"`
-		Value            int `json:"value"`
+	LifeSteal struct {
+		RatingBonus      float64 `json:"rating_bonus"`
+		RatingNormalized int     `json:"rating_normalized"`
+		Value            float64 `json:"value"`
 	} `json:"lifesteal"`
 	MainHandDamageMax float64 `json:"main_hand_damage_max"`
 	MainHandDamageMin float64 `json:"main_hand_damage_min"`
@@ -61,9 +61,9 @@ type Statistics struct {
 	OffHandDps       float64 `json:"off_hand_dps"`
 	OffHandSpeed     float64 `json:"off_hand_speed"`
 	Parry            struct {
-		RatingBonus      int `json:"rating_bonus"`
-		RatingNormalized int `json:"rating_normalized"`
-		Value            int `json:"value"`
+		RatingBonus      float64 `json:"rating_bonus"`
+		RatingNormalized int     `json:"rating_normalized"`
+		Value            float64 `json:"value"`
 	} `json:"parry"`
 	Power     int `json:"power"`
 	PowerType struct {

@@ -15,9 +15,10 @@ import (
 )
 
 type Service struct {
-	api     *blizzardModule.Module
-	logger  Interface.Logger
-	storage *storageModule.Module
+	api           *blizzardModule.Module
+	logger        Interface.Logger
+	storage       *storageModule.Module
+	seasonDungeon []*model.Dungeon
 
 	jobIds []cron.EntryID
 }
@@ -198,5 +199,9 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 	return
 }
 
-func (s *Service) GetSeasonDungeons(ctx context.Context) {
+func (s *Service) GetSeasonDungeons(ctx context.Context) []*model.Dungeon {
+	if s.seasonDungeon == nil {
+		s.storage.GetDB().Where("is_tracked = true").Find(&s.seasonDungeon)
+	}
+	return s.seasonDungeon
 }

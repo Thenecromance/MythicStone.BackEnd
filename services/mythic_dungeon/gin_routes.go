@@ -10,11 +10,11 @@ import (
 
 func (s *Service) Handlers() []sys_models.Handlers {
 	handlers := []sys_models.Handlers{
-		/*{
+		{
 			Method:  "GET",
-			Path:    "/path",
-			Handler: s.yourApiHandler,
-		},*/
+			Path:    "/dungeon",
+			Handler: s.getSeasonDungeon,
+		},
 	}
 
 	return handlers
