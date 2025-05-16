@@ -6,12 +6,13 @@ package apiUpdater
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/spf13/cobra"
 	"io"
 	"net/http"
 	"os"
 	"sync"
 	"text/template"
+
+	"github.com/spf13/cobra"
 )
 
 var (

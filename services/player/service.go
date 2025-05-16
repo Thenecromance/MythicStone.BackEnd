@@ -223,23 +223,26 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			s.logger.Infof("%s-%s invalid", name, realm)
 			return nil // wrong data, don't need to be stored
 		}
-
 		// store the object to local storage
-		if err := s.storage.Store(ctx, po); err != nil {
-			s.logger.Errorf("error storing object: %v", err)
-		}
+		go func() {
+			if err := s.storage.Store(ctx, po); err != nil {
+				s.logger.Errorf("error storing object: %v", err)
+			}
+		}()
+
 	} else if s.summaryNeedToUpdate(po) {
 		// exists in, but need to update
 		// data exists in local storage, check if need to update
 		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
-
 		// store the object to local storage
-		if err := s.storage.Store(ctx, po); err != nil {
-			s.logger.Errorf("error storing object: %v", err)
-		}
+		go func() {
+			if err := s.storage.Store(ctx, po); err != nil {
+				s.logger.Errorf("error storing object: %v", err)
+			}
+		}()
 	}
 
-	return
+	return po
 }
 
 func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {

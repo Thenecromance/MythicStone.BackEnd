@@ -3,7 +3,6 @@ package model
 import (
 	"MythicStone/models"
 	"context"
-
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -101,7 +100,12 @@ func (c *Character) Exists(ctx context.Context, db *gorm.DB) bool {
 
 func (c *Character) FindOtherUsers(ctx context.Context, db *gorm.DB) ([]*Character, error) {
 	result := make([]*Character, 0)
-	err := db.Where("b_net_id = (SELECT b_net_id FROM characters WHERE name = ? AND realm = ? LIMIT 1) ORDER BY rating DESC", c.Name, c.Realm).Find(&result).Error
+	var err error
+	if c.BNetId == 0 {
+		err = db.Where("b_net_id = (SELECT b_net_id FROM characters WHERE name = ? AND realm = ?) ORDER BY rating DESC", c.Name, c.Realm).Find(&result).Error
+	} else {
+		err = db.Where("b_net_id = ?  ORDER BY rating DESC", c.BNetId).Find(&result).Error
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -17,3 +17,7 @@ build:
 
 service:
 	$(GOCMD) run $(DEVTAGS) ./app/. create service --name="$(name)"
+
+git:
+	git add .
+	git status

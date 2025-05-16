@@ -31,7 +31,7 @@ type Service struct {
 //	ctx: The context for the API request.
 func (s *Service) requestClassConvert(ctx context.Context) {
 
-	list_buf := s.api.PlayableClass.Index(ctx)
+	list_buf := s.api.Data.PlayableClassesIndex(ctx)
 
 	var response struct {
 		Classes []models.Class `json:"classes"`
@@ -51,8 +51,8 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestRaceConvert(ctx context.Context) {
 
-	list_buf := s.api.Data.PlayableSpecializationsIndex(ctx)
-
+	list_buf := s.api.Data.PlayableRacesIndex(ctx)
+	s.logger.Info(string(list_buf))
 	var response struct {
 		Races []models.Race `json:"races"`
 	}

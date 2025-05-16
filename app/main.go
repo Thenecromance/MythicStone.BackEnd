@@ -29,7 +29,6 @@ func initApp() {
 
 func RunServer(cmd *cobra.Command, args []string) {
 	initApp()
-
 	app.Run()
 }
 
