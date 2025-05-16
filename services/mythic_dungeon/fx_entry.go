@@ -9,6 +9,7 @@ import (
 	"MythicStone/global"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	scheduleModule "MythicStone/modules/schedule"
+	storageModule "MythicStone/modules/storage"
 	"context"
 
 	"go.uber.org/fx"
@@ -23,9 +24,10 @@ type Params struct {
 	fx.In
 	Lc fx.Lifecycle
 
-	Api    *blizzardModule.Module
-	Logger Interface.LoggerModule
-	Cron   *scheduleModule.Module
+	Api     *blizzardModule.Module
+	Storage *storageModule.Module
+	Logger  Interface.LoggerModule
+	Cron    *scheduleModule.Module
 }
 type Result struct {
 	fx.Out
@@ -36,7 +38,10 @@ func FxNew(p Params) (Result, error) {
 	s := New(
 		p.Api,
 		p.Logger.GetLoggerByName("dungeon service"),
+		p.Storage,
 	)
+
+	s.scheduledUpdate()
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			jId, _ := p.Cron.AddSchedule("0 0 5 * * 4", s.scheduledUpdate)

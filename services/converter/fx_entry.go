@@ -5,6 +5,7 @@ import (
 	"MythicStone/global"
 	blizzardModule "MythicStone/modules/remote/blizzard"
 	cnModule "MythicStone/modules/remote/cn"
+	"context"
 
 	"go.uber.org/fx"
 )
@@ -35,10 +36,10 @@ func FxNew(p Params) (Result, error) {
 		api:    p.Api,
 		cnapi:  p.CnApi,
 	}
-
+	s.onStart(context.Background())
 	p.Lc.Append(fx.Hook{
-		OnStart: s.onStart,
-		OnStop:  s.onStop,
+		//OnStart: ,
+		OnStop: s.onStop,
 	})
 
 	return Result{Service: s}, nil

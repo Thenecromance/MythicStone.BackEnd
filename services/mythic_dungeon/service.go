@@ -27,11 +27,13 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-func New(api *blizzardModule.Module, logger Interface.Logger) *Service {
+func New(api *blizzardModule.Module, logger Interface.Logger, storage *storageModule.Module) *Service {
+	storage.Migrate(&model.Dungeon{})
 	return &Service{
-		api:    api,
-		logger: logger,
-		jobIds: make([]cron.EntryID, 0),
+		api:     api,
+		logger:  logger,
+		storage: storage,
+		jobIds:  make([]cron.EntryID, 0), // for release job from scheduler
 	}
 }
 
@@ -42,7 +44,7 @@ func (s *Service) scheduledUpdate() {
 
 func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dungeon) {
 
-	buf := s.api.MythicDungeon.Index(ctx)
+	buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
 	var Data struct {
 		Dungeons []*model.Dungeon `json:"dungeons"`
 	}
@@ -57,7 +59,9 @@ func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dun
 	for i := 0; i < len(dungeons); i++ {
 		go func(i int) {
 			defer wg.Done()
-			s.updateDungeonDetails(ctx, dungeons[i])
+			s.updateDungeonDetails(ctx, dungeons[i]) // update each dungeon details
+
+			s.storage.Store(ctx, dungeons[i]) // store each dungeon details
 		}(i)
 	}
 
@@ -96,10 +100,69 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 	dungeon.Upgrade1 = Data.KeystoneUpgrades[0].QualifyingDuration
 	dungeon.Upgrade2 = Data.KeystoneUpgrades[1].QualifyingDuration
 	dungeon.Upgrade3 = Data.KeystoneUpgrades[2].QualifyingDuration
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		s.updateDungeonAssets(ctx, dungeon) // update each dungeon assets
+	}()
+	go func() {
+		defer wg.Done()
+		s.updateDungeonDescription(ctx, dungeon) // update each dungeon description
+	}()
+	wg.Wait()
 }
 
 func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeon) {
+	buf := s.api.Data.JournalInstanceMedia(ctx, dungeon.DungeonId)
+	if buf == nil {
+		s.logger.Warnf("failed to unmarshal journal instance media")
+		return
+	}
+	var response struct {
+		Assets []struct {
+			Key   string `json:"key"`
+			Value string `json:"value"`
+		} `json:"assets"`
+	}
 
+	if err := json.Unmarshal(buf, &response); err != nil {
+		s.logger.Errorf("failed to unmarshal journal instance media: %v", err)
+		return
+	}
+
+	if response.Assets == nil {
+		s.logger.Warnf("failed to unmarshal journal instance media")
+		return
+	}
+
+	dungeon.Asset = response.Assets[0].Value
+}
+
+func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.Dungeon) {
+	buf := s.api.Data.JournalInstance(ctx, dungeon.DungeonId)
+	if buf == nil {
+		s.logger.Warnf("failed to unmarshal journal instance")
+		return
+	}
+	var response struct {
+		Area struct {
+			Name string `json:"name"`
+			Id   int    `json:"id"`
+		} `json:"area"`
+		Description string `json:"description"`
+	}
+	if err := json.Unmarshal(buf, &response); err != nil {
+		s.logger.Errorf("failed to unmarshal journal instance: %v", err)
+		return
+	}
+
+	if response.Description == "" {
+		s.logger.Warnf("failed to unmarshal journal instance")
+		return
+	}
+	dungeon.Description = response.Description
+	return
 }
 
 func (s *Service) GetSeasonDungeons(ctx context.Context) {
