@@ -271,7 +271,8 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
 	}
 	// just set the current role's rating as the top rating
-	if mainRole != nil && dto.Rating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
+	// although the current dto's rating is top rating, to avoid bugs in the future, change to TopRating
+	if mainRole != nil && dto.TopRating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
 		dto.TopRating = mainRole.Rating
 	}
 
