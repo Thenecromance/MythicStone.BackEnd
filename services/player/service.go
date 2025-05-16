@@ -247,6 +247,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
 	dto = po.ToDTO()
+
 	other, err := po.FindOtherUsers(ctx, s.storage.GetDB())
 
 	dto.Realm = s.converter.ServerSlugToName(po.Realm)
@@ -263,13 +264,14 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 		return // return the original dto
 	}
 
+	// role in db, but might not be the user's main role
 	mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
 	if s.summaryNeedToUpdate(mainRole) {
 		s.logger.Debugf("%s-%s found in cache but need to update", mainRole.Name, mainRole.Realm)
 		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
 	}
 	// just set the current role's rating as the top rating
-	if mainRole != nil {
+	if mainRole != nil && dto.Rating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
 		dto.TopRating = mainRole.Rating
 	}
 
