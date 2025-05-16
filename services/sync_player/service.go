@@ -96,7 +96,7 @@ func (s *Service) syncZeroRatingPlayersInDB(ctx context.Context) {
 // syncPendingToPlayersInDB syncs all players in recorded_player table which valid = false and synced = false
 func (s *Service) syncPendingToPlayersInDB(ctx context.Context) {
 	var wait_for_sync []model.RecordedPlayer
-	s.db.Where("rating = 0 AND last_login_timestamp > 1741795659000").Find(&wait_for_sync)
+	s.db.Where("valid = 0 or synced = 0").Find(&wait_for_sync)
 	s.logger.Infof("syncing %d players", len(wait_for_sync))
 	go func() {
 		//split into 100 as a group
@@ -134,6 +134,10 @@ func (s *Service) influenceSearchSystem(ctx context.Context) {
 }
 
 func (s *Service) SyncAllPlayers(ctx context.Context) int {
+	// first sync all players in recorded_player table
+	s.syncPendingToPlayersInDB(ctx)
+
+	// then sync all players in character table which have rating 0
 	var wait_for_sync []pmodel.Character
 	s.db.Where("rating = 0 AND last_login_timestamp > 1741795659000 and equipped_item_level > 650  ORDER BY `equipped_item_level` desc").Find(&wait_for_sync)
 
