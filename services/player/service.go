@@ -80,6 +80,8 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		c.BNetId = ccsummary.BnetId
 	}()
 
+	wg.Wait()
+
 	if !c.Allow && ccsummary != nil && ccsummary.BnetId != 0 {
 		c.Rating = 0
 		c.Name = ccsummary.RoleName
@@ -94,8 +96,6 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		c.Allow = false
 		c.Token = ""
 	}
-
-	wg.Wait()
 
 	return
 }
@@ -167,8 +167,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		// search in db or redis cache first
 		// if not found, call api
 		if false */
-
-	{ // try to get from cache first
+	// try to get from cache first
+	{
 		if val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
 			if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
 				s.logger.Debugf("%s-%s found in cache", name, realm)

@@ -19,7 +19,7 @@ var (
 	Command = &cobra.Command{
 		Use:   "api",
 		Short: "auto generate api code",
-		Long:  `auto generate api code`,
+		Long:  `this tool will be request from the offcial blizzard api summary and generate the api code (in golang) for update the api useage`,
 	}
 
 	ApiUpdateCommand = &cobra.Command{

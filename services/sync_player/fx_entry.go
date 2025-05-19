@@ -8,6 +8,7 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/global"
 	playerservice "MythicStone/services/player"
+	"MythicStone/services/sync_player/model"
 	"go.uber.org/fx"
 	"gorm.io/gorm"
 )
@@ -37,7 +38,9 @@ type Result struct {
 }
 
 func FxNew(p Params) (Result, error) {
+	p.Db.AutoMigrate(&model.RecordedPlayer{})
 	s := New(p.Playerservice, p.Logger.GetLoggerByName("sync_player"), p.Db)
+
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,

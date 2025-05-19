@@ -21,7 +21,7 @@ func NewRatedClient() *RatedClient {
 				Proxy: http.ProxyFromEnvironment,
 			},
 		},
-		limiter: rate.NewLimiter(rate.Every(time.Second/20), 10), // 10 requests per second (36,000/hour)
+		limiter: rate.NewLimiter(rate.Every(time.Second/20), 20), // 10 requests per second (36,000/hour)
 	}
 
 	return r
