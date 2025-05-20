@@ -29,6 +29,9 @@ func (g *gormLogger) Error(ctx context.Context, s string, i ...interface{}) {
 }
 
 func (g *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
-	sql, rowsAffected := fc()
-	g.l.Debugf("SQL: %s, RowsAffected: %d, Error: %v", sql, rowsAffected, err)
+
+	sql, _ := fc()
+	now := time.Now()
+	since := now.Sub(begin)
+	g.l.Debugf("SQL:\n %s cost : %d ms ", sql, since.Milliseconds())
 }

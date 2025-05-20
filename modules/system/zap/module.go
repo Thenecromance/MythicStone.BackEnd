@@ -19,11 +19,13 @@ type Module struct {
 
 // Logger returns the underlying zap.Logger instance.
 func (m *Module) Logger() *zap.Logger {
+
 	return m.logger
 }
 
 // SugaredLogger returns the zap.SugaredLogger instance for structured logging.
 func (m *Module) SugaredLogger() *zap.SugaredLogger {
+
 	return m.sugar
 }
 
