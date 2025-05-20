@@ -14,7 +14,7 @@ func init() {
 	viper.AddConfigPath(".")
 
 	global.RootCmd.AddCommand(ServerCommand)
-	ServerCommand.AddCommand(InitConfigCommand)
+	global.RootCmd.AddCommand(InitConfigCommand)
 
 }
 
@@ -29,7 +29,8 @@ var InitConfigCommand = &cobra.Command{
 	Short: "Initialize configuration file",
 	Run: func(cmd *cobra.Command, args []string) {
 		log.Println("Initializing configuration file...")
+		viper.SetConfigType("dev.yaml")
 		viper.SafeWriteConfig()
-
+		//viper.WriteConfig()
 	},
 }

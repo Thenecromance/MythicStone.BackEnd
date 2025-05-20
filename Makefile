@@ -9,6 +9,9 @@ BUILDTAGS = -tags gin,fx
 all: dev
 dev:server
 
+init:
+	$(GOCMD) run $(DEVTAGS) ./app/. init
+
 server:
 	 GODEBUG=httpdebug=1 $(GOCMD) run $(DEVTAGS) ./app/. server
 

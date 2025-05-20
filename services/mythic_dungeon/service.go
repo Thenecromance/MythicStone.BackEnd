@@ -212,3 +212,4 @@ func (s *Service) GetAllMythicDungeon(ctx context.Context) []*model.Dungeon {
 	}
 	return s.allDungeons
 }
+
