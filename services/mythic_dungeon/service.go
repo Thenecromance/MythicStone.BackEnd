@@ -49,7 +49,7 @@ func (s *Service) scheduledUpdate() {
 	s.updateDungeonIndex(ctx)
 }
 
-func (s *Service) syncFromStorage(ctx context.Context) (dungeons []*model.Dungeon) {
+func (s *Service) syncFromStorage(ctx context.Context) (ok bool) {
 
 	// fine , me met a very dangerous problem , so far I need to load all datas from storage, but my storage system only support
 	// load one by one, THAT'S FUCKING STUPID!!!!!!!!!!! WHAT I'M I DOING THIS SYSTEM!!!!!!!FUCK
@@ -57,27 +57,26 @@ func (s *Service) syncFromStorage(ctx context.Context) (dungeons []*model.Dungeo
 	// get all dungeons from storage
 	if err := s.storage.GetDB().Find(&s.allDungeons).Error; err != nil {
 		s.logger.Errorf("failed to get dungeons from storage: %v", err)
-		return nil
+		return false
 	}
 	if len(s.allDungeons) == 0 {
 		s.logger.Warnf("no dungeons found in storage")
-		return nil
+		return false
 	}
 
 	// if dungeon last update time has passed the cache time, then update the dungeon
 	if s.allDungeons[0].Updated+global.DungeonCacheTimer.Milliseconds() < time.Now().UnixMilli() {
-		dungeons = nil
+		return false
 	}
 
-	return s.allDungeons
+	return true
 }
 
-func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dungeon) {
+func (s *Service) updateDungeonIndex(ctx context.Context) {
 
-	dungeons = s.syncFromStorage(ctx)
-	if dungeons != nil {
+	if s.syncFromStorage(ctx) {
 		s.logger.Infof("dungeons found in storage, no need to update")
-		return dungeons
+		return
 	}
 
 	buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
@@ -86,10 +85,10 @@ func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dun
 	}
 	if err := json.Unmarshal(buf, &Data); err != nil {
 		s.logger.Errorf("failed to unmarshal dungeon list: %v", err)
-		return nil
+		return
 	}
 
-	dungeons = Data.Dungeons
+	dungeons := Data.Dungeons
 	var wg sync.WaitGroup
 	wg.Add(len(dungeons))
 	for i := 0; i < len(dungeons); i++ {
@@ -100,8 +99,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dun
 			s.storage.Store(ctx, dungeons[i]) // store each dungeon details
 		}(i)
 	}
-
-	return dungeons
+	return
 }
 
 func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dungeon) {
