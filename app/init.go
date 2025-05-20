@@ -2,6 +2,7 @@ package main
 
 import (
 	blizzardModule "MythicStone/modules/remote/blizzard"
+	corsModule "MythicStone/modules/system/cors"
 	sync_playerservice "MythicStone/services/sync_player"
 
 	cnModule "MythicStone/modules/remote/cn"
@@ -24,6 +25,10 @@ import (
 	periodservice "MythicStone/services/period"
 
 	playerservice "MythicStone/services/player"
+)
+
+var (
+	_ = (*corsModule.Module)(nil)
 )
 
 // module auto register

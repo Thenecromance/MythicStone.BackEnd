@@ -50,4 +50,8 @@ func (e *Engine) LoadRoute(route []sys_models.Handlers) {
 		}
 	}
 }
+
+func (e *Engine) LoadMiddleWare(mw gin.HandlerFunc) {
+	e.router.Use(mw)
+}
 func Invoker(*Engine) {}

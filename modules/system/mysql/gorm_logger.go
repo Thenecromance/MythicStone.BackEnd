@@ -33,5 +33,10 @@ func (g *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql 
 	sql, _ := fc()
 	now := time.Now()
 	since := now.Sub(begin)
-	g.l.Debugf("SQL:\n %s cost : %d ms ", sql, since.Milliseconds())
+	if err != nil {
+		g.l.Errorf("SQL:\n %s cost : %d ms err: %v", sql, since.Milliseconds(), err)
+		return
+	} else {
+		g.l.Debugf("SQL:\n %s cost : %d ms ", sql, since.Milliseconds())
+	}
 }
