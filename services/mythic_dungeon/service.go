@@ -59,19 +59,17 @@ func (s *Service) syncFromStorage(ctx context.Context) (dungeons []*model.Dungeo
 		s.logger.Errorf("failed to get dungeons from storage: %v", err)
 		return nil
 	}
-	if len(dungeons) == 0 {
+	if len(s.allDungeons) == 0 {
 		s.logger.Warnf("no dungeons found in storage")
 		return nil
 	}
 
 	// if dungeon last update time has passed the cache time, then update the dungeon
-	if dungeons[0].Updated+global.DungeonCacheTimer.Milliseconds() < time.Now().UnixMilli() {
+	if s.allDungeons[0].Updated+global.DungeonCacheTimer.Milliseconds() < time.Now().UnixMilli() {
 		dungeons = nil
 	}
 
-	dungeons = s.allDungeons
-
-	return dungeons
+	return s.allDungeons
 }
 
 func (s *Service) updateDungeonIndex(ctx context.Context) (dungeons []*model.Dungeon) {

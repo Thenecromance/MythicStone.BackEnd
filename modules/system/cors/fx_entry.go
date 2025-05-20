@@ -23,5 +23,4 @@ func FxNew(lc fx.Lifecycle) *Module {
 
 func Invoker(engine *engine.Engine, m *Module) {
 	engine.LoadMiddleWare(m.MiddleWare())
-	//engine.Use(m.MiddleWare())
 }
