@@ -3,41 +3,66 @@ package sync_playerservice
 
 import (
 	"MythicStone/Interface"
+	cnModule "MythicStone/modules/remote/cn"
+	"MythicStone/modules/system/Events"
 	playerservice "MythicStone/services/player"
 	pmodel "MythicStone/services/player/model"
 	"MythicStone/services/sync_player/model"
 	"context"
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"sync"
+	"strings"
+	"time"
 )
 
 type Service struct {
+	api    *cnModule.Module
 	player *playerservice.Service
 	logger Interface.Logger
 	db     *gorm.DB
+	event  *Events.Module
 }
 
 func (s *Service) onStart(ctx context.Context) error {
 	// todo: when going to production, uncomment this line
-	//s.db.AutoMigrate(&model.RecordedPlayer{})
-
+	//s.db.AutoMigrate(&model.PendingToSync{})
+	go s.process(ctx)
 	return nil
 }
 func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB) *Service {
+// process received message from event bus which player service will send new player to sync
+func (s *Service) process(ctx context.Context) {
+	msgs, err := s.event.Subscribe(ctx, "sync.player")
+	if err != nil {
+		s.logger.Errorf("subscribe sync.player error: %v", err)
+		return
+	}
+	for msg := range msgs {
+
+		s.logger.Debugf("sync.player UUID: %s , Payload:%s", msg.UUID, msg.Payload)
+
+		//split the payload as name and realm
+		var player model.PendingToSync
+		data := strings.Split(string(msg.Payload), "-")
+		player.Name = data[0]
+		player.Server = data[1]
+
+		msg.Ack()
+	}
+}
+
+func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB, event *Events.Module) *Service {
 	return &Service{
 		player: player,
 		logger: logger,
 		db:     db,
+		event:  event,
 	}
 }
 
-func (s *Service) syncPlayers(ctx context.Context, players []pmodel.Character) {
+/*func (s *Service) syncPlayers(ctx context.Context, players []pmodel.Character) {
 	var wg sync.WaitGroup
 	wg.Add(len(players))
 	for _, p := range players {
@@ -50,11 +75,11 @@ func (s *Service) syncPlayers(ctx context.Context, players []pmodel.Character) {
 	wg.Wait()
 }
 
-func (s *Service) syncRecordedPlayers(ctx context.Context, players []model.RecordedPlayer) {
+func (s *Service) syncRecordedPlayers(ctx context.Context, players []model.PendingToSync) {
 	var wg sync.WaitGroup
 	wg.Add(len(players))
 	for _, p := range players {
-		go func(pp model.RecordedPlayer) {
+		go func(pp model.PendingToSync) {
 			defer wg.Done()
 			s.logger.Infof("syncing player %s %s", pp.Name, pp.Server)
 			_ = s.player.Player(ctx, p.Name, p.Server)
@@ -95,7 +120,7 @@ func (s *Service) syncZeroRatingPlayersInDB(ctx context.Context) {
 
 // syncPendingToPlayersInDB syncs all players in recorded_player table which valid = false and synced = false
 func (s *Service) syncPendingToPlayersInDB(ctx context.Context) {
-	var wait_for_sync []model.RecordedPlayer
+	var wait_for_sync []model.PendingToSync
 	s.db.Where("valid = 0 or synced = 0").Find(&wait_for_sync)
 	s.logger.Infof("syncing %d players", len(wait_for_sync))
 	go func() {
@@ -155,4 +180,25 @@ func (s *Service) SyncAllPlayers(ctx context.Context) int {
 	}()
 	return len(wait_for_sync)
 
+}*/
+
+// getHotDataFromData get all players in character table which have rating between 2000 and 3000
+func (s *Service) getHotDataFromData(ctx context.Context) ([]model.PendingToSync, error) {
+	var wait_for_sync []pmodel.Character
+	border := time.Now().Add(-time.Hour * 24 * 7) // 7 days ago
+	stamp := border.UnixMilli()
+	s.db.Where("(rating > 2000 and rating< 3000 ) and (last_login_timestamp > ? )", stamp).Find(&wait_for_sync)
+	s.logger.Infof("syncing %d players", len(wait_for_sync))
+
+	pending := make([]model.PendingToSync, 0, len(wait_for_sync))
+	for idx, p := range wait_for_sync {
+		pending[idx] = model.PendingToSync{
+			Name:   p.Name,
+			Server: p.Realm,
+			RoleId: p.RoleId,
+			State:  model.UpdateDBData,
+		}
+	}
+
+	return pending, nil
 }

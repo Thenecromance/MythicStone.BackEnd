@@ -2,9 +2,11 @@ package playerservice
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/helper"
 	"MythicStone/models/game_models"
 	cnModule "MythicStone/modules/remote/cn"
 	storageModule "MythicStone/modules/storage"
+	"MythicStone/modules/system/Events"
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
@@ -21,6 +23,7 @@ type Service struct {
 	api       *cnModule.Module
 	converter *converterservice.Service
 	storage   *storageModule.Module
+	event     *Events.Module
 
 	poLRU        gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
@@ -32,6 +35,8 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	ccsummary := &game_models.CCBaseSummary{}
 	var err error
 	wg.Add(2)
+
+	// get the summary from bnet
 	go func() {
 		defer wg.Done()
 		slug := s.converter.ServerNameToSlug(realm)
@@ -54,20 +59,29 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		c.Spec = s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name)
 		c.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
 
-		if c.Allow {
-			dungeons, err := s.api.KeyStone(ctx, c.Token)
-			if err != nil {
-				s.logger.Errorf("error getting keystone: %v", err)
-				return
-			}
+		if !c.Allow {
+			return
+		}
 
-			if dungeons != nil {
-				c.Rating = dungeons.Rating()
-			} else {
-				c.Rating = 0
+		dungeons, err := s.api.KeyStone(ctx, c.Token)
+		if err != nil || dungeons == nil {
+			s.logger.Errorf("error getting keystone: %v", err)
+			return
+		}
+
+		c.Rating = dungeons.Rating()
+
+		// from here we might can get new players from 0 ~ 32
+		for _, dungeon := range dungeons.BestRuns {
+			for _, m := range dungeon.Members {
+				if m.Character.Name == name && m.Character.Realm.Slug == slug {
+					continue
+				}
+				go s.event.Publish(context.Background(), "sync.player", helper.BuildPlayerShortCut(m.Character.Name, m.Character.Realm.Slug))
 			}
 		}
 	}()
+	// get the bnet id and role id
 	go func() {
 		defer wg.Done()
 		ccsummary, err = s.api.SummaryFromCC(ctx, name, s.converter.ServerSlugToName(realm))
@@ -159,7 +173,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 	defer func() {
 		if po != nil {
-			s.poLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), po, 8*time.Hour) // cache for 8 hours
+			s.poLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), po, 8*time.Hour) // cache for 8 hours
 		}
 	}()
 
@@ -169,13 +183,13 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		if false */
 	// try to get from cache first
 	{
-		if val, err := s.poLRU.Get(fmt.Sprintf("%s-%s", name, realm)); err == nil {
+		if val, err := s.poLRU.Get(helper.BuildPlayerShortCut(name, realm)); err == nil {
 			if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
 				s.logger.Debugf("%s-%s found in cache", name, realm)
 				po = val.(*model.Character)
 			} else {
 				s.logger.Debugf("%s-%s found in cache but need to update, remove it", name, realm)
-				s.poLRU.Remove(fmt.Sprintf("%s-%s", name, realm)) // remove the expired cache
+				s.poLRU.Remove(helper.BuildPlayerShortCut(name, realm)) // remove the expired cache
 			}
 		}
 
@@ -281,7 +295,7 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 
 func (s *Service) tryToFindPlayerInMemory(ctx context.Context, name, realm string) (*model.CharacterDTO, error) {
 	// try to find in memory
-	obj, err := s.playerDTOLRU.Get(fmt.Sprintf("%s-%s", name, realm))
+	obj, err := s.playerDTOLRU.Get(helper.BuildPlayerShortCut(name, realm))
 	if obj == nil {
 		return nil, fmt.Errorf("player not found in memory")
 	}
@@ -313,7 +327,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	//dto := po.ToDTO()
 	dto := s.buildPlayerDTO(ctx, po)
 
-	s.playerDTOLRU.SetWithExpire(fmt.Sprintf("%s-%s", name, realm), dto, 1*time.Hour) // cache for 8 hours
+	s.playerDTOLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), dto, 1*time.Hour) // cache for 8 hours
 	return dto
 }
 
@@ -348,6 +362,7 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 	return
 }
 
+/*
 func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
 	if name == "" || realm == "" {
 		s.logger.Warn("name or realm is empty")
@@ -374,3 +389,4 @@ func (s *Service) RoleID(ctx context.Context, name string, realm string) int {
 	}
 	return po.RoleId
 }
+*/

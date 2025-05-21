@@ -24,9 +24,9 @@ func (m *Module) Migrate(objs ...interface{}) {
 			m.logger.Debug("migrating object to database")
 			m.db.Model(obj)
 		}
-		if _, ok := obj.(models.RedisTag); ok {
+		/*if _, ok := obj.(models.RedisTag); ok {
 			m.logger.Debug("migrating object to Redis cache")
-		}
+		}*/
 	}
 	m.db.AutoMigrate(objs...)
 }

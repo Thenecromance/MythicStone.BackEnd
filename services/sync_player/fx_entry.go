@@ -7,6 +7,7 @@ package sync_playerservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/system/Events"
 	playerservice "MythicStone/services/player"
 	"MythicStone/services/sync_player/model"
 	"go.uber.org/fx"
@@ -30,6 +31,7 @@ type Params struct {
 	Logger        Interface.LoggerModule
 	Playerservice *playerservice.Service
 	Db            *gorm.DB
+	Event         *Events.Module
 }
 
 type Result struct {
@@ -38,7 +40,7 @@ type Result struct {
 }
 
 func FxNew(p Params) (Result, error) {
-	p.Db.AutoMigrate(&model.RecordedPlayer{})
+	p.Db.AutoMigrate(&model.PendingToSync{})
 	s := New(p.Playerservice, p.Logger.GetLoggerByName("sync_player"), p.Db)
 
 	p.Lc.Append(fx.Hook{
