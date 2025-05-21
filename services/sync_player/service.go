@@ -21,14 +21,15 @@ type Service struct {
 	db     *gorm.DB
 	event  *Events.Module
 
-	queue chan model.PendingToSync
+	infectionMode bool
+	queue         chan model.PendingToSync
 }
 
 func (s *Service) onStart(ctx context.Context) error {
 	// todo: when going to production, uncomment this line
 	//s.db.AutoMigrate(&model.PendingToSync{})
 
-	go s.process(context.Background())
+	go s.receiveMessage(context.Background())
 	go s.HandlePlayer()
 	return nil
 }
@@ -36,8 +37,8 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-// process received message from event bus which player service will send new player to sync
-func (s *Service) process(ctx context.Context) {
+// receiveMessage received message from event bus which player service will send new player to sync
+func (s *Service) receiveMessage(ctx context.Context) {
 	s.logger.Info("sync player service started")
 	msgs, err := s.event.Subscribe(ctx, "sync.player")
 	if err != nil {
@@ -57,10 +58,16 @@ func (s *Service) process(ctx context.Context) {
 			continue
 		}
 
-		s.queue <- model.PendingToSync{
+		p := model.PendingToSync{
 			Name:   data[0],
 			Server: data[1],
 			State:  model.UpdateByRequest,
+		}
+
+		if s.infectionMode {
+			s.queue <- p
+		} else {
+			p.Store(ctx, s.db)
 		}
 
 		msg.Ack()
@@ -71,12 +78,12 @@ func (s *Service) process(ctx context.Context) {
 
 func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB, event *Events.Module) *Service {
 	return &Service{
-		player: player,
-		logger: logger,
-		db:     db,
-		event:  event,
-
-		queue: make(chan model.PendingToSync, 1024),
+		player:        player,
+		logger:        logger,
+		db:            db,
+		event:         event,
+		infectionMode: false, // disable infection mode by default
+		queue:         make(chan model.PendingToSync, 1024),
 	}
 }
 
@@ -218,6 +225,19 @@ func (s *Service) jobUpdateDataInDB() {
 			State: model.UpdateDBData,
 		}
 	}
+
+	var pending []model.PendingToSync
+	s.db.Find(&pending)
+	for _, p := range pending {
+		s.queue <- model.PendingToSync{
+			Name:   p.Name,
+			Server: p.Server,
+			State:  model.UpdateByRequest,
+		}
+	}
+
+	// clean up all pending_to_sync table
+	s.db.Where("name !=''").Delete(&model.PendingToSync{})
 
 	return
 }

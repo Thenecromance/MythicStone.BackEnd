@@ -42,7 +42,7 @@ type Result struct {
 }
 
 func FxNew(p Params) (Result, error) {
-	p.Db.AutoMigrate(&model.PendingToSync{})
+	p.Db.AutoMigrate(&model.PendingToSync{}, &model.PendingToSync{})
 	s := New(p.Playerservice, p.Logger.GetLoggerByName("sync_player"), p.Db, p.Event)
 	p.Scheduler.AddSchedule("0 0 5 * * 4", s.jobUpdateDataInDB)
 
