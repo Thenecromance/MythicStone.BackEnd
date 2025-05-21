@@ -25,6 +25,17 @@ type Service struct {
 	queue         chan model.PendingToSync
 }
 
+func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB, event *Events.Module) *Service {
+	return &Service{
+		player:        player,
+		logger:        logger,
+		db:            db,
+		event:         event,
+		infectionMode: true, // disable infection mode by default
+		queue:         make(chan model.PendingToSync, 1024),
+	}
+}
+
 func (s *Service) onStart(ctx context.Context) error {
 	// todo: when going to production, uncomment this line
 	//s.db.AutoMigrate(&model.PendingToSync{})
@@ -74,17 +85,6 @@ func (s *Service) receiveMessage(ctx context.Context) {
 	}
 
 	s.logger.Info("sync player service stopped")
-}
-
-func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB, event *Events.Module) *Service {
-	return &Service{
-		player:        player,
-		logger:        logger,
-		db:            db,
-		event:         event,
-		infectionMode: false, // disable infection mode by default
-		queue:         make(chan model.PendingToSync, 1024),
-	}
 }
 
 /*func (s *Service) syncPlayers(ctx context.Context, players []pmodel.Character) {

@@ -85,7 +85,6 @@ func (c *Character) Store(ctx context.Context, db *gorm.DB) error {
 }
 func (c *Character) Get(ctx context.Context, db *gorm.DB) error {
 
-
 	return db.First(c, c).Error
 }
 func (c *Character) Update(ctx context.Context, db *gorm.DB) error {

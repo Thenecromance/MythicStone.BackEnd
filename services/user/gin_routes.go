@@ -1,7 +1,8 @@
-
 //go:build gin
-//+build gin
+// +build gin
+
 // Path: ../services/user/gin_routes.go
+//
 package userservice
 
 import (

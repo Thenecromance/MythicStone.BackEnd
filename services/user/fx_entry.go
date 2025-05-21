@@ -1,6 +1,8 @@
 //go:build fx
-//+build fx
+// +build fx
+
 // Path: ../services/user/fx_entry.go
+//
 package userservice
 
 import (
@@ -8,11 +10,12 @@ import (
 	"go.uber.org/fx"
 )
 
-//------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
+// ------------------PLEASE PLACE THIS CODE INTO THE app/init.go FILE------------------
 // this code is used to declare the dependency of this service in app/init.go (to let app auto load package)
-var(
-_ = (*userservice.Service)(nil)
+var (
+	_ = (*userservice.Service)(nil)
 )
+
 //----------------------------------------------------------------------------------
 
 func init() {
@@ -24,10 +27,9 @@ func init() {
 
 type Params struct {
 	fx.In
-	Lc        fx.Lifecycle
+	Lc fx.Lifecycle
 	/* add what you need in here */
 }
-
 
 type Result struct {
 	fx.Out
@@ -42,4 +44,3 @@ func FxNew(p Params) (Result, error) {
 	})
 	return Result{Service: s}, nil
 }
-

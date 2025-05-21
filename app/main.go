@@ -3,11 +3,12 @@ package main
 import (
 	"MythicStone/engine"
 	"MythicStone/global"
-	"bytes"
+	"encoding/json"
 	"fmt"
 	"log"
+	"os"
+	"strings"
 
-	"github.com/gocolly/colly/v2"
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
 )
@@ -43,32 +44,44 @@ func main() {
 	}
 }
 
-func colly_test() {
-	// Instantiate default collector
-	c := colly.NewCollector(colly.AllowURLRevisit())
-	//rp, err := proxy.RoundRobinProxySwitcher()
-	//
-	//if err != nil {
-	//	log.Fatal(err)
-	//}
+type RealmData struct {
+	Current float32
+	Top     float32
+}
+type PlayerData map[string]RealmData     // 玩家名 -> 分数数据
+type MythicStoneDB map[string]PlayerData // 服务器名 -> 玩家数据
+func ConvertToLuaTable(db MythicStoneDB) string {
+	var builder strings.Builder
+	builder.WriteString("_G.Mythic_Stone_DB= ")
+	builder.WriteString("{")
+	firstServer := true
+	for server, players := range db {
+		if !firstServer {
+			builder.WriteString(",")
+		}
+		firstServer = false
+		builder.WriteString("\n")
+		builder.WriteString(fmt.Sprintf(`["%s"]={`, server))
+		//firstPlayer := true
+		for player, realmData := range players {
+			builder.WriteString("\t\t")
+			builder.WriteString(fmt.Sprintf(`["%s"]={%f,%f}`, player, realmData.Current, realmData.Top))
+			builder.WriteString(",\n")
 
-	//c.SetProxyFunc(rp)
-	c.SetProxy("socks5://192.168.1.1:7890")
-	// Print the response
-	c.OnResponse(func(r *colly.Response) {
-		log.Printf("Proxy Address: %s\n", r.Request.ProxyURL)
-		log.Printf("%s\n", bytes.Replace(r.Body, []byte("\n"), nil, -1))
-	})
+		}
+		builder.WriteString("}\n")
+	}
+	builder.WriteString("}")
+	return builder.String()
+}
 
-	c.OnRequest(func(r *colly.Request) {
-		log.Printf("Visiting %s\n", r.URL)
-	})
-
-	c.OnError(func(r *colly.Response, err error) {
-		log.Printf("Request URL: %s\n", r.Request.Host)
-		log.Printf("Error: %v\n", err)
-	})
-
-	// Fetch httpbin.org/ip five times
-
+func to_luaTable() {
+	buf, err := os.ReadFile("data.lua")
+	if err != nil {
+		panic(err)
+	}
+	var db MythicStoneDB
+	json.Unmarshal(buf, &db)
+	luaTable := ConvertToLuaTable(db)
+	os.WriteFile("data_1.lua", []byte(luaTable), 0644)
 }

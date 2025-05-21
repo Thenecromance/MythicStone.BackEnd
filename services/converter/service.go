@@ -52,7 +52,7 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 func (s *Service) requestRaceConvert(ctx context.Context) {
 
 	list_buf := s.api.Data.PlayableRacesIndex(ctx)
-	
+
 	var response struct {
 		Races []models.Race `json:"races"`
 	}

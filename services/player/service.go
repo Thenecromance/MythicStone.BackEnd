@@ -10,7 +10,9 @@ import (
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 	"strconv"
 	"sync"
 	"time"
@@ -70,7 +72,10 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		}
 
 		c.Rating = dungeons.Rating()
-
+		if len(dungeons.BestRuns) == 0 {
+			s.logger.Warnf("no best runs found for %s-%s", name, realm)
+			return
+		}
 		// from here we might can get new players from 0 ~ 32
 		for _, dungeon := range dungeons.BestRuns {
 			for _, m := range dungeon.Members {
@@ -280,10 +285,10 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 
 	// role in db, but might not be the user's main role
 	mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
-	if s.summaryNeedToUpdate(mainRole) {
+	/*if s.summaryNeedToUpdate(mainRole) {
 		s.logger.Debugf("%s-%s found in cache but need to update", mainRole.Name, mainRole.Realm)
 		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
-	}
+	}*/
 	// just set the current role's rating as the top rating
 	// although the current dto's rating is top rating, to avoid bugs in the future, change to TopRating
 	if mainRole != nil && dto.TopRating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
@@ -329,6 +334,46 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 
 	s.playerDTOLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), dto, 1*time.Hour) // cache for 8 hours
 	return dto
+}
+
+type RealmData struct {
+	Current float32
+	Top     float32
+}
+type PlayerData map[string]RealmData     // 玩家名 -> 分数数据
+type MythicStoneDB map[string]PlayerData // 服务器名 -> 玩家数据
+
+func (s *Service) BuildLuaTable(ctx context.Context) {
+	var allplayers []model.Character
+	LuaTableType := make(MythicStoneDB)
+	s.storage.GetDB().Where("level  =80 and allow =1").Find(&allplayers)
+	cnt := len(allplayers)
+	/*for i, player := range allplayers {
+		d := s.buildPlayerDTO(ctx, &player)
+		s.logger.Infof("generate player:%s -%s (%d/%d)", player.Name, player.Realm, i, cnt)
+		LuaTableType[player.Realm] = make(PlayerData)
+		LuaTableType[player.Realm][player.Name] = RealmData{
+			Current: d.Rating,
+			Top:     d.TopRating,
+		}
+	}*/
+
+	for i, player := range allplayers {
+		d := s.buildPlayerDTO(ctx, &player)
+		//for i := 0; i < 100; i++ {
+		//d := s.buildPlayerDTO(ctx, &allplayers[i])
+		fmt.Printf("\rProgress: %d/%d", i, cnt)
+		if LuaTableType[d.Realm] == nil {
+			LuaTableType[d.Realm] = make(PlayerData)
+		}
+		LuaTableType[d.Realm][d.Name] = RealmData{
+			Current: d.Rating,
+			Top:     d.TopRating,
+		}
+
+	}
+	buf, _ := json.Marshal(LuaTableType)
+	os.WriteFile("data.lua", buf, 0644)
 }
 
 func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *game_models.Equipment) {
