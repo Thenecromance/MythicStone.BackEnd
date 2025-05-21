@@ -30,6 +30,9 @@ func initApp() {
 
 func RunServer(cmd *cobra.Command, args []string) {
 	initApp()
+	if err := app.Err(); err != nil {
+		log.Fatal(err)
+	}
 	app.Run()
 }
 

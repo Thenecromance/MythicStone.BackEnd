@@ -20,12 +20,16 @@ type Service struct {
 	logger Interface.Logger
 	db     *gorm.DB
 	event  *Events.Module
+
+	queue chan model.PendingToSync
 }
 
 func (s *Service) onStart(ctx context.Context) error {
 	// todo: when going to production, uncomment this line
 	//s.db.AutoMigrate(&model.PendingToSync{})
-	go s.process(ctx)
+
+	go s.process(context.Background())
+	go s.HandlePlayer()
 	return nil
 }
 func (s *Service) onStop(ctx context.Context) error {
@@ -34,6 +38,7 @@ func (s *Service) onStop(ctx context.Context) error {
 
 // process received message from event bus which player service will send new player to sync
 func (s *Service) process(ctx context.Context) {
+	s.logger.Info("sync player service started")
 	msgs, err := s.event.Subscribe(ctx, "sync.player")
 	if err != nil {
 		s.logger.Errorf("subscribe sync.player error: %v", err)
@@ -44,13 +49,24 @@ func (s *Service) process(ctx context.Context) {
 		s.logger.Debugf("sync.player UUID: %s , Payload:%s", msg.UUID, msg.Payload)
 
 		//split the payload as name and realm
-		var player model.PendingToSync
-		data := strings.Split(string(msg.Payload), "-")
-		player.Name = data[0]
-		player.Server = data[1]
+
+		data := strings.Split(string(msg.Payload), "@")
+		if len(data) != 2 {
+			s.logger.Errorf("sync.player payload error: %s", msg.Payload)
+			msg.Ack()
+			continue
+		}
+
+		s.queue <- model.PendingToSync{
+			Name:   data[0],
+			Server: data[1],
+			State:  model.UpdateByRequest,
+		}
 
 		msg.Ack()
 	}
+
+	s.logger.Info("sync player service stopped")
 }
 
 func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB, event *Events.Module) *Service {
@@ -59,6 +75,8 @@ func New(player *playerservice.Service, logger Interface.Logger, db *gorm.DB, ev
 		logger: logger,
 		db:     db,
 		event:  event,
+
+		queue: make(chan model.PendingToSync, 1024),
 	}
 }
 
@@ -182,23 +200,45 @@ func (s *Service) SyncAllPlayers(ctx context.Context) int {
 
 }*/
 
-// getHotDataFromData get all players in character table which have rating between 2000 and 3000
-func (s *Service) getHotDataFromData(ctx context.Context) ([]model.PendingToSync, error) {
+// updateDataInDB get all players in character table which have rating between 2000 and 3000
+func (s *Service) jobUpdateDataInDB() {
 	var wait_for_sync []pmodel.Character
 	border := time.Now().Add(-time.Hour * 24 * 7) // 7 days ago
 	stamp := border.UnixMilli()
 	s.db.Where("(rating > 2000 and rating< 3000 ) and (last_login_timestamp > ? )", stamp).Find(&wait_for_sync)
 	s.logger.Infof("syncing %d players", len(wait_for_sync))
 
-	pending := make([]model.PendingToSync, 0, len(wait_for_sync))
-	for idx, p := range wait_for_sync {
-		pending[idx] = model.PendingToSync{
+	for _, p := range wait_for_sync {
+		/*pending[idx] =*/
+
+		s.queue <- model.PendingToSync{
 			Name:   p.Name,
 			Server: p.Realm,
-			RoleId: p.RoleId,
-			State:  model.UpdateDBData,
+
+			State: model.UpdateDBData,
 		}
 	}
 
-	return pending, nil
+	return
+}
+
+func (s *Service) HandlePlayer() {
+	for p := range s.queue {
+		/*s.logger.Infof("syncing player %s %s", player.Name, player.Server)
+		if dto := s.player.Player(context.Background(), player.Name, player.Server); dto != nil {
+			player.Valid = true
+		} else {
+			player.Valid = false
+		}
+		player.Synced = true
+		s.db.Clauses(clause.OnConflict{
+			UpdateAll: true,
+		}).Create(&player)*/
+
+		if dto := s.player.Player(context.Background(), p.Name, p.Server); dto != nil {
+			s.logger.Debugf("syncing player %s %s", p.Name, p.Server)
+		} else {
+			s.logger.Debugf("syncing player %s %s failed", p.Name, p.Server)
+		}
+	}
 }

@@ -4,11 +4,7 @@
 // Path: ../services/sync_player/gin_routes.go
 package sync_playerservice
 
-import (
-	"MythicStone/models/sys_models"
-)
-
-func (s *Service) Handlers() []sys_models.Handlers {
+/*func (s *Service) Handlers() []sys_models.Handlers {
 	handlers := []sys_models.Handlers{
 		{
 			Method:  "GET",
@@ -19,3 +15,4 @@ func (s *Service) Handlers() []sys_models.Handlers {
 
 	return handlers
 }
+*/

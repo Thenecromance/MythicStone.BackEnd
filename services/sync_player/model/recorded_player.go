@@ -14,8 +14,7 @@ type PendingToSync struct {
 	Name string `json:"name" gorm:"primaryKey;index"`
 	// player realm
 	Server string `json:"server" gorm:"primaryKey;index"`
-	RoleId int
-	State  int `json:"state" gorm:"index"`
+	State  int    `json:"state" gorm:"index"`
 
 	models.SqlBase
 }

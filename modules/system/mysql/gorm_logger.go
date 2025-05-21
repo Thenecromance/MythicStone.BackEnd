@@ -3,6 +3,8 @@ package mysqlModule
 import (
 	"MythicStone/Interface"
 	"context"
+	"errors"
+	"gorm.io/gorm"
 	"time"
 
 	"gorm.io/gorm/logger"
@@ -33,7 +35,7 @@ func (g *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql 
 	sql, _ := fc()
 	now := time.Now()
 	since := now.Sub(begin)
-	if err != nil {
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		g.l.Errorf("SQL:\n %s cost : %d ms err: %v", sql, since.Milliseconds(), err)
 		return
 	} else {

@@ -49,7 +49,6 @@ func FxNew(p Params) (Result, error) {
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			s.storage.Migrate(model.Character{})
-			s.storage.Migrate(model.Specialization{})
 			s.poLRU = gcache.New(1000).LRU().Build()
 			s.playerDTOLRU = gcache.New(1000).LRU().Build()
 			return nil

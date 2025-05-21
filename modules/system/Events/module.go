@@ -30,6 +30,7 @@ func (m *Module) Subscribe(ctx context.Context, topic string) (<-chan *message.M
 func (m *Module) Publish(ctx context.Context, topic string, msg string) error {
 	err := m.channel.Publish(topic, message.NewMessage(watermill.NewUUID(), []byte(msg)))
 	if err != nil {
+		m.logger.Errorf("publish message error: %v", err)
 		return err
 	}
 	return nil

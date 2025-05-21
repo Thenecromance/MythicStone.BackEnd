@@ -26,7 +26,7 @@ func FxNew(p Params) Result {
 	m := &Module{
 		logger: p.Logger.GetLoggerByName("events"),
 		channel: gochannel.NewGoChannel(
-			gochannel.Config{OutputChannelBuffer: 1000},
+			gochannel.Config{},
 			watermill.NewStdLogger(true, true),
 		),
 	}
