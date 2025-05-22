@@ -3,12 +3,15 @@ package recordservice
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/modules/system/compressor"
+	"MythicStone/services/player/model"
 	"context"
 	"github.com/dgraph-io/ristretto/v2"
 	"github.com/redis/go-redis/v9"
-	"github.com/vmihailenco/msgpack/v5"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"time"
+	"unsafe"
 )
 
 type Service struct {
@@ -16,7 +19,9 @@ type Service struct {
 
 	db    *gorm.DB
 	redis *redis.Client
-	cache *ristretto.Cache[string, int]
+	cache *ristretto.Cache[string, model.Character]
+
+	compressor Interface.Compressor
 }
 
 func (s *Service) onStart(ctx context.Context) error {
@@ -28,8 +33,29 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
+func (s *Service) initCache() {
+	c, err := ristretto.NewCache(&ristretto.Config[string, model.Character]{
+		Metrics:     true,
+		NumCounters: 1e7,       // number of keys to track frequency of (10M).
+		MaxCost:     500000000, // maximum cost of cache (500MB).
+		BufferItems: 64,        // number of keys per Get buffer.
+		Cost: func(value model.Character) int64 {
+			return int64(unsafe.Sizeof(value))
+		},
+	})
+	if err != nil {
+		s.logger.Errorf("failed to create cache: %v", err)
+		return
+	}
+
+	s.cache = c
+}
+
 func New() *Service {
-	return &Service{}
+	s := &Service{}
+	s.compressor = compressor.MsgPackCompressor{}
+
+	return s
 }
 
 func (s *Service) asyncCacheRecycle() {
@@ -42,13 +68,19 @@ func (s *Service) asyncCacheRecycle() {
 }
 
 func (s *Service) compressObject(obj any) ([]byte, error) {
-	return msgpack.Marshal(obj)
+	return s.compressor.Marshal(obj)
 }
 func (s *Service) decompressObject(data []byte, obj any) error {
-	return msgpack.Unmarshal(data, obj)
+	return s.compressor.Unmarshal(data, obj)
 }
 
 // =============================Redis=============================
+
+func (s *Service) saveToMemory(key string, data any) {
+	if err := s.cache.SetWithTTL(key, data, 0, 8*time.Hour); !err {
+		s.logger.Errorf("failed to set cache: %v", err)
+	}
+}
 
 func (s *Service) saveToRedis(key string, data any) {
 	buf, err := s.compressObject(data)
@@ -57,4 +89,11 @@ func (s *Service) saveToRedis(key string, data any) {
 		return
 	}
 	s.redis.Set(context.Background(), key, buf, 8*time.Hour)
+}
+
+func (s *Service) saveToSQL(data any) error {
+	// todo : check if data is nil
+	return s.db.Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).Save(data).Error
 }
