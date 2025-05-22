@@ -17,10 +17,9 @@ func init() {
 
 func FxNew(lc fx.Lifecycle, log Interface.LoggerModule) *redis.Client {
 	cli := redis.NewClient(&redis.Options{
-		Addr:       viper.GetString("db.redis.host") + ":" + viper.GetString("db.redis.port"),
-		Password:   viper.GetString("db.redis.password"),
-		DB:         viper.GetInt("db.redis.db"),
-		MaxRetries: viper.GetInt("db.redis.max_retries"),
+		Addr:     viper.GetString("db.redis.host") + ":" + viper.GetString("db.redis.port"),
+		Password: viper.GetString("db.redis.password"),
+		DB:       viper.GetInt("db.redis.db"),
 	})
 
 	logger := log.GetLoggerByName("redis")

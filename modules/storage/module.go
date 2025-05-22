@@ -31,12 +31,12 @@ func (m *Module) Migrate(objs ...interface{}) {
 	m.db.AutoMigrate(objs...)
 }
 
-func (m *Module) onStart(ctx context.Context) error {
+func (m *Module) onStart(_ context.Context) error {
 	// This method is called when the module starts. Add any initialization logic here.
 	return nil
 }
 
-func (m *Module) onStop(ctx context.Context) error {
+func (m *Module) onStop(_ context.Context) error {
 	// This method is called when the module stops. Add any cleanup logic here.
 	return nil
 }

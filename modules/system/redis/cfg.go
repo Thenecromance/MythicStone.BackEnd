@@ -7,5 +7,4 @@ func DefaultConfig() {
 	viper.SetDefault("db.redis.port", 6379)
 	viper.SetDefault("db.redis.password", "")
 	viper.SetDefault("db.redis.db", 0)
-	viper.SetDefault("db.redis.max_retries", 0)
 }
