@@ -5,7 +5,7 @@ package mysqlModule
 
 import (
 	"MythicStone/global"
-	"MythicStone/modules/storage/database"
+	"MythicStone/modules/database"
 
 	"go.uber.org/fx"
 )

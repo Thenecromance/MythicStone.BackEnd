@@ -2,6 +2,7 @@ package playerservice
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/global"
 	"MythicStone/helper"
 	"MythicStone/models/game_models"
 	"MythicStone/modules/storage"
@@ -205,7 +206,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 				slug := s.converter.ServerNameToSlug(realm)
 				target.Name = name
 				target.Realm = slug
-				exists, err := s.storage.Has(ctx, target) // try to load from redis first then sql
+				exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
 
 				// hope this block code will never be triggered
 				if err != nil {
@@ -217,7 +218,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 					return nil
 				}
 
-				if err := s.storage.Get(ctx, target); err != nil {
+				if err := s.storage.Get(ctx, target.Key(), target); err != nil {
 					s.logger.Errorf("error getting object: %v", err)
 					return nil
 				}
@@ -244,7 +245,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		// store the object to local storage
 		go func() {
-			if err := s.storage.Store(ctx, po); err != nil {
+			if err := s.storage.Set(ctx, po.Key(), po); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
 			}
 		}()
@@ -255,7 +256,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
 		// store the object to local storage
 		go func() {
-			if err := s.storage.Store(ctx, po); err != nil {
+			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTimer); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
 			}
 		}()
@@ -346,7 +347,7 @@ type MythicStoneDB map[string]PlayerData // 服务器名 -> 玩家数据
 func (s *Service) BuildLuaTable(ctx context.Context) {
 	var allplayers []model.Character
 	LuaTableType := make(MythicStoneDB)
-	s.storage.GetDB().Where("level  =80 and allow =1").Find(&allplayers)
+	s.storage.GetDB().Where("level  = 80 and allow = 1").Find(&allplayers)
 	cnt := len(allplayers)
 	/*for i, player := range allplayers {
 		d := s.buildPlayerDTO(ctx, &player)

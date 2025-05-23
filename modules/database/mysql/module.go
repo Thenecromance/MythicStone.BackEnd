@@ -1,15 +1,17 @@
 package mysqlModule
 
 import (
-	"MythicStone/modules/storage/database"
+	"MythicStone/modules/database"
 	"MythicStone/modules/system/logger"
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func init() {
@@ -27,6 +29,7 @@ func (m *Module) BatchDelete(ctx context.Context, keys ...string) error {
 
 // BatchGet implements Persistence.
 func (m *Module) BatchGet(ctx context.Context, keys []string) (map[string][]byte, error) {
+	// m.db.FindInBatches()
 	panic("unimplemented")
 }
 
@@ -37,27 +40,37 @@ func (m *Module) BatchSet(ctx context.Context, items map[string]interface{}, ttl
 
 // Delete implements Persistence.
 func (m *Module) Delete(ctx context.Context, target any) error {
-	panic("unimplemented")
+	return m.db.Delete(target).Error
 }
 
 // Exists implements Persistence.
 func (m *Module) Exists(ctx context.Context, target any) (bool, error) {
-	panic("unimplemented")
+	/* if m.db.Find(target).RowsAffected == 0 {
+		return false, nil
+	}
+	return true, nil */
+	result := m.db.First(target)
+	err := result.Error
+	return errors.Is(err, gorm.ErrRecordNotFound), nil
+
 }
 
 // Get implements Persistence.
 func (m *Module) Get(ctx context.Context, out any) error {
-	panic("unimplemented")
+	return m.db.First(out).Error
 }
 
 // Migrate implements Persistence.
 func (m *Module) Migrate(obj interface{}) error {
-	panic("unimplemented")
+	return m.db.AutoMigrate(obj)
 }
 
 // Save implements Persistence.
 func (m *Module) Save(ctx context.Context, value any) error {
-	panic("unimplemented")
+	m.db.Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).Save(value)
+	return nil
 }
 
 func New() database.Persistence {
