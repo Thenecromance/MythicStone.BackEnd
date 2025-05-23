@@ -7,9 +7,9 @@ package mythic_dungeonservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	blizzardModule "MythicStone/modules/remote/blizzard"
 	scheduleModule "MythicStone/modules/schedule"
 	storageModule "MythicStone/modules/storage"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
 
 	"go.uber.org/fx"

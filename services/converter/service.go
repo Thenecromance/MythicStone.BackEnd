@@ -3,8 +3,8 @@ package converterservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/models/game_models"
-	blizzardModule "MythicStone/modules/remote/blizzard"
-	cnModule "MythicStone/modules/remote/cn"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
+	cnModule "MythicStone/modules/thirdparty/cn"
 	"MythicStone/services/converter/models"
 	"context"
 	"encoding/json"

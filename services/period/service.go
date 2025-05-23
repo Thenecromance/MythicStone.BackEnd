@@ -3,7 +3,7 @@ package periodservice
 
 import (
 	"MythicStone/Interface"
-	blizzardModule "MythicStone/modules/remote/blizzard"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
 	"encoding/json"
 	"sync"

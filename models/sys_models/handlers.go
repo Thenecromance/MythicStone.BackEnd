@@ -10,3 +10,9 @@ type Handlers struct {
 	Path    string
 	Handler gin.HandlerFunc /* any*/
 }
+
+type RouterGroup struct {
+	Prefix      string
+	Middlewares []gin.HandlerFunc
+	Routes      []Handlers
+}

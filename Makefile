@@ -19,7 +19,10 @@ build:
 	$(GOBUILD)  $(BUILDTAGS)  -o ./bin/server ./app/.
 
 service:
-	$(GOCMD) run $(DEVTAGS) ./app/. create service --name="$(name)"
+	$(GOCMD) run $(DEVTAGS) ./app/. create service $(name) -d="$(name)" -v=0.1.0
+
+module: 
+	$(GOCMD) run $(DEVTAGS) ./app/. create module $(name) -d="$(name)" -v=0.1.0
 
 git:
 	git add .

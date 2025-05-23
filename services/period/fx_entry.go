@@ -7,8 +7,8 @@ package periodservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	blizzardModule "MythicStone/modules/remote/blizzard"
 	scheduleModule "MythicStone/modules/schedule"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
 
 	"go.uber.org/fx"

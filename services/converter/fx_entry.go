@@ -3,8 +3,8 @@ package converterservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	blizzardModule "MythicStone/modules/remote/blizzard"
-	cnModule "MythicStone/modules/remote/cn"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
+	cnModule "MythicStone/modules/thirdparty/cn"
 	"context"
 
 	"go.uber.org/fx"

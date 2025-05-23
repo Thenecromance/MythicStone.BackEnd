@@ -3,15 +3,16 @@ package sync_playerservice
 
 import (
 	"MythicStone/Interface"
-	cnModule "MythicStone/modules/remote/cn"
 	"MythicStone/modules/system/Events"
+	cnModule "MythicStone/modules/thirdparty/cn"
 	playerservice "MythicStone/services/player"
 	pmodel "MythicStone/services/player/model"
 	"MythicStone/services/sync_player/model"
 	"context"
-	"gorm.io/gorm"
 	"strings"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 type Service struct {

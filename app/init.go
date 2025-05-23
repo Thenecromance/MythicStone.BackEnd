@@ -1,19 +1,19 @@
 package main
 
 import (
-	blizzardModule "MythicStone/modules/remote/blizzard"
 	corsModule "MythicStone/modules/system/cors"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	sync_playerservice "MythicStone/services/sync_player"
 
-	cnModule "MythicStone/modules/remote/cn"
+	cnModule "MythicStone/modules/thirdparty/cn"
 
 	scheduleModule "MythicStone/modules/schedule"
 
 	storageModule "MythicStone/modules/storage"
 
-	mysqlModule "MythicStone/modules/system/mysql"
+	mysqlModule "MythicStone/modules/database/mysql"
 
-	redisModule "MythicStone/modules/system/redis"
+	redisModule "MythicStone/modules/database/redis"
 
 	jwtModule "MythicStone/modules/system/jwt"
 

@@ -2,9 +2,9 @@ package blizzardModule
 
 import (
 	"MythicStone/Interface"
-	data "MythicStone/modules/remote/blizzard/api/wow/DataService"
-	profile "MythicStone/modules/remote/blizzard/api/wow/ProfileService"
-	"MythicStone/modules/remote/blizzard/helper"
+	data "MythicStone/modules/thirdparty/blizzard/api/wow/DataService"
+	profile "MythicStone/modules/thirdparty/blizzard/api/wow/ProfileService"
+	"MythicStone/modules/thirdparty/blizzard/helper"
 	"context"
 	"fmt"
 	"net/http"

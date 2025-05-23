@@ -3,7 +3,7 @@ package cnModule
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	"MythicStone/modules/remote/cn/helper"
+	"MythicStone/modules/thirdparty/cn/helper"
 	"context"
 
 	"go.uber.org/fx"

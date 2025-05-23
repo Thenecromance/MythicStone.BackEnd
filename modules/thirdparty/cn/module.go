@@ -2,8 +2,8 @@ package cnModule
 
 import (
 	"MythicStone/Interface"
-	"MythicStone/modules/remote/cn/helper"
-	responseModel "MythicStone/modules/remote/cn/model"
+	"MythicStone/modules/thirdparty/cn/helper"
+	responseModel "MythicStone/modules/thirdparty/cn/model"
 	"context"
 	"encoding/json"
 	"io"

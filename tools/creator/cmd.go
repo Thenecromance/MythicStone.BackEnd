@@ -6,95 +6,147 @@ package creator
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"text/template"
 
 	"github.com/spf13/cobra"
 )
 
+// TemplateConfig 模板配置
+type TemplateConfig struct {
+	PackageName string
+	Path        string
+	Description string
+	Version     string
+}
+
 var (
 	Command = &cobra.Command{
 		Use:   "create",
-		Short: "auto generate code",
-		Long:  `auto generate service or module's base code struct`,
-		Run: func(cmd *cobra.Command, args []string) {
-
-		},
+		Short: "Code generation tool",
+		Long:  `Automatically generate service or module base code structure`,
 	}
 
-	serviceCommand = &cobra.Command{
-		Use:   "service",
-		Short: "auto create the service's base file structure",
-		Run: func(cmd *cobra.Command, args []string) {
-			mkService()
-			for name, tmpl := range file_tmpl {
-				parseTmpl("services", name, tmpl)
-			}
-
-		},
+	serviceCmd = &cobra.Command{
+		Use:   "service <name>",
+		Short: "Create a new service",
+		Args:  cobra.ExactArgs(1),
+		Run:   createService,
 	}
 
-	moduleCommand = &cobra.Command{
-		Use:   "module",
-		Short: "auto create the module's base file structure",
-		Run: func(cmd *cobra.Command, args []string) {
-			mkModule()
-		},
+	moduleCmd = &cobra.Command{
+		Use:   "module <name>",
+		Short: "Create a new module",
+		Args:  cobra.ExactArgs(1),
+		Run:   createModule,
 	}
-)
 
-var (
-	name string
+	// 全局配置
+	description string
+	version     string
 )
 
 func init() {
-	{
-		Command.AddCommand(serviceCommand)
-		serviceCommand.PersistentFlags().StringVarP(&name, "name", "n", "", "name of the service")
-	}
-	{
-		Command.AddCommand(moduleCommand)
-		moduleCommand.PersistentFlags().StringVarP(&name, "name", "n", "", "name of the module")
-	}
+	// 添加公共flag
+	Command.PersistentFlags().StringVarP(&description, "desc", "d", "", "Description of the component")
+	Command.PersistentFlags().StringVarP(&version, "version", "v", "1.0.0", "Version of the component")
+
+	// 注册子命令
+	Command.AddCommand(serviceCmd)
+	Command.AddCommand(moduleCmd)
 }
 
-func mkModule() {
-	mkdir("module")
-}
-func mkService() {
-	mkdir("services")
-}
-func mkdir(path string) {
-	// Implement the logic to create a directory
-	folderPath := fmt.Sprintf("./%s/%s", path, name)
-	fmt.Printf("Creating directory: %s\n", folderPath)
-	os.MkdirAll(folderPath, os.ModePerm)
-}
+// createService 创建服务
+func createService(cmd *cobra.Command, args []string) {
+	name := args[0]
+	basePath := filepath.Join("services", name)
 
-func parseTmpl(folder, fileName, tmpl string) {
-	t, err := template.New("tmpl").Parse(tmpl)
-	if err != nil {
-		fmt.Printf("Error parsing template: %v\n", err)
-		return
+	// 创建目录结构
+	if err := createDir(basePath); err != nil {
+		exitWithError(err)
 	}
 
-	filePath := fmt.Sprintf("./%s/%s/%s", folder, name, fileName)
+	// 准备模板数据
+	data := TemplateConfig{
+		PackageName: name,
+		Path:        basePath,
+		Description: description,
+		Version:     version,
+	}
+
+	// 生成服务文件
+	for filename, tmpl := range FileTemplates {
+		if err := generateFile(basePath, filename, tmpl, data); err != nil {
+			exitWithError(fmt.Errorf("generate %s failed: %w", filename, err))
+		}
+	}
+
+	fmt.Printf("Service '%s' created successfully in %s\n", name, basePath)
+}
+
+// createModule 创建模块
+func createModule(cmd *cobra.Command, args []string) {
+	name := args[0]
+	basePath := filepath.Join("modules", name)
+
+	// 创建目录结构
+	if err := createDir(basePath); err != nil {
+		exitWithError(err)
+	}
+
+	// 准备模板数据
+	data := TemplateConfig{
+		PackageName: name,
+		Path:        basePath,
+		Description: description,
+		Version:     version,
+	}
+
+	// 生成模块文件
+	for filename, tmpl := range ModuleTemplates {
+		if err := generateFile(basePath, filename, tmpl, data); err != nil {
+			exitWithError(fmt.Errorf("generate %s failed: %w", filename, err))
+		}
+	}
+
+	fmt.Printf("Module '%s' created successfully in %s\n", name, basePath)
+}
+
+// createDir 创建目录
+func createDir(path string) error {
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		return fmt.Errorf("directory %s already exists", path)
+	}
+
+	if err := os.MkdirAll(path, 0755); err != nil {
+		return fmt.Errorf("failed to create directory: %w", err)
+	}
+	return nil
+}
+
+// generateFile 生成文件
+func generateFile(basePath, filename, tmplContent string, data TemplateConfig) error {
+	filePath := filepath.Join(basePath, filename)
 	file, err := os.Create(filePath)
 	if err != nil {
-		fmt.Printf("Error creating file: %v\n", err)
-		return
+		return err
 	}
 	defer file.Close()
 
-	err = t.Execute(file, map[string]string{
-		"Path":        filePath,
-		"PackageName": name,
-	})
+	tmpl, err := template.New(filename).Parse(tmplContent)
 	if err != nil {
-		fmt.Printf("Error executing template: %v\n", err)
-		return
+		return err
 	}
 
-	fmt.Printf("Template written to %s\n", filePath)
+	if err := tmpl.Execute(file, data); err != nil {
+		return err
+	}
+
+	return nil
 }
 
-//go run . create service -n name
+// exitWithError 输出错误并退出
+func exitWithError(err error) {
+	fmt.Printf("Error: %v\n", err)
+	os.Exit(1)
+}

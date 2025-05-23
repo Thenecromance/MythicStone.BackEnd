@@ -6,9 +6,9 @@ package playerservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	cnModule "MythicStone/modules/remote/cn"
 	storageModule "MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
+	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"

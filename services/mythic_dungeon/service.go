@@ -4,14 +4,15 @@ package mythic_dungeonservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	blizzardModule "MythicStone/modules/remote/blizzard"
 	storageModule "MythicStone/modules/storage"
+	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"MythicStone/services/mythic_dungeon/model"
 	"context"
 	"encoding/json"
-	"github.com/robfig/cron/v3"
 	"sync"
 	"time"
+
+	"github.com/robfig/cron/v3"
 )
 
 type Service struct {

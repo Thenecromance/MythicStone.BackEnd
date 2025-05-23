@@ -3,15 +3,15 @@ package blizzardModule
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
-	"MythicStone/modules/remote/blizzard/helper"
 	scheduleModule "MythicStone/modules/schedule"
+	"MythicStone/modules/thirdparty/blizzard/helper"
 	"context"
 
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
 
-	data "MythicStone/modules/remote/blizzard/api/wow/DataService"
-	profile "MythicStone/modules/remote/blizzard/api/wow/ProfileService"
+	data "MythicStone/modules/thirdparty/blizzard/api/wow/DataService"
+	profile "MythicStone/modules/thirdparty/blizzard/api/wow/ProfileService"
 )
 
 func init() {
