@@ -25,7 +25,7 @@ type Params struct {
 	Lc fx.Lifecycle
 
 	Api     *blizzardModule.Module
-	Storage *storage.Storage
+	Storage storage.Storage
 	Cron    *scheduleModule.Module
 }
 type Result struct {

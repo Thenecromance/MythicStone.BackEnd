@@ -17,6 +17,7 @@ func initApp() {
 	if err := viper.ReadInConfig(); err != nil {
 		panic(fmt.Errorf("读取配置失败: %s", err))
 	}
+
 	defer global.Clear()
 	options := []fx.Option{
 		fx.Provide(

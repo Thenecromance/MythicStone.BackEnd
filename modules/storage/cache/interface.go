@@ -8,4 +8,6 @@ type Cache interface {
 	Set(key string, value []byte, ttl time.Duration) error
 	MGet(keys ...string) (map[string][]byte, error)
 	MSet(items map[string][]byte, ttl time.Duration) error
+
+	Index() int // decide the load sequence
 }

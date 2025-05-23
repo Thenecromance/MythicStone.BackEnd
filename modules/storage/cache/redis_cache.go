@@ -1,8 +1,8 @@
 package cache
 
 import (
-	"MythicStone/modules/storage/cache/compressor"
-	"context"
+	"MythicStone/modules/system/logger"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
@@ -22,9 +22,28 @@ func redisConfig() {
 }
 
 type RedisCache struct {
-	compressor compressor.Compressor
-	client     *redis.Client
-	prefix     string
+	client *redis.Client
+	prefix string
+}
+
+// Get implements Cache.
+func (r *RedisCache) Get(key string) ([]byte, error) {
+	panic("unimplemented")
+}
+
+// MGet implements Cache.
+func (r *RedisCache) MGet(keys ...string) (map[string][]byte, error) {
+	panic("unimplemented")
+}
+
+// MSet implements Cache.
+func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
+	panic("unimplemented")
+}
+
+// Set implements Cache.
+func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
+	panic("unimplemented")
 }
 
 func (r *RedisCache) Enable() bool {
@@ -34,19 +53,9 @@ func (r *RedisCache) Index() int {
 	return viper.GetInt("cache.redis.index")
 }
 
-func (r *RedisCache) Get(ctx context.Context, key string) ([]byte, error) {
-	return r.client.Get(ctx, r.prefix+key).Bytes()
-}
-
-func Redis() *RedisCache {
-	return RedisWithCompress(nil)
-}
-
-func RedisWithCompress(compress compressor.Compressor) *RedisCache {
-	if compress == nil {
-		compress = compressor.JsonCompressor{}
-	}
+func Redis() Cache {
 	if !viper.GetBool("cache.redis.enable") {
+		logger.GetLoggerByName("cache").Info("Redis cache is not enabled")
 		return nil
 	}
 
@@ -57,8 +66,8 @@ func RedisWithCompress(compress compressor.Compressor) *RedisCache {
 	})
 
 	return &RedisCache{
-		compressor: compress,
-		client:     cli,
-		prefix:     viper.GetString("cache.redis.prefix"),
+
+		client: cli,
+		prefix: viper.GetString("cache.redis.prefix"),
 	}
 }

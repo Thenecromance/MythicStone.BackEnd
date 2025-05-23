@@ -5,7 +5,6 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/global"
 	"MythicStone/modules/storage"
-	storageModule "MythicStone/modules/storage"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"MythicStone/services/mythic_dungeon/model"
 	"context"
@@ -36,7 +35,7 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-func New(api *blizzardModule.Module, logger Interface.Logger, storage *storageModule.Module) *Service {
+func New(api *blizzardModule.Module, logger Interface.Logger, storage storage.Storage) *Service {
 	storage.Migrate(&model.Dungeon{}) // migrate the dungeon table
 	return &Service{
 		api:     api,
@@ -98,7 +97,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 			defer wg.Done()
 			s.updateDungeonDetails(ctx, dungeons[i]) // update each dungeon details
 
-			s.storage.Store(ctx, dungeons[i]) // store each dungeon details
+			s.storage.Set(ctx, "dungeon:"+dungeons[i].Name, dungeons[i]) // store each dungeon details
 		}(i)
 	}
 	return
@@ -128,7 +127,7 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 		return
 	}
 
-	defer s.storage.Store(ctx, dungeon)
+	defer s.storage.Set(ctx, dungeon)
 
 	dungeon.DungeonId = Data.Dungeon.Id
 	dungeon.MapId = Data.Map.Id

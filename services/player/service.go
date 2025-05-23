@@ -406,32 +406,3 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 	}
 	return
 }
-
-/*
-func (s *Service) BNetID(ctx context.Context, name string, realm string) int {
-	if name == "" || realm == "" {
-		s.logger.Warn("name or realm is empty")
-		return -1
-	}
-
-	if po := s.playerPO(ctx, name, realm); po == nil {
-		s.logger.Warnf("%s-%s not found", name, realm)
-		return -1
-	} else {
-		return po.BNetId
-	}
-}
-
-func (s *Service) RoleID(ctx context.Context, name string, realm string) int {
-	if name == "" || realm == "" {
-		s.logger.Warn("name or realm is empty")
-		return -1
-	}
-	po := s.playerPO(ctx, name, realm)
-	if po == nil {
-		s.logger.Warnf("%s-%s not found", name, realm)
-		return -1
-	}
-	return po.RoleId
-}
-*/

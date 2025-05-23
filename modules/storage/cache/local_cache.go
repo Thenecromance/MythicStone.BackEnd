@@ -1,7 +1,9 @@
 package cache
 
 import (
-	"MythicStone/modules/storage/cache/compressor"
+	"MythicStone/modules/system/logger"
+	"fmt"
+	"time"
 
 	"github.com/dgraph-io/ristretto/v2"
 	"github.com/spf13/viper"
@@ -17,21 +19,44 @@ func memoryConfig() {
 	viper.SetDefault("cache.memory.counters", 1e7)
 	viper.SetDefault("cache.memory.max_size", 500*1024*1024)
 	viper.SetDefault("cache.memory.buffer_items", 64)
-	viper.SetDefault("cache.memory.db", 0)
+
 }
 
 type MemoryCache struct {
-	cache      *ristretto.Cache[string, []byte]
-	compressor compressor.Compressor
+	cache *ristretto.Cache[string, []byte]
 }
 
-func Memory() *MemoryCache {
-	return MemoryWithCompressor(nil)
+// Get implements Cache.
+func (m *MemoryCache) Get(key string) ([]byte, error) {
+	m.cache.Get(key)
+	if value, ok := m.cache.Get(key); ok {
+		return value, nil
+	}
+	return nil, fmt.Errorf("key %s not found", key)
 }
 
-func MemoryWithCompressor(compress compressor.Compressor) *MemoryCache {
-	if compress == nil {
-		compress = compressor.JsonCompressor{}
+// MGet implements Cache.
+func (m *MemoryCache) MGet(keys ...string) (map[string][]byte, error) {
+	panic("unimplemented")
+}
+
+// MSet implements Cache.
+func (m *MemoryCache) MSet(items map[string][]byte, ttl time.Duration) error {
+	panic("unimplemented")
+}
+
+// Set implements Cache.
+func (m *MemoryCache) Set(key string, value []byte, ttl time.Duration) error {
+	if !m.cache.SetWithTTL(key, value, 0, ttl) {
+		return fmt.Errorf("failed to set key %s, origin buf is : %s", key, value)
+	}
+	return nil
+}
+
+func Memory() Cache {
+	if !viper.GetBool("cache.memory.enable") {
+		logger.GetLoggerByName("cache").Info("Memory cache is not enabled")
+		return nil
 	}
 
 	cache, err := ristretto.NewCache(&ristretto.Config[string, []byte]{
@@ -47,8 +72,7 @@ func MemoryWithCompressor(compress compressor.Compressor) *MemoryCache {
 	}
 
 	return &MemoryCache{
-		cache:      cache,
-		compressor: compress,
+		cache: cache,
 	}
 }
 

@@ -1,58 +1,92 @@
 package mysqlModule
 
+import (
+	"MythicStone/modules/system/logger"
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/spf13/viper"
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
+)
+
 func init() {
 	DefaultConfig()
 }
 
-type Module struct{}
-
-/* type Module struct {
-	log    *zap.SugaredLogger
-	client *gorm.DB
+type Module struct {
+	db *gorm.DB
 }
 
-func (m *Module) startup(ctx context.Context) error {
-	m.log.Info("Starting MySQL module...")
-	defer m.log.Info("MySQL module started")
+// BatchDelete implements Persistence.
+func (m *Module) BatchDelete(ctx context.Context, keys ...string) error {
+	panic("unimplemented")
+}
 
-	host := viper.GetString("mysql.host")
-	port := viper.GetInt("mysql.port")
-	user := viper.GetString("mysql.user")
-	password := viper.GetString("mysql.password")
-	dbname := viper.GetString("mysql.dbname")
+// BatchGet implements Persistence.
+func (m *Module) BatchGet(ctx context.Context, keys []string) (map[string][]byte, error) {
+	panic("unimplemented")
+}
+
+// BatchSet implements Persistence.
+func (m *Module) BatchSet(ctx context.Context, items map[string]interface{}, ttl time.Duration) error {
+	panic("unimplemented")
+}
+
+// Delete implements Persistence.
+func (m *Module) Delete(ctx context.Context, target any) error {
+	panic("unimplemented")
+}
+
+// Exists implements Persistence.
+func (m *Module) Exists(ctx context.Context, target any) (bool, error) {
+	panic("unimplemented")
+}
+
+// Get implements Persistence.
+func (m *Module) Get(ctx context.Context, out any) error {
+	panic("unimplemented")
+}
+
+// Migrate implements Persistence.
+func (m *Module) Migrate(obj interface{}) error {
+	panic("unimplemented")
+}
+
+// Save implements Persistence.
+func (m *Module) Save(ctx context.Context, value any) error {
+	panic("unimplemented")
+}
+
+func New() Persistence {
+	m := &Module{}
+	host := viper.GetString("db.mysql.host")
+	port := viper.GetInt("db.mysql.port")
+	user := viper.GetString("db.mysql.user")
+	password := viper.GetString("db.mysql.password")
+	dbname := viper.GetString("db.mysql.dbname")
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local", user, password, host, port, dbname)
-
+	logger.GetLoggerByName("sql").Debugf("MySQL DSN: %s", dsn)
 	var err error
-	dialector := mysql.New(mysql.Config{
+	dia := mysql.New(mysql.Config{
 		DSN: dsn, // data source name
-		// DefaultStringSize:         global.Setting.SQL.DefaultStringSize,         // default size for string fields
-		// DisableDatetimePrecision:  global.Setting.SQL.DisableDatetimePrecision,  // disable datetime precision, which not supported before MySQL 5.6
-		// DontSupportRenameIndex:    global.Setting.SQL.DontSupportRenameIndex,    // drop & create when rename index, rename index not supported before MySQL 5.7, MariaDB
-		// DontSupportRenameColumn:   global.Setting.SQL.DontSupportRenameColumn,   // `change` when rename column, rename column not supported before MySQL 8, MariaDB
-		// SkipInitializeWithVersion: global.Setting.SQL.SkipInitializeWithVersion, // auto configure based on currently MySQL version
 	})
 	cfg := &gorm.Config{
 		CreateBatchSize: 1000,
 	}
-	m.client, err = gorm.Open(dialector, cfg)
+	client, err := gorm.Open(dia, cfg)
 
-	return err
-}
-
-func (m *Module) stop(ctx context.Context) error {
-	m.log.Info("MySQL module stopped")
-	defer m.log.Info("MySQL module shutdown complete")
-	return nil
-}
-
-func New(lc fx.Lifecycle, ) *Module {
-	m := &Module{
-		log: logger.SugaredLogger(),
+	if err != nil {
+		logger.GetLogger().Error(err)
+		return nil
 	}
-	lc.Append(fx.Hook{
-		OnStart: m.startup,
-		OnStop:  m.stop,
-	})
+
+	client.Logger = &gormLogger{
+		l: logger.GetLoggerByName("sql"),
+	}
+	m.db = client
+
 	return m
+
 }
-*/
