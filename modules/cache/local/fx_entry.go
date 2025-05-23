@@ -5,28 +5,27 @@ package mem_cache
 
 import (
 	"MythicStone/global"
-	"MythicStone/modules/cache"
+	"MythicStone/modules/cache/factory"
 
 	"go.uber.org/fx"
 )
 
 func init() {
-	global.Providers = append(global.Providers, fx.Provide(FxNew))
-	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+	global.Providers = append(global.Providers,
+		fx.Provide(FxNew))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoke))
 }
 
 type Params struct {
 	fx.In
 }
 
-type Result struct {
-	fx.Out
-	Cache cache.Cache
-}
+func FxNew(p Params) *MemoryCache {
 
-func FxNew(p Params) (Result, error) {
 	persi := Memory()
-	return Result{Cache: persi}, nil
+	return persi
 }
 
-func Entry() interface{} { return nil }
+func Invoke(fc *factory.CacheFactory, mem *MemoryCache) {
+	fc.LoadCache(mem)
+}

@@ -1,7 +1,6 @@
 package mem_cache
 
 import (
-	"MythicStone/modules/cache"
 	"MythicStone/modules/system/logger"
 	"fmt"
 	"time"
@@ -54,7 +53,7 @@ func (m *MemoryCache) Set(key string, value []byte, ttl time.Duration) error {
 	return nil
 }
 
-func Memory() cache.Cache {
+func Memory() *MemoryCache {
 	if !viper.GetBool("cache.memory.enable") {
 		logger.GetLoggerByName("cache").Info("Memory cache is not enabled")
 		return nil

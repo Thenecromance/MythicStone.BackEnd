@@ -8,9 +8,8 @@ import (
 type Storage interface {
 	Get(ctx context.Context, key string, out interface{}) error
 	Set(ctx context.Context, key string, value interface{}, ttl time.Duration) error
-	BatchGet(ctx context.Context, keys []string) (map[string][]byte, error)
-	BatchSet(ctx context.Context, items map[string]interface{}, ttl time.Duration) error
-	Delete(ctx context.Context, keys ...string) error
+
+	Delete(ctx context.Context, objs ...any) error
 
 	Migrate(obj interface{}) error
 }

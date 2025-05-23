@@ -1,6 +1,7 @@
 package main
 
 import (
+	"MythicStone/modules/cache/factory"
 	mem_cache "MythicStone/modules/cache/local"
 	redis_cache "MythicStone/modules/cache/redis"
 	corsModule "MythicStone/modules/http/cors"
@@ -12,8 +13,9 @@ import (
 )
 
 var (
-	_ = mem_cache.MemoryCache{}
-	_ = redis_cache.RedisCache{}
+	_ = (*mem_cache.MemoryCache)(nil)
+	_ = (*redis_cache.RedisCache)(nil)
+	_ = (*factory.CacheFactory)(nil)
 )
 var (
 	_ = (*corsModule.Module)(nil)
@@ -24,7 +26,7 @@ var (
 	_ = (*cnModule.Module)(nil)
 	_ = (*blizzardModule.Module)(nil)
 
-	_ = (*storage.Storage)(nil)
+	_ = (storage.Storage)(nil)
 	_ = (*scheduleModule.Module)(nil)
 	_ = (*jwtModule.Module)(nil)
 )

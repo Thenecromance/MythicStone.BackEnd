@@ -29,7 +29,7 @@ func (u *UnifiedStorage) BatchSet(ctx context.Context, items map[string]interfac
 }
 
 // Delete implements Storage.
-func (u *UnifiedStorage) Delete(ctx context.Context, keys ...string) error {
+func (u *UnifiedStorage) Delete(ctx context.Context, keys ...any) error {
 	panic("unimplemented")
 }
 

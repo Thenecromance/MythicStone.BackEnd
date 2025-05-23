@@ -1,7 +1,6 @@
 package redis_cache
 
 import (
-	"MythicStone/modules/cache"
 	"MythicStone/modules/system/logger"
 	"time"
 
@@ -51,7 +50,7 @@ func (r *RedisCache) Index() int {
 	return viper.GetInt("cache.redis.index")
 }
 
-func Redis() cache.Cache {
+func Redis() *RedisCache {
 	if !viper.GetBool("cache.redis.enable") {
 		logger.GetLoggerByName("cache").Info("Redis cache is not enabled")
 		return nil

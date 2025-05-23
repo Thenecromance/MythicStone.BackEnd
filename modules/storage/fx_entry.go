@@ -2,9 +2,10 @@ package storage
 
 import (
 	"MythicStone/global"
+	"fmt"
 
-	"MythicStone/modules/cache"
 	"MythicStone/modules/cache/compressor"
+	"MythicStone/modules/cache/factory"
 	"MythicStone/modules/database"
 
 	"MythicStone/modules/system/logger"
@@ -14,7 +15,7 @@ import (
 
 func init() {
 	global.Providers = append(global.Providers, fx.Provide(FxNew))
-	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
 type Params struct {
@@ -22,7 +23,7 @@ type Params struct {
 	Lc         fx.Lifecycle
 	Db         database.Persistence  `optional:"true"`
 	Compressor compressor.Compressor `optional:"true"`
-	Caches     []cache.Cache
+	Caches     *factory.CacheFactory
 }
 
 type Result struct {
@@ -35,11 +36,13 @@ func FxNew(p Params) (Result, error) {
 	s := New(
 		logger.GetLoggerByName("storage"),
 		p.Compressor,
-		p.Caches,
+		p.Caches.GetAll(),
 		p.Db)
 
 	return Result{Storage: s}, nil
 }
 
 func Invoker(s Storage) {
+
+	fmt.Println("storage init")
 }
