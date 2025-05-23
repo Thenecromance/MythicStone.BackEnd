@@ -45,7 +45,7 @@ func (m *Module) stop(ctx context.Context) error {
 	return nil
 }
 
-func New(lc fx.Lifecycle, logger  Interface.LoggerModule) *Module {
+func New(lc fx.Lifecycle, ) *Module {
 	m := &Module{
 		log: logger.SugaredLogger(),
 	}

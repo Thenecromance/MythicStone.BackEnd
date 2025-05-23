@@ -4,10 +4,10 @@
 package playerservice
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
-	storageModule "MythicStone/modules/storage"
+	"MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
+	"MythicStone/modules/system/logger"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
@@ -24,9 +24,9 @@ func init() {
 
 type Params struct {
 	fx.In
-	Lc      fx.Lifecycle
-	Logger  Interface.LoggerModule
-	Storage *storageModule.Module
+	Lc fx.Lifecycle
+
+	Storage storage.Storage
 	CnApi   *cnModule.Module
 	Event   *Events.Module
 
@@ -40,7 +40,7 @@ type Result struct {
 
 func FxNew(p Params) (Result, error) {
 	s := &Service{
-		logger:    p.Logger.GetLoggerByName("PlayerService"),
+		logger:    logger.GetLoggerByName("PlayerService"),
 		storage:   p.Storage,
 		api:       p.CnApi,
 		converter: p.Converter,

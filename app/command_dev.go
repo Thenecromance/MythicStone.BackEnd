@@ -9,6 +9,9 @@ import (
 	"MythicStone/tools/creator"
 )
 
+// when build this app to production, the dev code will be ignored
+// also the build tools will be ignored too
+
 func init() {
 
 	global.RootCmd.AddCommand(creator.Command)

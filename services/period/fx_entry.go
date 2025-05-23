@@ -5,9 +5,9 @@
 package periodservice
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
 	scheduleModule "MythicStone/modules/schedule"
+	"MythicStone/modules/system/logger"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
 
@@ -21,10 +21,10 @@ func init() {
 
 type Params struct {
 	fx.In
-	Lc     fx.Lifecycle
-	Logger Interface.LoggerModule
-	Api    *blizzardModule.Module
-	Cron   *scheduleModule.Module
+	Lc fx.Lifecycle
+
+	Api  *blizzardModule.Module
+	Cron *scheduleModule.Module
 }
 
 type Result struct {
@@ -35,7 +35,7 @@ type Result struct {
 func FxNew(p Params) (Result, error) {
 	s := New()
 	s.api = p.Api
-	s.logger = p.Logger.GetLoggerByName("period")
+	s.logger = logger.GetLoggerByName("period")
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			s.updatePeriod()

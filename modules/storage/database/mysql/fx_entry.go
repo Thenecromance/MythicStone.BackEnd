@@ -1,8 +1,8 @@
 package mysqlModule
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
 	"fmt"
 
 	"go.uber.org/fx"
@@ -17,7 +17,7 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew( /*lc fx.Lifecycle,*/ logger Interface.LoggerModule) *gorm.DB {
+func FxNew( /*lc fx.Lifecycle,*/ ) *gorm.DB {
 	host := viper.GetString("db.mysql.host")
 	port := viper.GetInt("db.mysql.port")
 	user := viper.GetString("db.mysql.user")

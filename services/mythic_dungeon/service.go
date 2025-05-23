@@ -4,6 +4,7 @@ package mythic_dungeonservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/storage"
 	storageModule "MythicStone/modules/storage"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"MythicStone/services/mythic_dungeon/model"
@@ -18,7 +19,7 @@ import (
 type Service struct {
 	api           *blizzardModule.Module
 	logger        Interface.Logger
-	storage       *storageModule.Module
+	storage       storage.Storage
 	seasonDungeon []*model.Dungeon
 	allDungeons   []*model.Dungeon
 

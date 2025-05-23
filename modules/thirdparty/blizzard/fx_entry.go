@@ -1,9 +1,9 @@
 package blizzardModule
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
 	scheduleModule "MythicStone/modules/schedule"
+	"MythicStone/modules/system/logger"
 	"MythicStone/modules/thirdparty/blizzard/helper"
 	"context"
 
@@ -21,8 +21,8 @@ func init() {
 
 type Params struct {
 	fx.In
-	Lc       fx.Lifecycle
-	Logger   Interface.LoggerModule
+	Lc fx.Lifecycle
+
 	Schedule *scheduleModule.Module
 }
 
@@ -33,7 +33,7 @@ type Result struct {
 
 func FxNew(p Params) (Result, error) {
 	m := &Module{
-		logger: p.Logger.GetLoggerByName("bllizard api"),
+		logger: logger.GetLoggerByName("bllizard api"),
 		cli:    helper.NewRatedClient(),
 	}
 	m.region = viper.GetString(tag + ".region")

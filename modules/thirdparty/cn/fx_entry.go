@@ -1,8 +1,8 @@
 package cnModule
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
 	"MythicStone/modules/thirdparty/cn/helper"
 	"context"
 
@@ -16,8 +16,7 @@ func init() {
 
 type Params struct {
 	fx.In
-	Lc  fx.Lifecycle
-	Log Interface.LoggerModule
+	Lc fx.Lifecycle
 }
 
 type Result struct {
@@ -28,7 +27,7 @@ type Result struct {
 func FxNew(p Params) (Result, error) {
 	m := &Module{
 		cli:    helper.NewRatedClient(),
-		logger: p.Log.GetLoggerByName("netease api"),
+		logger: logger.GetLoggerByName("netease api"),
 	}
 	p.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {

@@ -30,6 +30,7 @@ var InitConfigCommand = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		log.Println("Initializing configuration file...")
 		viper.SetConfigType("dev.yaml")
+
 		viper.SafeWriteConfig()
 		//viper.WriteConfig()
 	},

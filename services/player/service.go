@@ -4,7 +4,7 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/helper"
 	"MythicStone/models/game_models"
-	storageModule "MythicStone/modules/storage"
+	"MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
@@ -24,7 +24,7 @@ type Service struct {
 	logger    Interface.Logger
 	api       *cnModule.Module
 	converter *converterservice.Service
-	storage   *storageModule.Module
+	storage   storage.Storage
 	event     *Events.Module
 
 	poLRU        gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)

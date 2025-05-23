@@ -242,14 +242,3 @@ var FileTemplates = map[string]string{
 	"service_test.go": serviceTestTmpl,
 	"doc.go":          docTmpl,
 }
-
-/* // GetTemplate 获取指定名称的模板
-func GetTemplate(name string) (*template.Template, error) {
-	content, ok := FileTemplates[name]
-	if !ok {
-		return nil, fmt.Errorf("template %s not found", name)
-	}
-
-	return template.New(name).Parse(content)
-}
-*/

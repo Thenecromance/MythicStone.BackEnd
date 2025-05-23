@@ -1,8 +1,8 @@
 package converterservice
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	"context"
@@ -19,7 +19,6 @@ type Params struct {
 	fx.In
 
 	Lc    fx.Lifecycle
-	Log   Interface.LoggerModule
 	Api   *blizzardModule.Module
 	CnApi *cnModule.Module
 }
@@ -32,7 +31,7 @@ type Result struct {
 
 func FxNew(p Params) (Result, error) {
 	s := &Service{
-		logger: p.Log.GetLoggerByName("converter"),
+		logger: logger.GetLoggerByName("converter"),
 		api:    p.Api,
 		cnapi:  p.CnApi,
 	}

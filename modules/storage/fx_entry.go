@@ -1,46 +1,25 @@
-package storageModule
+package storage
 
 import (
-	"MythicStone/Interface"
-	"MythicStone/global"
+	"MythicStone/modules/storage/cache/compressor"
 
-	"github.com/redis/go-redis/v9"
 	"go.uber.org/fx"
-	"gorm.io/gorm"
 )
-
-func init() {
-	global.Providers = append(global.Providers, fx.Provide(FxNew))
-	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
-}
 
 type Params struct {
 	fx.In
-	Lc    fx.Lifecycle
-	Log   Interface.LoggerModule
-	DB    *gorm.DB
-	Redis *redis.Client `optional:"true"`
+	Lc         fx.Lifecycle
+	Compressor compressor.Compressor `optional:"true"`
 }
+
 type Result struct {
 	fx.Out
-	Module *Module
+	Storage Storage
 }
 
 func FxNew(p Params) (Result, error) {
 
-	storage := &Module{
-		logger: p.Log.GetLoggerByName("storage"),
-		db:     p.DB,
-	}
-	if p.Redis != nil {
-		storage.redis = p.Redis
-	} else {
-		storage.logger.Warn("Redis not set, using db only")
-	}
+	s := New(nil, p.Compressor)
 
-	p.Lc.Append(fx.Hook{
-		OnStart: storage.onStart,
-		OnStop:  storage.onStop,
-	})
-	return Result{Module: storage}, nil
+	return Result{Storage: s}, nil
 }

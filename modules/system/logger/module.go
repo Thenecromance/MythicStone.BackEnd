@@ -1,4 +1,4 @@
-package zapModule
+package logger
 
 import (
 	"MythicStone/Interface"
@@ -12,6 +12,8 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
+var instance *Module
+
 type Module struct {
 	logger *zap.Logger
 	sugar  *zap.SugaredLogger
@@ -19,13 +21,11 @@ type Module struct {
 
 // Logger returns the underlying zap.Logger instance.
 func (m *Module) Logger() *zap.Logger {
-
 	return m.logger
 }
 
 // SugaredLogger returns the zap.SugaredLogger instance for structured logging.
 func (m *Module) SugaredLogger() *zap.SugaredLogger {
-
 	return m.sugar
 }
 
@@ -84,9 +84,6 @@ func parseLevel(level string) zapcore.Level {
 }
 
 func (m *Module) onStart(ctx context.Context) error {
-	if err := viper.ReadInConfig(); err != nil {
-		panic(fmt.Errorf("读取配置失败: %s", err))
-	}
 
 	var config struct {
 		Logger struct {
@@ -132,13 +129,18 @@ func (m *Module) onStart(ctx context.Context) error {
 	return nil
 }
 
-// onStop ensures that the logger resources are properly flushed and closed.
-func (m *Module) onStop(ctx context.Context) (err error) {
-	/*	if err = m.logger.Sync(); err != nil {
-			return
-		}
-		if err = m.sugar.Sync(); err != nil {
-			return
-		}*/
-	return
+func GetLogger() Interface.Logger {
+	if instance == nil {
+		instance = &Module{}
+		instance.onStart(context.Background())
+	}
+	return instance.GetLogger()
+}
+
+func GetLoggerByName(name string) Interface.Logger {
+	if instance == nil {
+		instance = &Module{}
+		instance.onStart(context.Background())
+	}
+	return instance.GetLoggerByName(name)
 }

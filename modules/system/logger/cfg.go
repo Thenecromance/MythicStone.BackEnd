@@ -1,4 +1,4 @@
-package zapModule
+package logger
 
 import "github.com/spf13/viper"
 

@@ -4,7 +4,7 @@
 package engine
 
 import (
-	zapModule "MythicStone/modules/system/zap"
+	"MythicStone/modules/system/logger"
 	"context"
 	"net/http"
 
@@ -12,7 +12,7 @@ import (
 	"go.uber.org/fx"
 )
 
-func FxNew(lc fx.Lifecycle, logger *zapModule.Module) *Engine {
+func FxNew(lc fx.Lifecycle) *Engine {
 	e := &Engine{
 		router: gin.Default(),
 		srv: &http.Server{

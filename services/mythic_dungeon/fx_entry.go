@@ -5,10 +5,10 @@
 package mythic_dungeonservice
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
 	scheduleModule "MythicStone/modules/schedule"
-	storageModule "MythicStone/modules/storage"
+	"MythicStone/modules/storage"
+	"MythicStone/modules/system/logger"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
 
@@ -25,8 +25,7 @@ type Params struct {
 	Lc fx.Lifecycle
 
 	Api     *blizzardModule.Module
-	Storage *storageModule.Module
-	Logger  Interface.LoggerModule
+	Storage *storage.Storage
 	Cron    *scheduleModule.Module
 }
 type Result struct {
@@ -37,7 +36,7 @@ type Result struct {
 func FxNew(p Params) (Result, error) {
 	s := New(
 		p.Api,
-		p.Logger.GetLoggerByName("dungeon service"),
+		logger.GetLoggerByName("dungeon service"),
 		p.Storage,
 	)
 

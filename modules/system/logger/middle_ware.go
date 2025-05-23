@@ -1,8 +1,10 @@
-package zapModule
+package logger
 
 import (
-	"github.com/gin-gonic/gin"
+	"context"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 func (m *Module) MiddleWare() gin.HandlerFunc {
@@ -18,4 +20,13 @@ func (m *Module) MiddleWare() gin.HandlerFunc {
 
 		m.sugar.Infof("[%s][%s][%d]cost %s", c.Request.URL.Path, c.Request.Method, status, latency)
 	}
+}
+
+func MiddleWare() gin.HandlerFunc {
+	if instance == nil {
+		instance = &Module{}
+		instance.onStart(context.Background())
+	}
+
+	return instance.MiddleWare()
 }
