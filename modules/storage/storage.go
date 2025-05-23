@@ -2,9 +2,9 @@ package storage
 
 import (
 	"MythicStone/Interface"
-	"MythicStone/modules/storage/cache"
-	"MythicStone/modules/storage/cache/compressor"
-	mysqlModule "MythicStone/modules/storage/database/mysql"
+	"MythicStone/modules/cache"
+	"MythicStone/modules/cache/compressor"
+	"MythicStone/modules/database"
 	"context"
 	"time"
 )
@@ -12,7 +12,7 @@ import (
 type UnifiedStorage struct {
 	logger      Interface.Logger
 	cache       []cache.Cache
-	persistence Persistence
+	persistence database.Persistence
 
 	encoding compressor.Compressor
 	// queue       Queue
@@ -46,6 +46,9 @@ func (u *UnifiedStorage) Set(ctx context.Context, key string, value interface{},
 	}
 	// local storage
 	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
 		if err := c.Set(key, buf, ttl); err != nil {
 			return err
 		}
@@ -67,24 +70,44 @@ func (u *UnifiedStorage) Migrate(obj interface{}) error {
 	return u.persistence.Migrate(obj)
 }
 
-func New(logger Interface.Logger, compress compressor.Compressor) Storage {
+func removeNilPtr(s []cache.Cache) []cache.Cache {
+	// Remove nil pointers from the slice
+	var result []cache.Cache
+	for _, c := range s {
+		if c != nil {
+			result = append(result, c)
+		}
+	}
+	return result
+}
+
+func New(
+	logger Interface.Logger,
+	compress compressor.Compressor,
+	cacheProviders []cache.Cache,
+	persi database.Persistence,
+) Storage {
+	logger.Info("storage module is loaded")
 	if compress == nil {
 		compress = compressor.MsgPackCompressor{}
 	}
-
+	for i, c := range cacheProviders {
+		logger.Infof("cache %d: %s", i, c)
+	}
 	s := &UnifiedStorage{
-		logger:   logger,
-		cache:    make([]cache.Cache, 2),
-		encoding: compress,
+		logger:      logger,
+		cache:       make([]cache.Cache, 2),
+		encoding:    compress,
+		persistence: persi,
 	}
 
-	if memory := cache.Memory(); memory != nil {
-		s.cache[memory.Index()] = memory
+	for _, cc := range cacheProviders {
+		if cc == nil {
+			continue
+		}
+		s.cache[cc.Index()] = cc // cache sequence just let the config file to control it
 	}
-
-	if redis := cache.Redis(); redis != nil {
-		s.cache[redis.Index()] = redis
-	}
-	s.persistence = mysqlModule.New()
+	//resize cache , to transform [nil, nil, memory , nil, redis] to [memory, redis]
+	s.cache = removeNilPtr(s.cache)
 	return s
 }

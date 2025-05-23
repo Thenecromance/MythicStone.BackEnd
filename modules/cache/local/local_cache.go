@@ -1,6 +1,7 @@
-package cache
+package mem_cache
 
 import (
+	"MythicStone/modules/cache"
 	"MythicStone/modules/system/logger"
 	"fmt"
 	"time"
@@ -53,12 +54,12 @@ func (m *MemoryCache) Set(key string, value []byte, ttl time.Duration) error {
 	return nil
 }
 
-func Memory() Cache {
+func Memory() cache.Cache {
 	if !viper.GetBool("cache.memory.enable") {
 		logger.GetLoggerByName("cache").Info("Memory cache is not enabled")
 		return nil
 	}
-
+	logger.GetLoggerByName("cache").Info("Memory cache is loaded")
 	cache, err := ristretto.NewCache(&ristretto.Config[string, []byte]{
 		NumCounters: viper.GetInt64("cache.memory.counters"), // 10 million keys
 		MaxCost:     viper.GetInt64("cache.memory.max_size"), // 500MB

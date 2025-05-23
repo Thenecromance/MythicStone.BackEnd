@@ -14,9 +14,6 @@ import (
 var app *fx.App
 
 func initApp() {
-	if err := viper.ReadInConfig(); err != nil {
-		panic(fmt.Errorf("读取配置失败: %s", err))
-	}
 
 	defer global.Clear()
 	options := []fx.Option{
@@ -32,11 +29,16 @@ func initApp() {
 }
 
 func RunServer(cmd *cobra.Command, args []string) {
+	if err := viper.ReadInConfig(); err != nil {
+		panic(fmt.Errorf("读取配置失败: %s", err))
+	}
 	initApp()
+	defer viper.WriteConfig()
 	if err := app.Err(); err != nil {
 		log.Fatal(err)
 	}
 	app.Run()
+
 }
 
 func main() {

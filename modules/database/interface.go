@@ -1,4 +1,4 @@
-package mysqlModule
+package database
 
 import (
 	"context"
@@ -16,5 +16,5 @@ type Persistence interface {
 	BatchGet(ctx context.Context, keys []string) (map[string][]byte, error)
 	BatchDelete(ctx context.Context, keys ...string) error
 
-	Migrate(obj interface{}) error
+	Migrate(obj any) error
 }

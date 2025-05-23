@@ -1,6 +1,7 @@
 package mysqlModule
 
 import (
+	"MythicStone/modules/storage/database"
 	"MythicStone/modules/system/logger"
 	"context"
 	"fmt"
@@ -59,7 +60,7 @@ func (m *Module) Save(ctx context.Context, value any) error {
 	panic("unimplemented")
 }
 
-func New() Persistence {
+func New() database.Persistence {
 	m := &Module{}
 	host := viper.GetString("db.mysql.host")
 	port := viper.GetInt("db.mysql.port")
@@ -76,7 +77,6 @@ func New() Persistence {
 		CreateBatchSize: 1000,
 	}
 	client, err := gorm.Open(dia, cfg)
-
 	if err != nil {
 		logger.GetLogger().Error(err)
 		return nil
