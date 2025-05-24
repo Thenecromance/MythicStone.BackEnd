@@ -5,14 +5,15 @@
 package sync_playerservice
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/database"
 	scheduleModule "MythicStone/modules/schedule"
 	"MythicStone/modules/system/Events"
+	"MythicStone/modules/system/logger"
 	playerservice "MythicStone/services/player"
 	"MythicStone/services/sync_player/model"
+
 	"go.uber.org/fx"
-	"gorm.io/gorm"
 )
 
 //----------------------------------------------------------------------------------
@@ -29,9 +30,8 @@ type Params struct {
 	Lc fx.Lifecycle
 	/* add what you need in here */
 
-	Logger        Interface.LoggerModule
 	Playerservice *playerservice.Service
-	Db            *gorm.DB
+	Db            database.Persistence
 	Event         *Events.Module
 	Scheduler     *scheduleModule.Module
 }
@@ -42,8 +42,8 @@ type Result struct {
 }
 
 func FxNew(p Params) (Result, error) {
-	p.Db.AutoMigrate(&model.PendingToSync{}, &model.PendingToSync{})
-	s := New(p.Playerservice, p.Logger.GetLoggerByName("sync_player"), p.Db, p.Event)
+	p.Db.GetDB().AutoMigrate(&model.PendingToSync{})
+	s := New(p.Playerservice, logger.GetLoggerByName("sync_player"), p.Db.GetDB(), p.Event)
 	p.Scheduler.AddSchedule("0 0 5 * * 4", s.jobUpdateDataInDB)
 
 	p.Lc.Append(fx.Hook{

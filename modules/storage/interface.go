@@ -12,4 +12,6 @@ type Storage interface {
 	Delete(ctx context.Context, objs ...any) error
 
 	Migrate(obj interface{}) error
+
+	GetDB() any
 }

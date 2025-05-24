@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/bluele/gcache"
+	"gorm.io/gorm"
 )
 
 type Service struct {
@@ -206,15 +207,15 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 				slug := s.converter.ServerNameToSlug(realm)
 				target.Name = name
 				target.Realm = slug
-				exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
+				// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
+				err := s.storage.Get(ctx, target.Key(), target)
 
 				// hope this block code will never be triggered
 				if err != nil {
 					s.logger.Errorf("error checking existence: %v", err)
 					return nil
 				}
-
-				if !exists {
+				if target.BNetId == 0 && target.RoleId == 0 {
 					return nil
 				}
 
@@ -245,7 +246,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		// store the object to local storage
 		go func() {
-			if err := s.storage.Set(ctx, po.Key(), po); err != nil {
+			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
 			}
 		}()
@@ -256,7 +257,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
 		// store the object to local storage
 		go func() {
-			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTimer); err != nil {
+			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
 			}
 		}()
@@ -268,7 +269,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
 	dto = po.ToDTO()
 
-	other, err := po.FindOtherUsers(ctx, s.storage.GetDB())
+	other, err := po.FindOtherUsers(ctx, s.storage.GetDB().(*gorm.DB))
 
 	dto.Realm = s.converter.ServerSlugToName(po.Realm)
 	dto.Class = s.converter.ClassIdToName(po.Class)
@@ -347,7 +348,7 @@ type MythicStoneDB map[string]PlayerData // 服务器名 -> 玩家数据
 func (s *Service) BuildLuaTable(ctx context.Context) {
 	var allplayers []model.Character
 	LuaTableType := make(MythicStoneDB)
-	s.storage.GetDB().Where("level  = 80 and allow = 1").Find(&allplayers)
+	s.storage.GetDB().(*gorm.DB).Where("level  = 80 and allow = 1").Find(&allplayers)
 	cnt := len(allplayers)
 	/*for i, player := range allplayers {
 		d := s.buildPlayerDTO(ctx, &player)

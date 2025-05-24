@@ -5,7 +5,7 @@ package redis_cache
 
 import (
 	"MythicStone/global"
-	"MythicStone/modules/cache/factory"
+	factory "MythicStone/modules/factories"
 
 	"go.uber.org/fx"
 )

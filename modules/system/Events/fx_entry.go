@@ -1,8 +1,9 @@
 package Events
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
+
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/pubsub/gochannel"
 	"go.uber.org/fx"
@@ -15,7 +16,6 @@ func init() {
 
 type Params struct {
 	fx.In
-	Logger Interface.LoggerModule
 }
 type Result struct {
 	fx.Out
@@ -24,7 +24,7 @@ type Result struct {
 
 func FxNew(p Params) Result {
 	m := &Module{
-		logger: p.Logger.GetLoggerByName("events"),
+		logger: logger.GetLoggerByName("events"),
 		channel: gochannel.NewGoChannel(
 			gochannel.Config{},
 			watermill.NewStdLogger(true, true),

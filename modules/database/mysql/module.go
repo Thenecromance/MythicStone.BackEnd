@@ -40,7 +40,7 @@ func (m *Module) BatchSet(ctx context.Context, items map[string]interface{}, ttl
 
 // Delete implements Persistence.
 func (m *Module) Delete(ctx context.Context, target any) error {
-	return m.db.Delete(target).Error
+	return m.db.WithContext(ctx).Delete(target).Error
 }
 
 // Exists implements Persistence.
@@ -49,7 +49,7 @@ func (m *Module) Exists(ctx context.Context, target any) (bool, error) {
 		return false, nil
 	}
 	return true, nil */
-	result := m.db.First(target)
+	result := m.db.WithContext(ctx).First(target)
 	err := result.Error
 	return errors.Is(err, gorm.ErrRecordNotFound), nil
 
@@ -57,7 +57,7 @@ func (m *Module) Exists(ctx context.Context, target any) (bool, error) {
 
 // Get implements Persistence.
 func (m *Module) Get(ctx context.Context, out any) error {
-	return m.db.First(out).Error
+	return m.db.WithContext(ctx).First(out).Error
 }
 
 // Migrate implements Persistence.
@@ -67,10 +67,15 @@ func (m *Module) Migrate(obj interface{}) error {
 
 // Save implements Persistence.
 func (m *Module) Save(ctx context.Context, value any) error {
-	m.db.Clauses(clause.OnConflict{
+	m.db.WithContext(ctx).Clauses(clause.OnConflict{
 		UpdateAll: true,
 	}).Save(value)
+
 	return nil
+}
+
+func (m *Module) GetDB() *gorm.DB {
+	return m.db
 }
 
 func New() database.Persistence {

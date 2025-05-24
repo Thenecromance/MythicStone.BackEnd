@@ -9,10 +9,12 @@ import (
 	"MythicStone/services/mythic_dungeon/model"
 	"context"
 	"encoding/json"
+	"fmt"
 	"sync"
 	"time"
 
 	"github.com/robfig/cron/v3"
+	"gorm.io/gorm"
 )
 
 type Service struct {
@@ -56,7 +58,7 @@ func (s *Service) syncFromStorage(ctx context.Context) (ok bool) {
 	// load one by one, THAT'S FUCKING STUPID!!!!!!!!!!! WHAT I'M I DOING THIS SYSTEM!!!!!!!FUCK
 
 	// get all dungeons from storage
-	if err := s.storage.GetDB().Find(&s.allDungeons).Error; err != nil {
+	if err := s.storage.GetDB().(*gorm.DB).Find(&s.allDungeons).Error; err != nil {
 		s.logger.Errorf("failed to get dungeons from storage: %v", err)
 		return false
 	}
@@ -66,7 +68,7 @@ func (s *Service) syncFromStorage(ctx context.Context) (ok bool) {
 	}
 
 	// if dungeon last update time has passed the cache time, then update the dungeon
-	if s.allDungeons[0].Updated+global.DungeonCacheTimer.Milliseconds() < time.Now().UnixMilli() {
+	if s.allDungeons[0].Updated+global.DungeonCacheTime.Milliseconds() < time.Now().UnixMilli() {
 		return false
 	}
 
@@ -97,7 +99,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 			defer wg.Done()
 			s.updateDungeonDetails(ctx, dungeons[i]) // update each dungeon details
 
-			s.storage.Set(ctx, "dungeon:"+dungeons[i].Name, dungeons[i]) // store each dungeon details
+			s.storage.Set(ctx, fmt.Sprintf("dungeon:%s", dungeons[i].Name), dungeons[i], global.DungeonCacheTime) // store each dungeon details
 		}(i)
 	}
 	return
@@ -127,7 +129,7 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 		return
 	}
 
-	defer s.storage.Set(ctx, dungeon)
+	defer s.storage.Set(ctx, fmt.Sprintf("dungeon:%s", dungeon.Name), dungeon, global.DungeonCacheTime)
 
 	dungeon.DungeonId = Data.Dungeon.Id
 	dungeon.MapId = Data.Map.Id
@@ -202,7 +204,7 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 
 func (s *Service) GetSeasonDungeons(ctx context.Context) []*model.Dungeon {
 	if s.seasonDungeon == nil {
-		s.storage.GetDB().Where("is_tracked = true").Find(&s.seasonDungeon)
+		s.storage.GetDB().(*gorm.DB).Where("is_tracked = true").Find(&s.seasonDungeon)
 	}
 	return s.seasonDungeon
 }

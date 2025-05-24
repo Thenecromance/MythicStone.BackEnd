@@ -1,8 +1,8 @@
 package scheduleModule
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
 
 	"github.com/robfig/cron/v3"
 	"go.uber.org/fx"
@@ -15,8 +15,7 @@ func init() {
 
 type Params struct {
 	fx.In
-	Lc     fx.Lifecycle
-	Logger Interface.LoggerModule
+	Lc fx.Lifecycle
 }
 
 type Result struct {
@@ -26,7 +25,7 @@ type Result struct {
 
 func FxNew(p Params) (Result, error) {
 	m := &Module{
-		logger:   p.Logger.GetLoggerByName("schedule"),
+		logger:   logger.GetLoggerByName("schedule"),
 		schedule: cron.New(cron.WithSeconds()),
 	}
 

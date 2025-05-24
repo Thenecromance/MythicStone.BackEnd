@@ -70,6 +70,10 @@ func (u *UnifiedStorage) Migrate(obj interface{}) error {
 	return u.persistence.Migrate(obj)
 }
 
+func (u *UnifiedStorage) GetDB() any {
+	return u.persistence.GetDB()
+}
+
 func removeNilPtr(s []cache.Cache) []cache.Cache {
 	// Remove nil pointers from the slice
 	var result []cache.Cache

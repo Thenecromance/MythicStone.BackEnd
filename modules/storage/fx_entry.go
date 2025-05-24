@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"MythicStone/modules/cache/compressor"
-	"MythicStone/modules/cache/factory"
 	"MythicStone/modules/database"
+	factory "MythicStone/modules/factories"
 
 	"MythicStone/modules/system/logger"
 
