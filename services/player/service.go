@@ -33,7 +33,7 @@ type Service struct {
 	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 }
 
-func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
+func (s *Service) requestPlayerAllSummary(ctx context.Context, name, realm string) (c *model.Character) {
 	var wg sync.WaitGroup
 	c = &model.Character{}
 	ccsummary := &game_models.CCBaseSummary{}
@@ -219,11 +219,11 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 					return nil
 				}
 
-				if err := s.storage.Get(ctx, target.Key(), target); err != nil {
-					s.logger.Errorf("error getting object: %v", err)
-					return nil
-				}
-				s.logger.Debugf("%s-%s found in cache", name, realm)
+				/* 				if err := s.storage.Get(ctx, target.Key(), target); err != nil {
+				   					s.logger.Errorf("error getting object: %v", err)
+				   					return nil
+				   				}
+				   				s.logger.Debugf("%s-%s found in cache", name, realm) */
 
 				return
 			}(name, realm)
@@ -233,8 +233,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	// if still not found , try to get from remote
 	if po == nil {
 		s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
-		po = s.requestPlayerSummary(ctx, name, realm)
-		if po == nil { // player not found
+		po = s.requestPlayerAllSummary(ctx, name, realm) // reqeust with bid and role  id
+		if po == nil {                                   // player not found
 			s.logger.Infof("%s-%s not found", name, realm)
 			return nil // just return
 		}
@@ -252,6 +252,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}()
 
 	} else if s.summaryNeedToUpdate(po) {
+		s.logger.Debugf("%s-%s found in local storage, but need to update", po.Name, po.Realm)
 		// exists in, but need to update
 		// data exists in local storage, check if need to update
 		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
