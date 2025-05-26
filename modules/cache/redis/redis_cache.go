@@ -2,6 +2,7 @@ package redis_cache
 
 import (
 	"MythicStone/modules/system/logger"
+	"context"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -28,7 +29,14 @@ type RedisCache struct {
 
 // Get implements Cache.
 func (r *RedisCache) Get(key string) ([]byte, error) {
-	panic("unimplemented")
+	cmd := r.client.Get(context.Background(), r.prefix+key)
+	if cmd.Err() != nil {
+		if cmd.Err() == redis.Nil {
+			return nil, nil // Key does not exist
+		}
+		return nil, cmd.Err() // Return the error if any other error occurs
+	}
+	return cmd.Bytes()
 }
 
 // MGet implements Cache.
@@ -43,7 +51,8 @@ func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
 
 // Set implements Cache.
 func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
-	panic("unimplemented")
+	cmd := r.client.Set(context.Background(), r.prefix+key, value, ttl)
+	return cmd.Err()
 }
 
 func (r *RedisCache) Index() int {

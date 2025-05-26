@@ -27,8 +27,9 @@ func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 func (s *Service) GetPlayer(ctx *gin.Context) {
 	resp := api_response.
 		New(ctx)
-
+	//todo: bugged here
 	name, realm := s.parseParams(ctx)
+	s.logger.Infof("GetPlayer: %s %s", name, realm)
 
 	sum := s.Player(ctx, name, realm)
 

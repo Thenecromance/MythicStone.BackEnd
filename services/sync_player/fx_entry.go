@@ -18,6 +18,8 @@ import (
 
 //----------------------------------------------------------------------------------
 
+// init registers the FxNew provider and Invoker with the global dependency injection system.
+// This ensures the service is available for injection and its lifecycle hooks are managed.
 func init() {
 	global.Providers = append(global.Providers, fx.Provide(FxNew)) //auto reigster dependency
 
@@ -25,6 +27,8 @@ func init() {
 	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
+// Params defines the dependencies required to construct the sync_player service.
+// It uses Uber Fx's dependency injection to provide these fields.
 type Params struct {
 	fx.In
 	Lc fx.Lifecycle
@@ -36,11 +40,15 @@ type Params struct {
 	Scheduler     *scheduleModule.Module
 }
 
+// Result wraps the constructed Service for Fx's dependency injection output.
 type Result struct {
 	fx.Out
 	Service *Service
 }
 
+// FxNew is the constructor for the sync_player service.
+// It performs database migration, creates the service instance, schedules a periodic job,
+// and registers lifecycle hooks for starting and stopping the service.
 func FxNew(p Params) (Result, error) {
 	p.Db.GetDB().AutoMigrate(&model.PendingToSync{})
 	s := New(p.Playerservice, logger.GetLoggerByName("sync_player"), p.Db.GetDB(), p.Event)

@@ -4,6 +4,7 @@ import (
 	"MythicStone/models"
 	"context"
 	"fmt"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -20,6 +21,14 @@ type Dungeon struct {
 	Asset          string `json:"assets,omitempty"`    // json string
 	Description    string `json:"description,omitempty"`
 	models.SqlBase `json:"-"`
+}
+
+type DungeonDTO struct {
+	Name        string `json:"name,omitempty" `
+	Upgrade     []int  `json:"upgrade,omitempty"` // seconds
+	IsTracked   bool   `json:"is_tracked"`        // if true, means this is current season's M+ dungeon
+	Asset       string `json:"assets,omitempty"`  // json string
+	Description string `json:"description,omitempty"`
 }
 
 /*
@@ -56,4 +65,14 @@ func (d *Dungeon) Delete(ctx context.Context, db *gorm.DB) error {
 }
 func (d *Dungeon) Exists(ctx context.Context, db *gorm.DB) bool {
 	return db.First(d, d).RowsAffected > 0
+}
+
+func (d *Dungeon) ToDTO() *DungeonDTO {
+	return &DungeonDTO{
+		Name:        d.Name,
+		Upgrade:     []int{d.Upgrade1, d.Upgrade2, d.Upgrade3},
+		IsTracked:   d.IsTracked,
+		Asset:       d.Asset,
+		Description: d.Description,
+	}
 }

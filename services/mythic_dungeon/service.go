@@ -24,8 +24,10 @@ type Service struct {
 	seasonDungeon []*model.Dungeon
 	allDungeons   []*model.Dungeon
 
-	strSeasonCache     string
-	strAllDungeonCache string
+	seasonCacheLock     sync.RWMutex
+	strSeasonCache      string
+	allDungeonCacheLock sync.RWMutex
+	strAllDungeonCache  string
 
 	jobIds []cron.EntryID
 }
@@ -202,14 +204,14 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 	return
 }
 
-func (s *Service) GetSeasonDungeons(ctx context.Context) []*model.Dungeon {
+func (s *Service) SeasonDungeons(ctx context.Context) []*model.Dungeon {
 	if s.seasonDungeon == nil {
 		s.storage.GetDB().(*gorm.DB).Where("is_tracked = true").Find(&s.seasonDungeon)
 	}
 	return s.seasonDungeon
 }
 
-func (s *Service) GetAllMythicDungeon(ctx context.Context) []*model.Dungeon {
+func (s *Service) AllMythicDungeon(ctx context.Context) []*model.Dungeon {
 	if s.allDungeons == nil {
 		s.syncFromStorage(ctx)
 	}

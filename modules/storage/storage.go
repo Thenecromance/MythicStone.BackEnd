@@ -35,7 +35,33 @@ func (u *UnifiedStorage) Delete(ctx context.Context, keys ...any) error {
 
 // Get implements Storage.
 func (u *UnifiedStorage) Get(ctx context.Context, key string, out interface{}) error {
-	panic("unimplemented")
+	// load from cache
+	u.logger.Debugf("trying to get %s from cache", key)
+	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
+		buf, err := c.Get(key) // try to get from cache
+		if err != nil {
+			continue
+		}
+		if buf == nil {
+			continue // not found in this cache
+		}
+
+		if err := u.encoding.Unmarshal(buf, out); err != nil {
+			u.logger.Error("unmarshal error:", err)
+		}
+		u.logger.Debugf("found %s in cache, no more need to request persistence", key)
+		return nil // found
+	}
+
+	// load from sql
+	u.logger.Debugf("trying to get %s from persistence", key)
+	if u.persistence != nil {
+		return u.persistence.Get(ctx, out)
+	}
+	return nil
 }
 
 // Set implements Storage.
