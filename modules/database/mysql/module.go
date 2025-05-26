@@ -57,7 +57,7 @@ func (m *Module) Exists(ctx context.Context, target any) (bool, error) {
 
 // Get implements Persistence.
 func (m *Module) Get(ctx context.Context, out any) error {
-	return m.db.WithContext(ctx).First(out).Error
+	return m.db.WithContext(ctx).First(out, out).Error
 }
 
 // Migrate implements Persistence.

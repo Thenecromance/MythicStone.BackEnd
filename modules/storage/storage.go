@@ -43,6 +43,7 @@ func (u *UnifiedStorage) Get(ctx context.Context, key string, out interface{}) e
 		}
 		buf, err := c.Get(key) // try to get from cache
 		if err != nil {
+			u.logger.Warnf("cache error: %v", err)
 			continue
 		}
 		if buf == nil {
