@@ -3,10 +3,11 @@ package cnModule
 import (
 	"MythicStone/models/game_models"
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/bytedance/sonic"
 )
 
 func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *game_models.Summary, err error) {
@@ -38,7 +39,7 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 	var response struct {
 		Data *game_models.Summary `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
@@ -70,7 +71,7 @@ func (m *Module) Equipments(ctx context.Context, token string) (equipments *game
 	var response struct {
 		Data *game_models.Equipment `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
@@ -101,7 +102,7 @@ func (m *Module) Static(ctx context.Context, token string) (statics *game_models
 	var response struct {
 		Data *game_models.Statistics `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
@@ -132,7 +133,7 @@ func (m *Module) Specialization(ctx context.Context, token string) (achievements
 	var response struct {
 		Data *game_models.Specialization `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
@@ -164,7 +165,7 @@ func (m *Module) BidAndRoleId(ctx context.Context, roleName string, realmSlug st
 	//----------------- data process -----------------
 	response := &game_models.IDSummary{}
 
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
@@ -198,7 +199,7 @@ func (m *Module) SummaryFromCC(ctx context.Context, roleName string, realmSlug s
 	//----------------- data process -----------------
 	response := &game_models.IDSummary{}
 
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}

@@ -3,8 +3,9 @@ package cnModule
 import (
 	"MythicStone/models/game_models"
 	"context"
-	"encoding/json"
 	"net/http"
+
+	"github.com/bytedance/sonic"
 )
 
 func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *game_models.DungeonSeason, err error) {
@@ -31,7 +32,7 @@ func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *game_mod
 	var response struct {
 		Data *game_models.DungeonSeason `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
@@ -63,7 +64,7 @@ func (m *Module) Period(ctx context.Context, token string) (dungeons *game_model
 	var response struct {
 		Data *game_models.PeriodDungeon `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}

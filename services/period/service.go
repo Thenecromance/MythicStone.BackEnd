@@ -5,9 +5,9 @@ import (
 	"MythicStone/Interface"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
-	"encoding/json"
 	"sync"
 
+	"github.com/bytedance/sonic"
 	"github.com/robfig/cron/v3"
 )
 
@@ -50,7 +50,7 @@ func (s *Service) updatePeriod() {
 			Id int `json:"id"`
 		} `json:"current_period"`
 	}
-	json.Unmarshal(buf, &PeriodIndex)
+	sonic.Unmarshal(buf, &PeriodIndex)
 
 	{
 		s.rwLock.Lock()

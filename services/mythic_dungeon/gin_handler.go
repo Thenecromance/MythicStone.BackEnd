@@ -6,8 +6,8 @@ package mythic_dungeonservice
 
 import (
 	"MythicStone/services/mythic_dungeon/model"
-	"encoding/json"
 
+	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
 )
 
@@ -36,7 +36,7 @@ func (s *Service) getSeasonDungeon(c *gin.Context) {
 	dtos := dungeonListToDtoList(dungeons...)
 
 	{
-		buf, _ := json.Marshal(dtos)
+		buf, _ := sonic.Marshal(dtos)
 		s.seasonCacheLock.Lock()
 		s.strSeasonCache = string(buf)
 		s.seasonCacheLock.Unlock()
@@ -60,7 +60,7 @@ func (s *Service) getAllDungeons(c *gin.Context) {
 
 	{
 		s.allDungeonCacheLock.Lock()
-		buf, _ := json.Marshal(dtos)
+		buf, _ := sonic.Marshal(dtos)
 		s.strAllDungeonCache = string(buf)
 		s.allDungeonCacheLock.Unlock()
 		// Return the dungeon data as JSON

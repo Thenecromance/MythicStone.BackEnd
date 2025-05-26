@@ -3,6 +3,7 @@ package model
 import (
 	"MythicStone/models"
 	"context"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -67,7 +68,7 @@ func (c *Character) ToDTO() *CharacterDTO {
 */
 
 func (c *Character) Key() string {
-	return c.Name + "-" + c.Realm
+	return "character:" + c.Name + "-" + c.Realm
 }
 
 func (c *Character) Value() any {

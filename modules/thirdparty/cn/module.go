@@ -5,11 +5,11 @@ import (
 	"MythicStone/modules/thirdparty/cn/helper"
 	responseModel "MythicStone/modules/thirdparty/cn/model"
 	"context"
-	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
 
+	"github.com/bytedance/sonic"
 	"github.com/spf13/viper"
 )
 
@@ -56,7 +56,7 @@ func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 		m.logger.Debugf("unmarshal  response:\n %s", string(buf))
 		// ==========all response will be unmarshal to model.ResponseCode ==========
 		var code responseModel.ResponseCode
-		if err := json.Unmarshal(buf, &code); err != nil {
+		if err := sonic.Unmarshal(buf, &code); err != nil {
 			m.logger.Warnf("unmarshal response failed: %v, response: %s", err, string(buf))
 			return false
 		}
@@ -75,7 +75,7 @@ func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
 		var code struct {
 			Code int `json:"code"`
 		}
-		if err := json.Unmarshal(buf, &code); err != nil {
+		if err := sonic.Unmarshal(buf, &code); err != nil {
 			m.logger.Warnf("unmarshal response failed: %v, response: %s", err, string(buf))
 			return false
 		}
@@ -84,7 +84,7 @@ func (m *Module) ccRequest(ctx context.Context, req *http.Request) []byte {
 			var err struct {
 				ErrorMessage string `json:"errorMessage"`
 			}
-			json.Unmarshal(buf, &err)
+			sonic.Unmarshal(buf, &err)
 
 			m.logger.Warnf("request failed with code: %d, message: %s", code.Code, err.ErrorMessage)
 			return false
@@ -134,7 +134,7 @@ func (m *Module) Search(ctx context.Context, playerName string) (result []respon
 	var response struct {
 		Data []responseModel.SearchResult `json:"data"`
 	}
-	if err = json.Unmarshal(buf, &response); err != nil {
+	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}

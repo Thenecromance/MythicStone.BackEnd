@@ -4,7 +4,6 @@
 package apiUpdater
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 	"sync"
 	"text/template"
 
+	"github.com/bytedance/sonic"
 	"github.com/spf13/cobra"
 )
 
@@ -95,7 +95,7 @@ func updateFromRemote(apiPath string) []*ApiGroup {
 		ApiList []*ApiGroup `json:"resources"`
 	}
 
-	if err = json.Unmarshal(buf, &Response); err != nil {
+	if err = sonic.Unmarshal(buf, &Response); err != nil {
 
 		fmt.Printf("failed to unmarshal api list: %v\n", err)
 		//fmt.Printf("%s\n", string(buf))

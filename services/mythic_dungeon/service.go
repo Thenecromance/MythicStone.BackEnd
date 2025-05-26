@@ -8,11 +8,11 @@ import (
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"MythicStone/services/mythic_dungeon/model"
 	"context"
-	"encoding/json"
 	"fmt"
 	"sync"
 	"time"
 
+	"github.com/bytedance/sonic"
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
 )
@@ -88,7 +88,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 	var Data struct {
 		Dungeons []*model.Dungeon `json:"dungeons"`
 	}
-	if err := json.Unmarshal(buf, &Data); err != nil {
+	if err := sonic.Unmarshal(buf, &Data); err != nil {
 		s.logger.Errorf("failed to unmarshal dungeon list: %v", err)
 		return
 	}
@@ -126,7 +126,7 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 		IsTracked bool `json:"is_tracked"`
 	}
 
-	if err := json.Unmarshal(buf, &Data); err != nil {
+	if err := sonic.Unmarshal(buf, &Data); err != nil {
 		s.logger.Errorf("failed to unmarshal dungeon details: %v", err)
 		return
 	}
@@ -165,7 +165,7 @@ func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeo
 		} `json:"assets"`
 	}
 
-	if err := json.Unmarshal(buf, &response); err != nil {
+	if err := sonic.Unmarshal(buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal journal instance media: %v", err)
 		return
 	}
@@ -191,7 +191,7 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 		} `json:"area"`
 		Description string `json:"description"`
 	}
-	if err := json.Unmarshal(buf, &response); err != nil {
+	if err := sonic.Unmarshal(buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal journal instance: %v", err)
 		return
 	}

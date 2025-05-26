@@ -11,7 +11,6 @@ func defaultConfig() {
 
 	viper.SetDefault("logger.timeFormat", "2006-01-02 15:04:05")
 	viper.SetDefault("logger.stacktraceLevel", "error")
-	viper.SetDefault("logger.prefix", "app")
 }
 
 func init() {

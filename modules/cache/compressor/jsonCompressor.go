@@ -1,12 +1,14 @@
 package compressor
 
-import "encoding/json"
+import (
+	"github.com/bytedance/sonic"
+)
 
 type JsonCompressor struct{}
 
 func (JsonCompressor) Marshal(v any) ([]byte, error) {
-	return json.Marshal(v)
+	return sonic.Marshal(v)
 }
 func (JsonCompressor) Unmarshal(data []byte, v any) error {
-	return json.Unmarshal(data, v)
+	return sonic.Unmarshal(data, v)
 }

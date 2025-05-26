@@ -2,11 +2,11 @@ package blizzardModule
 
 import (
 	"bytes"
-	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
 
+	"github.com/bytedance/sonic"
 	"github.com/spf13/viper"
 )
 
@@ -19,7 +19,7 @@ func (m *Module) parseToken(buf []byte) {
 		TokenType   string `json:"token_type"`
 		ExpiresIn   int    `json:"expires_in"`
 	}
-	err := json.Unmarshal(buf, &response)
+	err := sonic.Unmarshal(buf, &response)
 	if err != nil {
 		return
 	}

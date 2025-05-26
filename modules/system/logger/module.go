@@ -94,7 +94,6 @@ func (m *Module) onStart(ctx context.Context) error {
 			Encoding        string   `mapstructure:"encoding"`
 			TimeFormat      string   `mapstructure:"timeFormat"`
 			StacktraceLevel string   `mapstructure:"stacktraceLevel"`
-			Prefix          string   `mapstructure:"prefix"`
 		} `mapstructure:"logger"`
 	}
 
@@ -118,9 +117,6 @@ func (m *Module) onStart(ctx context.Context) error {
 	c.OutputPaths = config.Logger.Output
 	c.ErrorOutputPaths = config.Logger.ErrorOutput
 	c.EncoderConfig.FunctionKey = "func"
-
-	/*	c.DisableStacktrace = true
-		c.DisableCaller = true*/
 
 	m.logger = zap.Must(c.Build())
 

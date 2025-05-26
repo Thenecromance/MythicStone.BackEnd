@@ -3,8 +3,9 @@ package cnModule
 import (
 	"MythicStone/models/game_models"
 	"context"
-	"encoding/json"
 	"net/http"
+
+	"github.com/bytedance/sonic"
 )
 
 func (m *Module) ServerList(ctx context.Context) (serverlist []*game_models.Server, err error) {
@@ -18,7 +19,7 @@ func (m *Module) ServerList(ctx context.Context) (serverlist []*game_models.Serv
 	var response struct {
 		Data []game_models.Server `json:"data"`
 	}
-	json.Unmarshal(buf, &response)
+	sonic.Unmarshal(buf, &response)
 
 	serverlist = make([]*game_models.Server, len(response.Data))
 	for i, server := range response.Data {

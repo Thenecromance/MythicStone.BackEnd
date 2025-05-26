@@ -11,7 +11,6 @@ import (
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -19,6 +18,7 @@ import (
 	"time"
 
 	"github.com/bluele/gcache"
+	"github.com/bytedance/sonic"
 	"gorm.io/gorm"
 )
 
@@ -178,11 +178,11 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
 	po = nil // prevent nil pointer dereference
 
-	defer func() {
+	/* 	defer func() {
 		if po != nil {
 			s.poLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), po, 8*time.Hour) // cache for 8 hours
 		}
-	}()
+	}() */
 
 	/*	// todo : temp disable request from cache
 		// search in db or redis cache first
@@ -190,7 +190,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		if false */
 	// try to get from cache first
 	{
-		if val, err := s.poLRU.Get(helper.BuildPlayerShortCut(name, realm)); err == nil {
+		/* 	if val, err := s.poLRU.Get(helper.BuildPlayerShortCut(name, realm)); err == nil {
 			if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
 				s.logger.Debugf("%s-%s found in cache", name, realm)
 				po = val.(*model.Character)
@@ -198,7 +198,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 				s.logger.Debugf("%s-%s found in cache but need to update, remove it", name, realm)
 				s.poLRU.Remove(helper.BuildPlayerShortCut(name, realm)) // remove the expired cache
 			}
-		}
+		} */
 
 		// not found in memory, try to get from storage system
 		if po == nil {
@@ -301,26 +301,11 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 	return
 }
 
-func (s *Service) tryToFindPlayerInMemory(ctx context.Context, name, realm string) (*model.CharacterDTO, error) {
-	// try to find in memory
-	obj, err := s.playerDTOLRU.Get(helper.BuildPlayerShortCut(name, realm))
-	if obj == nil {
-		return nil, fmt.Errorf("player not found in memory")
-	}
-	return obj.(*model.CharacterDTO), err
-}
-
 func (s *Service) Player(ctx context.Context, name string, realm string) (summary *model.CharacterDTO) {
 	// precheck invalid name and realm
 	if name == "" || realm == "" {
 		s.logger.Warn("name or realm is empty")
 		return
-	}
-
-	// try to find in memory
-	if obj, err := s.tryToFindPlayerInMemory(ctx, name, realm); err == nil {
-		s.logger.Debugf("%s-%s found in cache", name, realm)
-		return obj
 	}
 
 	s.logger.Debugf("Request  %s-%s summary", name, realm)
@@ -375,7 +360,7 @@ func (s *Service) BuildLuaTable(ctx context.Context) {
 		}
 
 	}
-	buf, _ := json.Marshal(LuaTableType)
+	buf, _ := sonic.Marshal(LuaTableType)
 	os.WriteFile("data.lua", buf, 0644)
 }
 

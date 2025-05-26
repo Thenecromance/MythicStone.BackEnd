@@ -7,8 +7,9 @@ import (
 	cnModule "MythicStone/modules/thirdparty/cn"
 	"MythicStone/services/converter/models"
 	"context"
-	"encoding/json"
 	"sync"
+
+	"github.com/bytedance/sonic"
 )
 
 type Service struct {
@@ -37,7 +38,7 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 		Classes []models.Class `json:"classes"`
 	}
 
-	if err := json.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal class list: %v", err)
 	}
 	// response.Classes
@@ -57,7 +58,7 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 		Races []models.Race `json:"races"`
 	}
 
-	if err := json.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal races list: %v", err)
 	}
 	// response.Classes
@@ -77,7 +78,7 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 		Dungeons []models.Dungeon `json:"dungeons"`
 	}
 
-	if err := json.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Info(string(list_buf))
 		s.logger.Errorf("failed to unmarshal dungeons list: %v", err)
 	}
@@ -110,7 +111,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 	var response struct {
 		Specializations []models.Specialization `json:"character_specializations"`
 	}
-	if err := json.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal specializations list: %v", err)
 	}
 	// response.Classes
