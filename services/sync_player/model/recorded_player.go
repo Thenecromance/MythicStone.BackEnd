@@ -14,9 +14,9 @@ type PendingToSync struct {
 	// player realm
 	Server string `json:"server" gorm:"primaryKey;index"`
 
-	RoleId int `json:"role_id" gorm:"index;unique"` // role id, can be nil
+	RoleId int `json:"role_id" gorm:"unique"` // role id, can be nil
 
-	JobsIndex int `json:"jobs_index" gorm:"index"` // index of the job, can be nil
+	JobsIndex int `json:"jobs_index"` // index of the job, can be nil
 	models.SqlBase
 }
 

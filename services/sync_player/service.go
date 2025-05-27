@@ -381,6 +381,7 @@ func (s *Service) BatchedWriter() {
 			case len(s.bestDungeons) > 0:
 				{
 					s.bestDungeonsLock.Lock()
+					s.logger.Infof("BatchedWriter: writing %d best dungeons to db", len(s.bestDungeons))
 					s.db.CreateInBatches(s.bestDungeons, 1000)
 					s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
 					s.bestDungeonsLock.Unlock()
@@ -389,6 +390,7 @@ func (s *Service) BatchedWriter() {
 			case len(s.periodDungeons) > 0:
 				{
 					s.periodDungeonsLock.Lock()
+					s.logger.Infof("BatchedWriter: writing %d period dungeons to db", len(s.periodDungeons))
 					s.db.CreateInBatches(s.periodDungeons, 1000)
 
 					s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
@@ -397,6 +399,7 @@ func (s *Service) BatchedWriter() {
 			case len(s.players) > 0:
 				{
 					s.playersLock.Lock()
+					s.logger.Infof("BatchedWriter: writing %d players to db", len(s.players))
 					s.db.CreateInBatches(s.players, 1000)
 					s.players = make([]*pmodel.Character, 0, 1000)
 					s.playersLock.Unlock()
