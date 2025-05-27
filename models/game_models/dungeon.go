@@ -60,21 +60,21 @@ type DungeonSeason struct {
 			Rating float64 `json:"rating"`
 		} `json:"mythic_rating"`
 	} `json:"best_runs"`
-	Character struct {
-		Id  int `json:"id"`
-		Key struct {
-			Href string `json:"href"`
-		} `json:"key"`
-		ApiGroupName string `json:"name"`
-		Realm        struct {
-			Id  int `json:"id"`
-			Key struct {
-				Href string `json:"href"`
-			} `json:"key"`
-			ApiGroupName string `json:"name"`
-			Slug         string `json:"slug"`
-		} `json:"realm"`
-	} `json:"character"`
+	// Character struct {
+	// 	Id  int `json:"id"`
+	// 	Key struct {
+	// 		Href string `json:"href"`
+	// 	} `json:"key"`
+	// 	ApiGroupName string `json:"name"`
+	// 	Realm        struct {
+	// 		Id  int `json:"id"`
+	// 		Key struct {
+	// 			Href string `json:"href"`
+	// 		} `json:"key"`
+	// 		ApiGroupName string `json:"name"`
+	// 		Slug         string `json:"slug"`
+	// 	} `json:"realm"`
+	// } `json:"character"`
 	MythicRating struct {
 		Color struct {
 			A int `json:"a"`
