@@ -4,20 +4,20 @@ type DungeonSeason struct {
 	BestRuns []struct {
 		CompletedTimestamp int64 `json:"completed_timestamp"`
 		Dungeon            struct {
-			Icon string `json:"icon"`
-			Id   int    `json:"id"`
-			Key  struct {
+			// Icon string `json:"icon"`
+			Id int `json:"id"`
+			/* Key  struct {
 				Href string `json:"href"`
-			} `json:"key"`
+			} `json:"key"` */
 			Name string `json:"name"`
 		} `json:"dungeon"`
 		Duration              int  `json:"duration"`
 		IsCompletedWithinTime bool `json:"is_completed_within_time"`
 		KeystoneAffixes       []struct {
-			Id  int `json:"id"`
-			Key struct {
+			Id int `json:"id"`
+			/* 	Key struct {
 				Href string `json:"href"`
-			} `json:"key"`
+			} `json:"key"` */
 			Name string `json:"name"`
 		} `json:"keystone_affixes"`
 		KeystoneLevel int `json:"keystone_level"`
@@ -60,21 +60,21 @@ type DungeonSeason struct {
 			Rating float64 `json:"rating"`
 		} `json:"mythic_rating"`
 	} `json:"best_runs"`
-	/*Character struct {
+	Character struct {
 		Id  int `json:"id"`
 		Key struct {
 			Href string `json:"href"`
 		} `json:"key"`
-		ApiGroupName  string `json:"name"`
-		Realm struct {
+		ApiGroupName string `json:"name"`
+		Realm        struct {
 			Id  int `json:"id"`
 			Key struct {
 				Href string `json:"href"`
 			} `json:"key"`
 			ApiGroupName string `json:"name"`
-			Slug string `json:"slug"`
+			Slug         string `json:"slug"`
 		} `json:"realm"`
-	} `json:"character"`*/
+	} `json:"character"`
 	MythicRating struct {
 		Color struct {
 			A int `json:"a"`

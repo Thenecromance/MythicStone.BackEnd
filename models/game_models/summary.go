@@ -47,6 +47,7 @@ type CharacterSummary struct {
 	} `json:"active_title"`
 	NameSearch string `json:"name_search"`
 }
+
 type Summary struct {
 	CharacterSummary CharacterSummary `json:"character_summary"`
 	Token            string           `json:"token"`

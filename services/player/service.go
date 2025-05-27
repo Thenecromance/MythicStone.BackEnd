@@ -11,14 +11,11 @@ import (
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
-	"fmt"
-	"os"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/bluele/gcache"
-	"github.com/bytedance/sonic"
 	"gorm.io/gorm"
 )
 
@@ -33,7 +30,7 @@ type Service struct {
 	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 }
 
-func (s *Service) requestPlayerAllSummary(ctx context.Context, name, realm string) (c *model.Character) {
+func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
 	var wg sync.WaitGroup
 	c = &model.Character{}
 	ccsummary := &game_models.CCBaseSummary{}
@@ -233,8 +230,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	// if still not found , try to get from remote
 	if po == nil {
 		s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
-		po = s.requestPlayerAllSummary(ctx, name, realm) // reqeust with bid and role  id
-		if po == nil {                                   // player not found
+		po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
+		if po == nil {                                // player not found
 			s.logger.Infof("%s-%s not found", name, realm)
 			return nil // just return
 		}
@@ -327,41 +324,6 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 type RealmData struct {
 	Current float32
 	Top     float32
-}
-type PlayerData map[string]RealmData     // 玩家名 -> 分数数据
-type MythicStoneDB map[string]PlayerData // 服务器名 -> 玩家数据
-
-func (s *Service) BuildLuaTable(ctx context.Context) {
-	var allplayers []model.Character
-	LuaTableType := make(MythicStoneDB)
-	s.storage.GetDB().(*gorm.DB).Where("level  = 80 and allow = 1").Find(&allplayers)
-	cnt := len(allplayers)
-	/*for i, player := range allplayers {
-		d := s.buildPlayerDTO(ctx, &player)
-		s.logger.Infof("generate player:%s -%s (%d/%d)", player.Name, player.Realm, i, cnt)
-		LuaTableType[player.Realm] = make(PlayerData)
-		LuaTableType[player.Realm][player.Name] = RealmData{
-			Current: d.Rating,
-			Top:     d.TopRating,
-		}
-	}*/
-
-	for i, player := range allplayers {
-		d := s.buildPlayerDTO(ctx, &player)
-		//for i := 0; i < 100; i++ {
-		//d := s.buildPlayerDTO(ctx, &allplayers[i])
-		fmt.Printf("\rProgress: %d/%d", i, cnt)
-		if LuaTableType[d.Realm] == nil {
-			LuaTableType[d.Realm] = make(PlayerData)
-		}
-		LuaTableType[d.Realm][d.Name] = RealmData{
-			Current: d.Rating,
-			Top:     d.TopRating,
-		}
-
-	}
-	buf, _ := sonic.Marshal(LuaTableType)
-	os.WriteFile("data.lua", buf, 0644)
 }
 
 func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *game_models.Equipment) {

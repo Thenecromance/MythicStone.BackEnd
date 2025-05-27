@@ -23,10 +23,6 @@ func (s *Service) Handlers() []sys_models.Handlers {
 			Method:  "GET",
 			Path:    "/:realm/:name/static",
 			Handler: s.GetStatics,
-		}, {
-			Method:  "GET",
-			Path:    "/lua",
-			Handler: s.GetLua,
 		},
 	}
 

@@ -37,11 +37,5 @@ func (rc *RatedClient) Do(ctx context.Context, req *http.Request) (*http.Respons
 	}
 
 	// Perform the HTTP request.
-	resp, err := rc.client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	return resp, nil
-
+	return rc.client.Do(req)
 }

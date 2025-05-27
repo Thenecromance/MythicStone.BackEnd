@@ -69,16 +69,3 @@ func (s *Service) GetStatics(ctx *gin.Context) {
 	})
 
 }
-
-func (s *Service) GetLua(ctx *gin.Context) {
-	name, realm := s.parseParams(ctx)
-
-	s.BuildLuaTable(ctx)
-
-	// Implement the logic to get player information
-	ctx.JSON(200, gin.H{
-		"message": name + " " + realm,
-		"Done":    "Done",
-	})
-
-}
