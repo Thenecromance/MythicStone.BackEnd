@@ -19,6 +19,7 @@ func (m *Module) parseToken(buf []byte) {
 		TokenType   string `json:"token_type"`
 		ExpiresIn   int    `json:"expires_in"`
 	}
+	m.logger.Debugf("blizzard api authorization response: %s", string(buf))
 	err := sonic.Unmarshal(buf, &response)
 	if err != nil {
 		return
@@ -45,16 +46,17 @@ func (m *Module) authorization() {
 
 	data := url.Values{}
 	data.Set("grant_type", "client_credentials") // just temp to use client authorization
-	body := bytes.NewBufferString(data.Encode())
 
+	body := bytes.NewBufferString(data.Encode())
 	req, _ := http.NewRequest("POST", m.auth_url, body)
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
-
+	m.logger.Debugf("blizzard api authorization request: %s", req.URL.String())
 	req.SetBasicAuth(m.client_id, m.client_secret)
 	cli := &http.Client{}
 
 	resp, err := cli.Do(req)
 	if err != nil {
+		m.logger.Errorf("blizzard api authorization error: %v", err)
 		return
 	}
 	defer resp.Body.Close()
@@ -63,7 +65,7 @@ func (m *Module) authorization() {
 	if err != nil {
 		return
 	}
-
+	m.logger.Debugf("blizzard api authorization response: %s", string(buf))
 	m.parseToken(buf)
 
 }

@@ -376,37 +376,31 @@ func (s *Service) updatePlayerPeriodDungeons(token string) *game_models.PeriodDu
 func (s *Service) BatchedWriter() {
 	for {
 		if len(s.bestDungeons) > 0 || len(s.periodDungeons) > 0 || len(s.players) > 0 {
-			s.db.Begin()
-			switch {
-			case len(s.bestDungeons) > 0:
-				{
-					s.bestDungeonsLock.Lock()
-					s.logger.Infof("BatchedWriter: writing %d best dungeons to db", len(s.bestDungeons))
-					s.db.CreateInBatches(s.bestDungeons, 1000)
-					s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
-					s.bestDungeonsLock.Unlock()
 
-				}
-			case len(s.periodDungeons) > 0:
-				{
-					s.periodDungeonsLock.Lock()
-					s.logger.Infof("BatchedWriter: writing %d period dungeons to db", len(s.periodDungeons))
-					s.db.CreateInBatches(s.periodDungeons, 1000)
+			if len(s.bestDungeons) > 0 {
+				s.bestDungeonsLock.Lock()
+				s.logger.Infof("BatchedWriter: writing %d best dungeons to db", len(s.bestDungeons))
+				s.db.CreateInBatches(s.bestDungeons, 1000)
+				s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
+				s.bestDungeonsLock.Unlock()
 
-					s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
-					s.periodDungeonsLock.Unlock()
-				}
-			case len(s.players) > 0:
-				{
-					s.playersLock.Lock()
-					s.logger.Infof("BatchedWriter: writing %d players to db", len(s.players))
-					s.db.CreateInBatches(s.players, 1000)
-					s.players = make([]*pmodel.Character, 0, 1000)
-					s.playersLock.Unlock()
-				}
 			}
-			s.db.Commit()
+			if len(s.periodDungeons) > 0 {
+				s.periodDungeonsLock.Lock()
+				s.logger.Infof("BatchedWriter: writing %d period dungeons to db", len(s.periodDungeons))
+				s.db.CreateInBatches(s.periodDungeons, 1000)
+
+				s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
+				s.periodDungeonsLock.Unlock()
+			}
+			if len(s.players) > 0 {
+				s.playersLock.Lock()
+				s.logger.Infof("BatchedWriter: writing %d players to db", len(s.players))
+				s.db.CreateInBatches(s.players, 1000)
+				s.players = make([]*pmodel.Character, 0, 1000)
+				s.playersLock.Unlock()
+			}
 		}
-		time.Sleep(time.Second * 5) // wait for 5 seconds before next check
 	}
+	time.Sleep(time.Second * 5) // wait for 5 seconds before next check
 }

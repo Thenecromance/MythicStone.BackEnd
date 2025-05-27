@@ -17,7 +17,7 @@ type RatingHistory struct {
 // RecordDungeon stores information about a dungeon run for a role in a specific period.
 // It includes details such as dungeon ID, duration, level, completion status, and timestamp.
 type BestDungeonHistory struct {
-	RoleId            int   `json:"role_id" gorm:"primaryKey;unique"`
+	RoleId            int   `json:"role_id" gorm:"primaryKey;"`
 	Period            int   `json:"period" gorm:"primaryKey;autoIncrement:false"`
 	DungeonId         int   `json:"dungeon_id" gorm:"index:idx_dungeon_period"`
 	Duration          int   `json:"duration" gorm:"default:0"`
@@ -31,7 +31,7 @@ type BestDungeonHistory struct {
 }
 
 type DungeonPeriodHistory struct {
-	RoleId            int `gorm:"primaryKey;unique" json:"role_id"`
+	RoleId            int `gorm:"primaryKey;" json:"role_id"`
 	Period            int `gorm:"primaryKey;autoIncrement:false" json:"period"`
 	DungeonId         int `gorm:"index:idx_dungeon_period" json:"dungeon_id"` // dungeon id
 	Finished          bool
