@@ -163,16 +163,35 @@ func (s *Service) updatePlayers() {
 			return
 		}
 
-		for _, p := range pending {
+		//for _, p := range pending {
+		//
+		//	/* if dto := s.player.Player(context.Background(), p.Name, p.Server); dto != nil {
+		//		s.logger.Debugf("syncing player %s %s", p.Name, p.Server)
+		//	} else {
+		//		s.logger.Debugf("syncing player %s %s failed", p.Name, p.Server)
+		//	} */
+		//
+		//	s.syncPlayer(p)
+		//
+		//}
 
-			/* if dto := s.player.Player(context.Background(), p.Name, p.Server); dto != nil {
-				s.logger.Debugf("syncing player %s %s", p.Name, p.Server)
-			} else {
-				s.logger.Debugf("syncing player %s %s failed", p.Name, p.Server)
-			} */
-
-			s.syncPlayer(p)
-
+		//split 100 as 1 group
+		for i := 0; i < len(pending); i += 100 {
+			end := i + 100
+			if end > len(pending) {
+				end = len(pending)
+			}
+			group := pending[i:end]
+			//use goroutine to sync players in group
+			var wg sync.WaitGroup
+			wg.Add(len(group))
+			for _, p := range group {
+				go func(p *model.PendingToSync) {
+					defer wg.Done()
+					s.syncPlayer(p)
+				}(p)
+			}
+			wg.Wait() // wait for all goroutines to finish
 		}
 
 	}
@@ -408,5 +427,5 @@ func (s *Service) BatchedWriter() {
 			}
 		}
 	}
-	time.Sleep(time.Second * 5) // wait for 5 seconds before next check
+	time.Sleep(time.Minute) // wait for 5 seconds before next check
 }
