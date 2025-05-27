@@ -9,8 +9,8 @@ but RecordDungeon will increase about 8M~16M data each week
 // RecordRating stores the rating of a role for a specific period.
 // Each record is uniquely identified by the combination of RoleId and Period.
 type RatingHistory struct {
-	RoleId int64   `json:"role_id" gorm:"primaryKey;unique"`
-	Period int64   `json:"period" gorm:"primaryKey;autoIncrement:false"`
+	RoleId int64   `json:"role_id" gorm:"primaryKey;index"`
+	Period int64   `json:"period" gorm:"primaryKey"`
 	Rating float64 `json:"rating" gorm:"default:0"`
 }
 
@@ -19,10 +19,10 @@ type RatingHistory struct {
 type BestDungeonHistory struct {
 	RoleId            int   `json:"role_id" gorm:"primaryKey;"`
 	Period            int   `json:"period" gorm:"primaryKey;autoIncrement:false"`
-	DungeonId         int   `json:"dungeon_id" gorm:"index:idx_dungeon_period"`
+	DungeonId         int   `json:"dungeon_id" gorm:"primaryKey;index:idx_dungeon_period"`
+	Finished          bool  `json:"finish" gorm:"primaryKey;default:false"`
 	Duration          int   `json:"duration" gorm:"default:0"`
 	Level             int   `json:"level" gorm:"default:0"`
-	Finished          bool  `json:"finish" gorm:"default:false"`
 	CompleteTimeStamp int64 `json:"complete_time_stamp" gorm:"default:0"`
 	Member1           int
 	Member2           int
@@ -31,10 +31,10 @@ type BestDungeonHistory struct {
 }
 
 type DungeonPeriodHistory struct {
-	RoleId            int `gorm:"primaryKey;" json:"role_id"`
-	Period            int `gorm:"primaryKey;autoIncrement:false" json:"period"`
-	DungeonId         int `gorm:"index:idx_dungeon_period" json:"dungeon_id"` // dungeon id
-	Finished          bool
+	RoleId            int   `gorm:"primaryKey;" json:"role_id"`
+	Period            int   `gorm:"primaryKey;autoIncrement:false" json:"period"`
+	DungeonId         int   `gorm:"primaryKey;index:idx_dungeon_period" json:"dungeon_id"` // dungeon id
+	Finished          bool  `gorm:"primaryKey;default:false" json:"finish"`                // whether the dungeon is finished
 	CompleteTimeStamp int64 `json:"complete_time_stamp" gorm:"default:0"`
 	Level             int   `json:"level" gorm:"default:0"`
 	Duration          int   `json:"duration" gorm:"default:0"`
