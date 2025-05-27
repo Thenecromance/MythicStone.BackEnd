@@ -16,6 +16,7 @@ type PendingToSync struct {
 
 	RoleId int `json:"role_id" gorm:"index;unique"` // role id, can be nil
 
+	JobsIndex int `json:"jobs_index" gorm:"index"` // index of the job, can be nil
 	models.SqlBase
 }
 
