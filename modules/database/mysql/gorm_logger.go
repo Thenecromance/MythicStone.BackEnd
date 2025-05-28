@@ -27,7 +27,7 @@ func (g *gormLogger) Warn(ctx context.Context, s string, i ...interface{}) {
 }
 
 func (g *gormLogger) Error(ctx context.Context, s string, i ...interface{}) {
-	g.l.Errorf(s, i...)
+	g.l.Warnf(s, i...)
 }
 
 func (g *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {

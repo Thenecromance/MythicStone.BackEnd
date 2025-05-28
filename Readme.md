@@ -81,6 +81,29 @@ The main configuration options are defined in `config.yaml`:
 
 Adjust these settings in `config.yaml` to match your environment and requirements.
 
+----
+
+# Issue Tracked (known)
+ 1. when running global sync service, I temp to use mysql as a queue storage (due to infection search, I don't want to one character search multi times)
+ 2. hot data will store in multiple place (cache , redis) although the data already packed, but still have ways to optimize the memory usage
+
+# PLANNED
+
+---------
+
+## inframe
+- [ ] so far all system register still need to be added in app/init.go manually, maybe I can use another way to auto register all system? 
+- [ ] use a more smart cache system to reduce memory usage
+- [ ] make Module and Service more independent, to make it more convince to develop other modules 
+----
+## service 
+- [ ] sync system, I know I have another way to reduce request time. 
+- [ ] admin data provided. to watch the system status, and provide a way to manage the system.(see https://github.com/Thenecromance/mythic-stone-web)
+- [ ] more data provided, such as character's achievement, and other data.(need to be based on the lua plugin and client, it's a heavy job...)
+
+------
+
+
 ## License
 
 MIT
