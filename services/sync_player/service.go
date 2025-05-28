@@ -43,6 +43,8 @@ type Service struct {
 	playersLock sync.Mutex // lock for players
 	players     []*pmodel.Character
 	idx         int
+
+	running bool
 }
 
 // New creates and returns a new Service instance for syncing players.
@@ -54,7 +56,7 @@ func New(
 	logger Interface.Logger,
 	db *gorm.DB,
 	event *Events.Module) *Service {
-	logger.Debug("New sync_playerservice.Service called")
+	logger.Debug("New sync_player_service.Service called")
 	return &Service{
 		api:           cn,
 		player:        player,
@@ -65,6 +67,8 @@ func New(
 		event:         event,
 		infectionMode: true, // disable infection mode by default
 		queue:         make(chan model.PendingToSync, 1024),
+
+		running: true,
 	}
 }
 
@@ -88,9 +92,10 @@ func (s *Service) onStart(ctx context.Context) error {
 	return nil
 }
 
-// onStop is called to stop the sync player service (currently a no-op).
+// onStop is called to running the sync player service (currently a no-op).
 func (s *Service) onStop(ctx context.Context) error {
 	s.logger.Debug("onStop called")
+	s.running = false
 	return nil
 }
 
@@ -152,7 +157,7 @@ func (s *Service) updatePlayers() {
 	s.prepareUpdateService() // prepare the service for update
 	start := time.Now()
 
-	for {
+	for s.running {
 		// request all players from pending db
 		pending := s.getPlayerFromPendingDb()
 		s.idx += 1
@@ -162,7 +167,7 @@ func (s *Service) updatePlayers() {
 			s.idx = 0 // reset index for next sync
 			return
 		}
-
+		s.logger.Infof("start sync round %d , with %d players", s.idx, len(pending))
 		//for _, p := range pending {
 		//
 		//	/* if dto := s.player.Player(context.Background(), p.Name, p.Server); dto != nil {
@@ -207,7 +212,7 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 		return
 	}
 
-	if p.RoleId == 0 { // means this is a new player
+	if p.RoleId == 0 || p.BnetId == 0 { // means this is a new player
 		cc, err := s.api.SummaryFromCC(context.Background(), summary.CharacterSummary.Name, summary.CharacterSummary.Realm.Name)
 		if err != nil {
 			s.logger.Errorf("syncPlayerInfo error: %v", err)
@@ -298,12 +303,13 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 			}
 			for _, dungeon := range period.CurrentPeriod.BestRuns {
 				history := game_models.DungeonPeriodHistory{
-					RoleId:    character.RoleId,
-					Period:    s.period.Period() - 1, // temp to -1 , just because the blizzard api provide the current period, not the cn last period
-					DungeonId: s.converter.DungeonNameToId(dungeon.Dungeon.Name),
-					Duration:  dungeon.Duration,
-					Level:     dungeon.KeystoneLevel,
-					Finished:  dungeon.IsCompletedWithinTime,
+					RoleId:            character.RoleId,
+					Period:            s.period.Period() - 1, // temp to -1 , just because the blizzard api provide the current period, not the cn last period
+					DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
+					Duration:          dungeon.Duration,
+					Level:             dungeon.KeystoneLevel,
+					Finished:          dungeon.IsCompletedWithinTime,
+					CompleteTimeStamp: dungeon.CompletedTimestamp,
 				}
 
 				s.periodDungeonsLock.Lock()
@@ -340,8 +346,7 @@ func (s *Service) syncPlayerDbToPending() {
 			JobsIndex: s.idx,
 		})
 	}
-	//s.db.Begin()
-	// s.db.Delete(&model.PendingToSync{}, "state = ?", model.UpdateByRequest)
+
 	s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(&pending, 1000)
 	//s.db.Commit()
 	s.logger.Infof("syncing %d players from db done", len(characterList))
@@ -398,34 +403,32 @@ func (s *Service) updatePlayerPeriodDungeons(token string) *game_models.PeriodDu
 }
 
 func (s *Service) BatchedWriter() {
-	for {
-		if len(s.bestDungeons) > 0 || len(s.periodDungeons) > 0 || len(s.players) > 0 {
+	for s.running {
+		if len(s.bestDungeons) > 0 {
+			s.bestDungeonsLock.Lock()
+			s.logger.Debugf("BatchedWriter: writing %d best dungeons to db", len(s.bestDungeons))
+			s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(s.bestDungeons, 1000)
+			s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
+			s.bestDungeonsLock.Unlock()
 
-			if len(s.bestDungeons) > 0 {
-				s.bestDungeonsLock.Lock()
-				s.logger.Infof("BatchedWriter: writing %d best dungeons to db", len(s.bestDungeons))
-				s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(s.bestDungeons, 1000)
-				s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
-				s.bestDungeonsLock.Unlock()
-
-			}
-			if len(s.periodDungeons) > 0 {
-				s.periodDungeonsLock.Lock()
-				s.logger.Infof("BatchedWriter: writing %d period dungeons to db", len(s.periodDungeons))
-				s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(s.periodDungeons, 1000)
-
-				s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
-				s.periodDungeonsLock.Unlock()
-			}
-			if len(s.players) > 0 {
-				s.playersLock.Lock()
-				s.logger.Infof("BatchedWriter: writing %d players to db", len(s.players))
-				s.db.Clauses(clause.OnConflict{UpdateAll: true}).
-					CreateInBatches(s.players, 1000)
-				s.players = make([]*pmodel.Character, 0, 1000)
-				s.playersLock.Unlock()
-			}
 		}
+		if len(s.periodDungeons) > 0 {
+			s.periodDungeonsLock.Lock()
+			s.logger.Debugf("BatchedWriter: writing %d period dungeons to db", len(s.periodDungeons))
+			s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(s.periodDungeons, 1000)
+
+			s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
+			s.periodDungeonsLock.Unlock()
+		}
+		if len(s.players) > 0 {
+			s.playersLock.Lock()
+			s.logger.Debugf("BatchedWriter: writing %d players to db", len(s.players))
+			s.db.Clauses(clause.OnConflict{UpdateAll: true}).
+				CreateInBatches(s.players, 1000)
+			s.players = make([]*pmodel.Character, 0, 1000)
+			s.playersLock.Unlock()
+		}
+
+		time.Sleep(time.Minute) // wait for 5 seconds before next check
 	}
-	time.Sleep(time.Minute) // wait for 5 seconds before next check
 }
