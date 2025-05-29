@@ -123,10 +123,6 @@ import (
 
 // Invoker 服务调用器
 func Invoker(s *Service) {
-	// 服务自启动逻辑
-	if err := s.onStart(context.Background()); err != nil {
-		panic(err)
-	}
 }
 `
 
@@ -141,13 +137,6 @@ package {{.PackageName}}
 import (
 	"github.com/gin-gonic/gin"
 )
-
-// RegisterHandlers 注册HTTP处理器
-func (s *Service) RegisterHandlers(router gin.IRouter) {
-	// 示例路由
-	router.GET("/ping", s.pingHandler)
-}
-
 // pingHandler 健康检查端点
 func (s *Service) pingHandler(c *gin.Context) {
 	c.JSON(200, gin.H{
