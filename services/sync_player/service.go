@@ -157,6 +157,10 @@ func (s *Service) updatePlayers() {
 	s.prepareUpdateService() // prepare the service for update
 	start := time.Now()
 
+	// according to the game design, we can easily know that all players contain a graph for each others,
+	//(each player at lease has 0 edge to other players, max is 32 edges)
+	//just use BFS to iterate all players in the pending db
+	// 0 means this player is not allowed to show.
 	for s.running {
 		// request all players from pending db
 		pending := s.getPlayerFromPendingDb()
