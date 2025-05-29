@@ -3,6 +3,7 @@
 package system_watcher
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/modules/storage"
 	"MythicStone/services/system_watcher/model"
 	"context"
@@ -20,14 +21,18 @@ type Service struct {
 	running bool
 
 	storage storage.Storage
+	logger  Interface.Logger
 
 	current *model.SystemStatus
 }
 
 // New 创建服务实例
-func New() *Service {
+func New(store storage.Storage, logger Interface.Logger) *Service {
 	return &Service{
+		storage: store,
+		logger:  logger,
 		running: true,
+		current: &model.SystemStatus{},
 	}
 }
 
@@ -61,7 +66,6 @@ func (s *Service) update() {
 	for s.running {
 		s.current.TimeStamp = time.Now().Unix()
 
-		s.current = &model.SystemStatus{}
 		mem, err := memory.Get()
 		if err != nil {
 			continue

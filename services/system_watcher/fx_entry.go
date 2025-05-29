@@ -32,7 +32,7 @@ type Result struct {
 
 // FxNew 创建服务(Fx专用)
 func FxNew(p Params) (Result, error) {
-	s := New()
+	s := New(p.Storage, p.Logger)
 
 	// 注册生命周期钩子
 	p.LC.Append(fx.Hook{
