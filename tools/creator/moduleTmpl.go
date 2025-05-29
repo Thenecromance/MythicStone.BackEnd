@@ -80,6 +80,8 @@ var moduleFxEntryTmpl = `//go:build fx
 package {{.PackageName}}
 
 import (
+	"MythicStone/Interface"
+	"fmt"
 	"go.uber.org/fx"
 )
 
@@ -89,8 +91,7 @@ type ModuleParams struct {
 
 	// 基础依赖
 	LC     fx.Lifecycle
-	Logger *zap.Logger
-	Config *config.Config // 主配置
+	Logger Interface.Logger // 日志接口
 
 	// 添加其他依赖...
 }
