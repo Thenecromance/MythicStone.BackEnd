@@ -1,0 +1,144 @@
+package storage
+
+import (
+	"MythicStone/Interface"
+	"MythicStone/modules/cache"
+	"MythicStone/modules/cache/compressor"
+	"MythicStone/modules/database"
+	"context"
+	"time"
+)
+
+type UnifiedStorage struct {
+	logger      Interface.Logger
+	cache       []cache.Cache
+	persistence database.Persistence
+
+	encoding compressor.Compressor
+	// queue       Queue
+}
+
+// BatchGet implements Storage.
+func (u *UnifiedStorage) BatchGet(ctx context.Context, keys []string) (map[string][]byte, error) {
+	panic("unimplemented")
+}
+
+// BatchSet implements Storage.
+func (u *UnifiedStorage) BatchSet(ctx context.Context, items map[string]interface{}, ttl time.Duration) error {
+	panic("unimplemented")
+}
+
+// Delete implements Storage.
+func (u *UnifiedStorage) Delete(ctx context.Context, keys ...any) error {
+	panic("unimplemented")
+}
+
+// Get implements Storage.
+func (u *UnifiedStorage) Get(ctx context.Context, key string, out interface{}) error {
+	// load from cache
+	u.logger.Debugf("trying to get %s from cache", key)
+	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
+		buf, err := c.Get(key) // try to get from cache
+		if err != nil {
+			u.logger.Warnf("cache error: %v", err)
+			continue
+		}
+		if buf == nil {
+			continue // not found in this cache
+		}
+
+		if err := u.encoding.Unmarshal(buf, out); err != nil {
+			u.logger.Error("unmarshal error:", err)
+		}
+		u.logger.Debugf("found %s in cache, no more need to request persistence", key)
+		return nil // found
+	}
+
+	// load from sql
+	u.logger.Debugf("trying to get %s from persistence", key)
+	if u.persistence != nil {
+		return u.persistence.Get(ctx, out)
+	}
+	return nil
+}
+
+// Set implements Storage.
+func (u *UnifiedStorage) Set(ctx context.Context, key string, value interface{}, ttl time.Duration) error {
+	buf, err := u.encoding.Marshal(value)
+	if err != nil {
+		return err
+	}
+	// local storage
+	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
+		if err := c.Set(key, buf, ttl); err != nil {
+			return err
+		}
+	}
+
+	// persistence
+	go func() {
+		if u.persistence != nil {
+			if err := u.persistence.Save(ctx, value); err != nil {
+				return
+			}
+		}
+	}()
+
+	return nil
+}
+
+func (u *UnifiedStorage) Migrate(obj interface{}) error {
+	return u.persistence.Migrate(obj)
+}
+
+func (u *UnifiedStorage) GetDB() any {
+	return u.persistence.GetDB()
+}
+
+func removeNilPtr(s []cache.Cache) []cache.Cache {
+	// Remove nil pointers from the slice
+	var result []cache.Cache
+	for _, c := range s {
+		if c != nil {
+			result = append(result, c)
+		}
+	}
+	return result
+}
+
+func New(
+	logger Interface.Logger,
+	compress compressor.Compressor,
+	cacheProviders []cache.Cache,
+	persi database.Persistence,
+) Storage {
+	logger.Info("storage module is loaded")
+	if compress == nil {
+		compress = compressor.MsgPackCompressor{}
+	}
+	for i, c := range cacheProviders {
+		logger.Infof("cache %d: %s", i, c)
+	}
+	s := &UnifiedStorage{
+		logger:      logger,
+		cache:       make([]cache.Cache, 2),
+		encoding:    compress,
+		persistence: persi,
+	}
+
+	for _, cc := range cacheProviders {
+		if cc == nil {
+			continue
+		}
+		s.cache[cc.Index()] = cc // cache sequence just let the config file to control it
+	}
+	//resize cache , to transform [nil, nil, memory , nil, redis] to [memory, redis]
+	s.cache = removeNilPtr(s.cache)
+	return s
+}

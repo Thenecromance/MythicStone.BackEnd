@@ -1,6 +1,0 @@
-package initialize
-
-func DataStoreChosenInitialize() {
-
-
-}

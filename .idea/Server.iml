@@ -7,6 +7,7 @@
         <array>
           <option value="gin" />
           <option value="fx" />
+          <option value="dev" />
         </array>
       </option>
     </buildTags>
