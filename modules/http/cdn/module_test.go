@@ -3,21 +3,21 @@
 package cdn_test
 
 import (
+	"MythicStone/modules/http/cdn"
 	"context"
+	"go.uber.org/zap"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestModuleLifecycle(t *testing.T) {
 	testApp := fxtest.New(t,
 		fx.Provide(
 			// 提供mock依赖
-			func() *config.Config {
-				return config.New()
-			},
+
 			func() *zap.Logger {
 				return zap.NewNop()
 			},

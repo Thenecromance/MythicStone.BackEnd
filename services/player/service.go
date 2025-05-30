@@ -30,6 +30,15 @@ type Service struct {
 	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 }
 
+// requestPlayerSummary retrieves player summary information from the API.
+//
+// Parameters:
+//   - ctx: context.Context - the context for the API request.
+//   - name: string - the name of the character.
+//   - realm: string - the realm (server) name.
+//
+// Returns:
+//   - *model.Character: player character data or nil if request fails.
 func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) (c *model.Character) {
 	var wg sync.WaitGroup
 	c = &model.Character{}
@@ -81,7 +90,7 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 				if m.Character.Name == name && m.Character.Realm.Slug == slug {
 					continue
 				}
-				go s.event.Publish(context.Background(), "sync.player", helper.BuildPlayerShortCut(m.Character.Name, m.Character.Realm.Slug))
+				go s.event.Publish(context.Background(), global.PlayerSearchByNameEvent, helper.BuildPlayerShortCut(m.Character.Name, m.Character.Realm.Slug))
 			}
 		}
 	}()
@@ -118,6 +127,12 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	return
 }
 
+// requestPlayerSummaryWithoutBId updates an existing character model by re-fetching summary data
+// from the API when the BattleNet ID is already known.
+//
+// Parameters:
+//   - ctx: context.Context - the context for the API request.
+//   - role: *model.Character - the existing character model to update.
 func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *model.Character) {
 
 	summary, err := s.api.CharacterSummary(ctx, role.Name, role.Realm)
@@ -154,6 +169,14 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 
 }
 
+// summaryNeedToUpdate checks whether the player summary in cache needs to be refreshed.
+// It returns true if the summary has never been updated or is older than 8 hours.
+//
+// Parameters:
+//   - po: *model.Character - the player character model to check.
+//
+// Returns:
+//   - bool: true if an update is needed, false otherwise.
 func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 	// check if the summary need to be updated
 	if po.Updated == 0 {
@@ -172,6 +195,16 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 	return false
 }
 
+// PlayerPO retrieves a player's character data, first attempting to load from cache/storage,
+// and if necessary, falling back to a remote API request.
+//
+// Parameters:
+//   - ctx: context.Context - the context for the API/storage operations.
+//   - name: string - the character's name.
+//   - realm: string - the realm (server) name.
+//
+// Returns:
+//   - *model.Character: the player character data or nil if not available.
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
 	po = nil // prevent nil pointer dereference
 
@@ -264,6 +297,14 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	return po
 }
 
+// BuildPlayerDTO creates a Data Transfer Object (DTO) for the player with additional enhanced data.
+//
+// Parameters:
+//   - ctx: context.Context - for database operations.
+//   - po: *model.Character - the player character data to convert.
+//
+// Returns:
+//   - *model.CharacterDTO: the player DTO.
 func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
 	dto = po.ToDTO()
 

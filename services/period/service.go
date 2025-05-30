@@ -29,6 +29,11 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 } */
 
+// Period retrieves the current Mythic+ period ID.
+// This method is thread-safe.
+//
+// Returns:
+//   - int: The current period ID
 func (s *Service) Period() int {
 	s.rwLock.RLock()
 	defer s.rwLock.RUnlock()
@@ -37,6 +42,8 @@ func (s *Service) Period() int {
 
 }
 
+// updatePeriod fetches the current period information from the Blizzard API.
+// Updates the service's period ID with the current value.
 func (s *Service) updatePeriod() {
 	s.logger.Info("update period...")
 
@@ -61,6 +68,10 @@ func (s *Service) updatePeriod() {
 
 }
 
+// New creates a new Period service instance.
+//
+// Returns:
+//   - *Service: A new period service instance
 func New() *Service {
 	return &Service{
 		jobsId: make([]cron.EntryID, 0),

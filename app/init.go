@@ -12,6 +12,7 @@ import (
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
+	"MythicStone/services/leaderboard"
 	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
@@ -47,4 +48,8 @@ var (
 
 var (
 	_ = (*sync_playerservice.Service)(nil)
+)
+
+var (
+	_ = (*leaderboard.Service)(nil)
 )

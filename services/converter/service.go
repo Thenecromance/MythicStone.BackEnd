@@ -3,6 +3,7 @@ package converterservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/models/game_models"
+	"MythicStone/modules/storage"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	"MythicStone/services/converter/models"
@@ -14,6 +15,7 @@ import (
 
 type Service struct {
 	logger Interface.Logger
+	store  storage.Storage
 
 	initWG sync.WaitGroup
 
@@ -26,6 +28,43 @@ type Service struct {
 	specializations []models.Specialization
 	servers         []*game_models.Server
 }
+
+// onStart initializes the service by fetching and converting all required data concurrently.
+//
+//	ctx: The context for the initialization process.
+//	return: An error if any of the initialization tasks fail.
+func (s *Service) onStart(ctx context.Context) error {
+
+	initFun := []func(context.Context){
+		s.requestClassConvert,
+		s.requestRaceConvert,
+		s.requestDungeonConvert,
+		s.requestServerConvert,
+		s.requestSpecializationConvert,
+	}
+
+	s.initWG.Add(len(initFun))
+
+	for _, fun := range initFun {
+		go func(f func(context.Context)) {
+			defer s.initWG.Done()
+			f(ctx)
+		}(fun)
+	}
+
+	s.initWG.Wait()
+	return nil
+}
+
+// onStop is a placeholder for cleanup logic when stopping the service.
+//
+//	ctx: The context for the cleanup process.
+//	return: An error if any cleanup tasks fail.
+func (s *Service) onStop(ctx context.Context) error {
+	return nil
+}
+
+// --------- result unmarshal ---------
 
 // requestClassConvert fetches and converts the list of playable classes from the API.
 //
@@ -120,40 +159,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 	s.specializations = response.Specializations
 }
 
-// onStart initializes the service by fetching and converting all required data concurrently.
-//
-//	ctx: The context for the initialization process.
-//	return: An error if any of the initialization tasks fail.
-func (s *Service) onStart(ctx context.Context) error {
-
-	initFun := []func(context.Context){
-		s.requestClassConvert,
-		s.requestRaceConvert,
-		s.requestDungeonConvert,
-		s.requestServerConvert,
-		s.requestSpecializationConvert,
-	}
-
-	s.initWG.Add(len(initFun))
-
-	for _, fun := range initFun {
-		go func(f func(context.Context)) {
-			defer s.initWG.Done()
-			f(ctx)
-		}(fun)
-	}
-
-	s.initWG.Wait()
-	return nil
-}
-
-// onStop is a placeholder for cleanup logic when stopping the service.
-//
-//	ctx: The context for the cleanup process.
-//	return: An error if any cleanup tasks fail.
-func (s *Service) onStop(ctx context.Context) error {
-	return nil
-}
+// ------------- convert functions ---------
 
 // ClassIdToName converts a class ID to its corresponding name.
 //

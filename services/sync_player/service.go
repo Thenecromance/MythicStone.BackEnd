@@ -3,6 +3,7 @@ package sync_playerservice
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/global"
 	"MythicStone/models/game_models"
 	"MythicStone/modules/system/Events"
 	cnModule "MythicStone/modules/thirdparty/cn"
@@ -75,8 +76,7 @@ func New(
 // onStart initializes the sync player service and starts background goroutines.
 func (s *Service) onStart(ctx context.Context) error {
 	s.logger.Debug("onStart called")
-	// todo: when going to production, uncomment this line
-	//s.db.AutoMigrate(&model.PendingToSync{})
+	s.db.AutoMigrate(&model.PendingToSync{})
 	if s.bestDungeons == nil {
 		s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
 	}
@@ -88,7 +88,7 @@ func (s *Service) onStart(ctx context.Context) error {
 	}
 
 	go s.BatchedWriter()
-	go s.updatePlayers()
+	//go s.updatePlayers() // if uncomment this, system will sync all players in the pending db
 	return nil
 }
 
@@ -103,7 +103,7 @@ func (s *Service) onStop(ctx context.Context) error {
 func (s *Service) receiveMessage(ctx context.Context) {
 	s.logger.Debug("receiveMessage called")
 	s.logger.Info("sync player service started")
-	msgs, err := s.event.Subscribe(ctx, "sync.player")
+	msgs, err := s.event.Subscribe(ctx, global.PlayerSearchByNameEvent)
 	if err != nil {
 		s.logger.Errorf("subscribe sync.player error: %v", err)
 		return
@@ -137,6 +137,8 @@ func (s *Service) receiveMessage(ctx context.Context) {
 	s.logger.Info("sync player service stopped")
 }
 
+// prepareUpdateService initializes the service for updating players by cleaning up the pending database
+// and preparing the in-memory data structures for tracking player data during the sync process.
 func (s *Service) prepareUpdateService() {
 	s.db.Delete(&model.PendingToSync{}, "name != null") // clean up the pending db
 	s.syncPlayerDbToPending()                           // sync players from db to pending queue
@@ -206,6 +208,9 @@ func (s *Service) updatePlayers() {
 	}
 }
 
+// syncPlayer processes a single player record by retrieving and updating their character information,
+// best dungeon runs, and period dungeon data from the API. The updated data is stored in memory buffers
+// for batch writing to the database later.
 func (s *Service) syncPlayer(p *model.PendingToSync) {
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -245,83 +250,88 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 	token := summary.Token
 
 	if character.Allow {
-		go func() {
-			defer wg.Done()
-			dungeons := s.updatePlayerBestDungeons(token)
-			if dungeons == nil {
-				return
-			}
-
-			character.Rating = float32(dungeons.MythicRating.Rating)
-
-			for _, dungeon := range dungeons.BestRuns {
-				history := game_models.BestDungeonHistory{
-					RoleId:            character.RoleId,
-					Period:            1010, // todo: import period service
-					DungeonId:         dungeon.Dungeon.Id,
-					Duration:          dungeon.Duration,
-					Level:             dungeon.KeystoneLevel,
-					Finished:          dungeon.IsCompletedWithinTime,
-					CompleteTimeStamp: dungeon.CompletedTimestamp,
+		{
+			go func() {
+				defer wg.Done()
+				dungeons := s.updatePlayerBestDungeons(token)
+				if dungeons == nil {
+					return
 				}
-				members := make([]int, 0, 4)
-				for _, member := range dungeon.Members {
-					if member.Character.Id != character.RoleId {
-						members = append(members, member.Character.Id)
-						go s.db.Clauses(clause.OnConflict{
-							UpdateAll: false, // when triggered conflict, do not update
-						}).Save(&model.PendingToSync{
-							RoleId:    member.Character.Id,
-							Name:      member.Character.Name,
-							Server:    member.Character.Realm.Slug,
-							JobsIndex: s.idx,
-						})
+
+				character.Rating = float32(dungeons.MythicRating.Rating)
+
+				for _, dungeon := range dungeons.BestRuns {
+					history := game_models.BestDungeonHistory{
+						RoleId:            character.RoleId,
+						Period:            1010, // todo: import period service
+						DungeonId:         dungeon.Dungeon.Id,
+						Duration:          dungeon.Duration,
+						Level:             dungeon.KeystoneLevel,
+						Finished:          dungeon.IsCompletedWithinTime,
+						CompleteTimeStamp: dungeon.CompletedTimestamp,
 					}
-				}
-
-				for i, member := range members {
-					switch i {
-					case 0:
-						history.Member1 = member
-					case 1:
-						history.Member2 = member
-					case 2:
-						history.Member3 = member
-					case 3:
-						history.Member4 = member
+					members := make([]int, 0, 4)
+					for _, member := range dungeon.Members {
+						if member.Character.Id != character.RoleId {
+							members = append(members, member.Character.Id)
+							/*			go s.db.Clauses(clause.OnConflict{
+											UpdateAll: false, // when triggered conflict, do not update
+										}).Save(&model.PendingToSync{
+											RoleId:    member.Character.Id,
+											Name:      member.Character.Name,
+											Server:    member.Character.Realm.Slug,
+											JobsIndex: s.idx,
+										})*/
+						}
 					}
-				}
 
-				s.bestDungeonsLock.Lock()
-				s.bestDungeons = append(s.bestDungeons, &history)
-				s.bestDungeonsLock.Unlock()
-			}
-		}()
+					for i, member := range members {
+						switch i {
+						case 0:
+							history.Member1 = member
+						case 1:
+							history.Member2 = member
+						case 2:
+							history.Member3 = member
+						case 3:
+							history.Member4 = member
+						}
+					}
+
+					s.bestDungeonsLock.Lock()
+					s.bestDungeons = append(s.bestDungeons, &history)
+					s.bestDungeonsLock.Unlock()
+				}
+			}()
+		}
 
 		// current period dungeon runs
-		go func() {
-			wg.Done()
-			period := s.updatePlayerPeriodDungeons(token)
-			if period == nil {
-				return
-			}
-			for _, dungeon := range period.CurrentPeriod.BestRuns {
-				history := game_models.DungeonPeriodHistory{
-					RoleId:            character.RoleId,
-					Period:            s.period.Period() - 1, // temp to -1 , just because the blizzard api provide the current period, not the cn last period
-					DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
-					Duration:          dungeon.Duration,
-					Level:             dungeon.KeystoneLevel,
-					Finished:          dungeon.IsCompletedWithinTime,
-					CompleteTimeStamp: dungeon.CompletedTimestamp,
+		{ // temp disable period dungeon runs
+			go func() {
+				wg.Done()
+				period := s.updatePlayerPeriodDungeons(token)
+				if period == nil {
+					return
+				}
+				for _, dungeon := range period.CurrentPeriod.BestRuns {
+					history := game_models.DungeonPeriodHistory{
+						RoleId:            character.RoleId,
+						Period:            s.period.Period() - 1, // temp to -1 , just because the blizzard api provide the current period, not the cn last period
+						DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
+						Duration:          dungeon.Duration,
+						Level:             dungeon.KeystoneLevel,
+						Finished:          dungeon.IsCompletedWithinTime,
+						CompleteTimeStamp: dungeon.CompletedTimestamp,
+					}
+
+					s.periodDungeonsLock.Lock()
+					s.periodDungeons = append(s.periodDungeons, &history)
+					s.periodDungeonsLock.Unlock()
 				}
 
-				s.periodDungeonsLock.Lock()
-				s.periodDungeons = append(s.periodDungeons, &history)
-				s.periodDungeonsLock.Unlock()
-			}
+			}()
+		}
 
-		}()
 	}
 
 	wg.Wait()
@@ -329,12 +339,18 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 	s.players = append(s.players, &character)
 	s.playersLock.Unlock()
 }
+
+// syncPlayerDbToPending retrieves eligible characters from the database and adds them to the pending sync queue.
+// It only selects characters that are allowed, at max level, without BNet IDs, and have active names.
 func (s *Service) syncPlayerDbToPending() {
 
 	characterList := make([]*pmodel.Character, 0)
 	border := time.Now().Add(-time.Hour * 24 * 14) // 14 days ago
 	stamp := border.UnixMilli()
 	s.logger.Debugf("syncPlayerDbToPending called, last login timestamp > %d", stamp)
+	// only need to sync players that are allowed, at max level, and have a valid name
+	//( this bug is caused by mysql, due to some name has invalid characters, it will be stored as '***' in the db)
+
 	err := s.db.Model(&pmodel.Character{}).Where("allow = 1 and level = 80 and name != '***'").Find(&characterList).Error
 	if err != nil {
 		s.logger.Errorf("syncPlayerDbToPending error: %v", err)
@@ -357,6 +373,8 @@ func (s *Service) syncPlayerDbToPending() {
 
 }
 
+// getPlayerFromPendingDb retrieves the batch of players from the pending database that match the current job index.
+// Returns nil if no players are found for the current batch.
 func (s *Service) getPlayerFromPendingDb() []*model.PendingToSync {
 	s.logger.Debug("getPlayerFromPendingDb called")
 	var pending []*model.PendingToSync
@@ -370,6 +388,8 @@ func (s *Service) getPlayerFromPendingDb() []*model.PendingToSync {
 
 }
 
+// updatePlayerInfo retrieves a player's character summary information from the API.
+// Returns nil if the player data cannot be retrieved or is invalid.
 func (s *Service) updatePlayerInfo(name, realm string) *game_models.Summary {
 	s.logger.Debugf("updatePlayerInfo called for %s %s", name, realm)
 
@@ -386,6 +406,8 @@ func (s *Service) updatePlayerInfo(name, realm string) *game_models.Summary {
 	return summary
 }
 
+// updatePlayerBestDungeons retrieves a player's best dungeon runs for the current season using their auth token.
+// Returns nil if the data cannot be retrieved.
 func (s *Service) updatePlayerBestDungeons(token string) *game_models.DungeonSeason {
 	dungeons, err := s.api.KeyStone(context.Background(), token)
 	if err != nil {
@@ -397,6 +419,8 @@ func (s *Service) updatePlayerBestDungeons(token string) *game_models.DungeonSea
 
 }
 
+// updatePlayerPeriodDungeons retrieves a player's dungeon runs for the current period using their auth token.
+// Returns nil if the data cannot be retrieved.
 func (s *Service) updatePlayerPeriodDungeons(token string) *game_models.PeriodDungeon {
 	period, err := s.api.Period(context.Background(), token)
 	if err != nil {
@@ -406,6 +430,8 @@ func (s *Service) updatePlayerPeriodDungeons(token string) *game_models.PeriodDu
 	return period
 }
 
+// BatchedWriter runs in a separate goroutine to periodically flush accumulated player data
+// to the database in batches, reducing database load and improving performance.
 func (s *Service) BatchedWriter() {
 	for s.running {
 		if len(s.bestDungeons) > 0 {
@@ -433,6 +459,6 @@ func (s *Service) BatchedWriter() {
 			s.playersLock.Unlock()
 		}
 
-		time.Sleep(time.Minute) // wait for 5 seconds before next check
+		time.Sleep(1 * time.Minute) // wait for 5 seconds before next check
 	}
 }

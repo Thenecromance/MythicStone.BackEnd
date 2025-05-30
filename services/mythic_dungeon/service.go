@@ -32,13 +32,37 @@ type Service struct {
 	jobIds []cron.EntryID
 }
 
+// onStart initializes the service when it's started.
+//
+// Parameters:
+//   - ctx: Context for the initialization process
+//
+// Returns:
+//   - error: Returns nil if startup is successful, otherwise returns an error
 func (s *Service) onStart(ctx context.Context) error {
 	return nil
 }
+
+// onStop performs cleanup when the service is stopped.
+//
+// Parameters:
+//   - ctx: Context for the cleanup process
+//
+// Returns:
+//   - error: Returns nil if shutdown is successful, otherwise returns an error
 func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
+// New creates a new Mythic Dungeon service instance.
+//
+// Parameters:
+//   - api: Blizzard API module for fetching dungeon data
+//   - logger: Logger interface for service logging
+//   - storage: Storage interface for persisting dungeon data
+//
+// Returns:
+//   - *Service: A new mythic dungeon service instance
 func New(api *blizzardModule.Module, logger Interface.Logger, storage storage.Storage) *Service {
 	storage.Migrate(&model.Dungeon{}) // migrate the dungeon table
 	return &Service{
@@ -49,11 +73,21 @@ func New(api *blizzardModule.Module, logger Interface.Logger, storage storage.St
 	}
 }
 
+// scheduledUpdate runs the periodic update for dungeon data.
+// This method is intended to be called by a scheduler.
 func (s *Service) scheduledUpdate() {
 	ctx := context.Background()
 	s.updateDungeonIndex(ctx)
 }
 
+// syncFromStorage attempts to load dungeon data from the storage system.
+// Returns true if valid data was loaded, false if data needs to be refreshed.
+//
+// Parameters:
+//   - ctx: Context for the storage operations
+//
+// Returns:
+//   - bool: True if data was successfully loaded from storage, false otherwise
 func (s *Service) syncFromStorage(ctx context.Context) (ok bool) {
 
 	// fine , me met a very dangerous problem , so far I need to load all datas from storage, but my storage system only support
@@ -77,6 +111,11 @@ func (s *Service) syncFromStorage(ctx context.Context) (ok bool) {
 	return true
 }
 
+// updateDungeonIndex fetches and updates the list of mythic dungeons.
+// For each dungeon in the list, it updates the details in parallel.
+//
+// Parameters:
+//   - ctx: Context for the API requests
 func (s *Service) updateDungeonIndex(ctx context.Context) {
 
 	if s.syncFromStorage(ctx) {
@@ -107,6 +146,12 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 	return
 }
 
+// updateDungeonDetails fetches and updates detailed information for a specific dungeon.
+// This includes keystone upgrade times and additional details from the API.
+//
+// Parameters:
+//   - ctx: Context for the API requests
+//   - dungeon: The dungeon model to update with details
 func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dungeon) {
 	buf := s.api.MythicDungeon.Dungeon(ctx, dungeon.Id)
 	var Data struct {
@@ -152,6 +197,12 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 	wg.Wait()
 }
 
+// updateDungeonAssets fetches and updates media assets for a dungeon.
+// This includes images and other visual resources.
+//
+// Parameters:
+//   - ctx: Context for the API requests
+//   - dungeon: The dungeon model to update with asset information
 func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeon) {
 	buf := s.api.Data.JournalInstanceMedia(ctx, dungeon.DungeonId)
 	if buf == nil {
@@ -178,6 +229,11 @@ func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeo
 	dungeon.Asset = response.Assets[0].Value
 }
 
+// updateDungeonDescription fetches and updates the description for a dungeon.
+//
+// Parameters:
+//   - ctx: Context for the API requests
+//   - dungeon: The dungeon model to update with description information
 func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.Dungeon) {
 	buf := s.api.Data.JournalInstance(ctx, dungeon.DungeonId)
 	if buf == nil {
@@ -204,6 +260,13 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 	return
 }
 
+// SeasonDungeons retrieves the list of dungeons active in the current Mythic+ season.
+//
+// Parameters:
+//   - ctx: Context for the operation
+//
+// Returns:
+//   - []*model.Dungeon: List of season-active dungeons
 func (s *Service) SeasonDungeons(ctx context.Context) []*model.Dungeon {
 	if s.seasonDungeon == nil {
 		s.storage.GetDB().(*gorm.DB).Where("is_tracked = true").Find(&s.seasonDungeon)
@@ -211,6 +274,13 @@ func (s *Service) SeasonDungeons(ctx context.Context) []*model.Dungeon {
 	return s.seasonDungeon
 }
 
+// AllMythicDungeon retrieves the complete list of all Mythic dungeons.
+//
+// Parameters:
+//   - ctx: Context for the operation
+//
+// Returns:
+//   - []*model.Dungeon: Complete list of all dungeons
 func (s *Service) AllMythicDungeon(ctx context.Context) []*model.Dungeon {
 	if s.allDungeons == nil {
 		s.syncFromStorage(ctx)
