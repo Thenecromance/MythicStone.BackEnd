@@ -246,6 +246,13 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 			Id   int    `json:"id"`
 		} `json:"area"`
 		Description string `json:"description"`
+		Encounters  []struct {
+			Id   int    `json:"id"`
+			Name string `json:"name"`
+			Key  struct {
+				Href string `json:"href"`
+			} `json:"key"`
+		} `json:"encounters"`
 	}
 	if err := sonic.Unmarshal(buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal journal instance: %v", err)
