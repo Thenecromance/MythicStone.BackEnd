@@ -6,6 +6,7 @@ package leaderboard
 import (
 	"MythicStone/Interface"
 	"MythicStone/modules/storage"
+	converterservice "MythicStone/services/converter"
 	"MythicStone/services/player/model"
 	"context"
 	"gorm.io/gorm"
@@ -22,14 +23,16 @@ type Service struct {
 
 	//-----------------------
 
-	count int64
+	converter *converterservice.Service
+	count     int64
 }
 
 // New 创建服务实例
-func New(st storage.Storage, logger Interface.Logger) *Service {
+func New(st storage.Storage, logger Interface.Logger, converter *converterservice.Service) *Service {
 	return &Service{
-		db:     st,
-		logger: logger,
+		db:        st,
+		logger:    logger,
+		converter: converter,
 	}
 }
 
@@ -91,4 +94,15 @@ func (s *Service) getTopPercentRating(ctx context.Context, percent float64) (flo
 	s.db.GetDB().(*gorm.DB).Raw("SELECT rating FROM characters ORDER BY rating DESC LIMIT 1 OFFSET ?", offset).Scan(&rating)
 
 	return rating, nil
+}
+
+func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
+	dto = po.ToDTO()
+
+	dto.Realm = s.converter.ServerSlugToName(po.Realm)
+	dto.Class = s.converter.ClassIdToName(po.Class)
+	dto.Spec = s.converter.SpecIdToName(po.Spec)
+	dto.Race = s.converter.RaceIdToName(po.Race)
+
+	return
 }

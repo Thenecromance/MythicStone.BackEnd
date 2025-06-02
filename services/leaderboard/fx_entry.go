@@ -7,6 +7,7 @@ import (
 	"MythicStone/global"
 	"MythicStone/modules/storage"
 	"MythicStone/modules/system/logger"
+	converterservice "MythicStone/services/converter"
 
 	"go.uber.org/fx"
 )
@@ -26,6 +27,8 @@ type Params struct {
 	// 数据库依赖
 	Storage storage.Storage
 	// 添加其他依赖...
+
+	Converter *converterservice.Service // 转换器服务依赖
 }
 
 // Result 依赖提供结果
@@ -37,7 +40,7 @@ type Result struct {
 
 // FxNew 创建服务(Fx专用)
 func FxNew(p Params) (Result, error) {
-	s := New(p.Storage, logger.GetLoggerByName("leaderboard service"))
+	s := New(p.Storage, logger.GetLoggerByName("leaderboard service"), p.Converter)
 
 	// 注册生命周期钩子
 	p.LC.Append(fx.Hook{

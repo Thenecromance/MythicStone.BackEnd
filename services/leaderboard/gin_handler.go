@@ -30,7 +30,9 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 	}
 	tops, err := s.getTopPlayers(c.Request.Context(), 10)
 	leader.TotalPlayer = cnt
-	leader.TopPlayers = tops
+	for _, p := range tops {
+		leader.TopPlayers = append(leader.TopPlayers, s.buildPlayerDTO(c, &p))
+	}
 
 	leader.Percentiles = make([]model.PercentileRating, 5)
 	for i, p := range []float64{0.1, 1, 25, 50, 75} {
@@ -42,7 +44,7 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 			return
 		}
 		leader.Percentiles[i] = model.PercentileRating{
-			Percentile:    fmt.Sprintf("前%.2f%%", p),
+			Percentile:    fmt.Sprintf("前%.1f%%", p),
 			Rating:        rating,
 			KeystoneLevel: -1,
 			PlayerCount:   0,                               // 这里可以根据需要设置具体的玩家数量
@@ -50,8 +52,9 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 		}
 
 	}
-	players, err := s.getTopPlayers(c.Request.Context(), 10)
-	leader.TopPlayers = players
+	/*	players, err := s.getTopPlayers(c.Request.Context(), 10)
+		leader.TopPlayers = players
+		players[0].ToDTO()*/
 
 	c.JSON(200, leader)
 }
