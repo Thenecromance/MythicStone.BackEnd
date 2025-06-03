@@ -7,6 +7,7 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/modules/storage"
 	converterservice "MythicStone/services/converter"
+	lmodel "MythicStone/services/leaderboard/model"
 	"MythicStone/services/player/model"
 	"context"
 	"gorm.io/gorm"
@@ -25,6 +26,8 @@ type Service struct {
 
 	converter *converterservice.Service
 	count     int64
+
+	cache *lmodel.LeaderBoard
 }
 
 // New 创建服务实例
@@ -36,21 +39,10 @@ func New(st storage.Storage, logger Interface.Logger, converter *converterservic
 	}
 }
 
-// Init 初始化服务
-func (s *Service) Init() error {
-	// 初始化逻辑
-	return nil
-}
-
 // onStart 服务启动逻辑
 func (s *Service) onStart(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-
-	// 启动逻辑
-	if err := s.Init(); err != nil {
-		return err
-	}
 
 	return nil
 }

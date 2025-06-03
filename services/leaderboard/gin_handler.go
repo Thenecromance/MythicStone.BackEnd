@@ -11,50 +11,45 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// pingHandler 健康检查端点
-func (s *Service) pingHandler(c *gin.Context) {
-	c.JSON(200, gin.H{
-		"status":  "ok",
-		"version": ServiceVersion,
-	})
-}
-
 func (s *Service) LeaderBoard(c *gin.Context) {
-	leader := model.LeaderBoard{}
-	cnt, err := s.getTotalPlayerCount(c.Request.Context())
-	if err != nil {
-		c.JSON(500, gin.H{
-			"error": "Failed to get player count",
-		})
-		return
-	}
-	tops, err := s.getTopPlayers(c.Request.Context(), 10)
-	leader.TotalPlayer = cnt
-	for _, p := range tops {
-		leader.TopPlayers = append(leader.TopPlayers, s.buildPlayerDTO(c, &p))
-	}
 
-	leader.Percentiles = make([]model.PercentileRating, 5)
-	for i, p := range []float64{0.1, 1, 25, 50, 75} {
-		rating, err := s.getTopPercentRating(c.Request.Context(), p)
+	if s.cache == nil {
+		s.cache = &model.LeaderBoard{}
+		cnt, err := s.getTotalPlayerCount(c.Request.Context())
 		if err != nil {
 			c.JSON(500, gin.H{
 				"error": "Failed to get player count",
 			})
 			return
 		}
-		leader.Percentiles[i] = model.PercentileRating{
-			Percentile:    fmt.Sprintf("前%.1f%%", p),
-			Rating:        rating,
-			KeystoneLevel: -1,
-			PlayerCount:   0,                               // 这里可以根据需要设置具体的玩家数量
-			Color:         "from-yellow-400 to-yellow-600", // 这里可以根据需要设置具体的颜色
+		tops, err := s.getTopPlayers(c.Request.Context(), 10)
+		s.cache.TotalPlayer = cnt
+		for _, p := range tops {
+			s.cache.TopPlayers = append(s.cache.TopPlayers, s.buildPlayerDTO(c, &p))
 		}
 
-	}
-	/*	players, err := s.getTopPlayers(c.Request.Context(), 10)
-		leader.TopPlayers = players
-		players[0].ToDTO()*/
+		s.cache.Percentiles = make([]model.PercentileRating, 5)
+		for i, p := range []float64{0.1, 1, 25, 50, 75} {
+			rating, err := s.getTopPercentRating(c.Request.Context(), p)
+			if err != nil {
+				c.JSON(500, gin.H{
+					"error": "Failed to get player count",
+				})
+				return
+			}
+			s.cache.Percentiles[i] = model.PercentileRating{
+				Percentile:    fmt.Sprintf("前%.1f%%", p),
+				Rating:        rating,
+				KeystoneLevel: -1,
+				PlayerCount:   0,                               // 这里可以根据需要设置具体的玩家数量
+				Color:         "from-yellow-400 to-yellow-600", // 这里可以根据需要设置具体的颜色
+			}
 
-	c.JSON(200, leader)
+		}
+		/*	players, err := s.getTopPlayers(c.Request.Context(), 10)
+			leader.TopPlayers = players
+			players[0].ToDTO()*/
+	}
+
+	c.JSON(200, s.cache)
 }
