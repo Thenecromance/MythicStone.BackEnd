@@ -5,11 +5,20 @@ package user
 
 import (
 	"MythicStone/Interface"
-	"MythicStone/models/sys_models"
+	"MythicStone/global"
 	"MythicStone/modules/storage"
 
 	"go.uber.org/fx"
 )
+
+// init registers the FxNew provider and Invoker with the global dependency injection system.
+// This ensures the service is available for injection and its lifecycle hooks are managed.
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew)) //auto reigster dependency
+
+	// if this service don't need to be triggered by yourself, comment this line
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 // Params 依赖参数
 type Params struct {
@@ -34,7 +43,6 @@ type Result struct {
 // FxNew 创建服务(Fx专用)
 func FxNew(p Params) (Result, error) {
 
-	p.Storage.Migrate(&sys_models.User{})
 	s := New(p.Logger, p.Storage)
 
 	// 注册生命周期钩子

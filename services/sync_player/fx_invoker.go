@@ -6,5 +6,5 @@
 package sync_playerservice
 
 func Invoker(s *Service) {
-	//engine.LoadRoute(s.Handlers())
+	//engine.LoadApi(s.Handlers())
 }

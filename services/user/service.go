@@ -5,6 +5,7 @@ package user
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/models/sys_models"
 	"MythicStone/modules/storage"
 	"context"
 )
@@ -20,6 +21,7 @@ type Service struct {
 
 // New 创建服务实例
 func New(logger Interface.Logger, store storage.Storage) *Service {
+	store.Migrate(&sys_models.User{})
 	return &Service{
 		logger:  logger,
 		storage: store,

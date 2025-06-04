@@ -9,5 +9,5 @@ import "MythicStone/engine"
 
 // Invoker 服务调用器
 func Invoker(engine *engine.Engine, s *Service) {
-	engine.LoadRoute(s.RouterGroups())
+	engine.LoadApi(s.RouterGroups())
 }

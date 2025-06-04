@@ -6,9 +6,10 @@
 package user
 
 import (
-	"context"
+	"MythicStone/engine"
 )
 
 // Invoker 服务调用器
-func Invoker(s *Service) {
+func Invoker(e *engine.Engine, s *Service) {
+	e.LoadRouter(s.RouterGroups())
 }

@@ -34,17 +34,25 @@ func (e *Engine) onStop(ctx context.Context) error {
 	return e.srv.Shutdown(ctx)
 }
 
-func (e *Engine) LoadRoute(route []sys_models.Handlers) {
+func (e *Engine) LoadRouter(route []sys_models.Handlers) {
+	e.loadRouterOn(e.router, route)
+}
+
+func (e *Engine) LoadApi(route []sys_models.Handlers) {
+	e.loadRouterOn(e.api, route)
+}
+
+func (e *Engine) loadRouterOn(group gin.IRouter, route []sys_models.Handlers) {
 	for _, r := range route {
 		switch r.Method {
 		case "GET":
-			e.api.GET(r.Path, r.Handler)
+			group.GET(r.Path, r.Handler)
 		case "POST":
-			e.api.POST(r.Path, r.Handler)
+			group.POST(r.Path, r.Handler)
 		case "PUT":
-			e.api.PUT(r.Path, r.Handler)
+			group.PUT(r.Path, r.Handler)
 		case "DELETE":
-			e.api.DELETE(r.Path, r.Handler)
+			group.DELETE(r.Path, r.Handler)
 		default:
 			e.logger.Error("Unsupported method: ", r.Method)
 		}
@@ -54,4 +62,5 @@ func (e *Engine) LoadRoute(route []sys_models.Handlers) {
 func (e *Engine) LoadMiddleWare(mw gin.HandlerFunc) {
 	e.router.Use(mw)
 }
+
 func Invoker(*Engine) {}

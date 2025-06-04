@@ -8,5 +8,5 @@ import (
 )
 
 func Invoker(engine *engine.Engine, s *Service) {
-	engine.LoadRoute(s.Handlers())
+	engine.LoadApi(s.Handlers())
 }
