@@ -28,6 +28,23 @@ type BestDungeonHistory struct {
 	Member2           int
 	Member3           int
 	Member4           int
+
+	Affix1 int
+	Affix2 int
+	Affix3 int
+
+	Rating float64 `json:"rating" gorm:"default:0"` // rating of this dungeon run
+}
+
+type BestDungeonHistoryDTO struct {
+	Name              string `json:"name" gorm:"primaryKey;"`
+	Finished          bool   `json:"finish" gorm:"primaryKey;default:false"`
+	Duration          int    `json:"duration" gorm:"default:0"`
+	Level             int    `json:"level" gorm:"default:0"`
+	CompleteTimeStamp int64  `json:"complete_time_stamp" gorm:"default:0"`
+	Affix1            int
+	Affix2            int
+	Affix3            int
 }
 
 type DungeonPeriodHistory struct {

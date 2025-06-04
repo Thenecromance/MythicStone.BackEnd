@@ -10,6 +10,7 @@ import (
 	"MythicStone/modules/system/Events"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
+	periodservice "MythicStone/services/period"
 	"context"
 	"strconv"
 	"sync"
@@ -25,6 +26,7 @@ type Service struct {
 	converter *converterservice.Service
 	storage   storage.Storage
 	event     *Events.Module
+	period    *periodservice.Service
 
 	poLRU        gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
@@ -231,7 +233,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		} */
 
 		// not found in memory, try to get from storage system
-		if po == nil {
+		/*if po == nil*/
+		{
 			po = func(name, realm string) (target *model.Character) {
 				target = &model.Character{}
 				slug := s.converter.ServerNameToSlug(realm)
@@ -396,4 +399,88 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 		s.logger.Errorf("error getting equipment: %v", err)
 	}
 	return
+}
+
+func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm string) (dungeons []*model.BestDungeonHistory) {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
+		return nil
+	}
+	token := po.Token
+
+	bestDungeons := make([]*model.BestDungeonHistory, 0, 10)
+
+	s.storage.GetDB().(*gorm.DB).Where("role_id = ? ", po.RoleId).Find(&bestDungeons)
+	if len(bestDungeons) == 0 {
+		d, _ := s.api.KeyStone(ctx, token)
+
+		for _, dungeon := range d.BestRuns {
+			history := model.BestDungeonHistory{
+				RoleId:            po.RoleId,
+				Period:            s.period.Period(),
+				DungeonId:         dungeon.Dungeon.Id,
+				Duration:          dungeon.Duration,
+				Level:             dungeon.KeystoneLevel,
+				Finished:          dungeon.IsCompletedWithinTime,
+				CompleteTimeStamp: dungeon.CompletedTimestamp,
+			}
+			for i, affix := range dungeon.KeystoneAffixes {
+				switch i {
+				case 0:
+					history.Affix1 = affix.Id
+				case 1:
+					history.Affix2 = affix.Id
+				case 2:
+					history.Affix3 = affix.Id
+				default:
+					s.logger.Warnf("Dungeon %d has more than 3 affixes, ignoring extra affixes", dungeon.Dungeon.Id)
+				}
+			}
+
+			history.Rating = dungeon.MythicRating.Rating // this dungeons rating
+			// Process dungeon members
+			{
+				members := make([]int, 0, 4)
+				for _, member := range dungeon.Members {
+					if member.Character.Id != po.RoleId {
+						members = append(members, member.Character.Id)
+					}
+				}
+
+				for i, member := range members {
+					switch i {
+					case 0:
+						history.Member1 = member
+					case 1:
+						history.Member2 = member
+					case 2:
+						history.Member3 = member
+					case 3:
+						history.Member4 = member
+					}
+				}
+			}
+
+			bestDungeons = append(bestDungeons, &history)
+			s.storage.Set(ctx, "", &history, global.UserCacheTime)
+		}
+	}
+
+	return bestDungeons
+}
+
+func (s *Service) dungeonHistoryToDTO(ctx context.Context, history *model.BestDungeonHistory) (dto *model.BestDungeonHistoryDTO) {
+	// convert dungeon id to name
+	dto = &model.BestDungeonHistoryDTO{
+		Name:              s.converter.DungeonIdToName(history.DungeonId),
+		Finished:          history.Finished,
+		Duration:          history.Duration,
+		Level:             history.Level,
+		CompleteTimeStamp: history.CompleteTimeStamp,
+		Affix1:            history.Affix1,
+		Affix2:            history.Affix2,
+		Affix3:            history.Affix3,
+	}
+
+	return dto
 }

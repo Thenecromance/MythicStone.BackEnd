@@ -7,6 +7,7 @@ import (
 	"MythicStone/models/model"
 	"MythicStone/modules/storage"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
+	playerservice "MythicStone/services/player"
 	"context"
 	"fmt"
 	"sync"
@@ -18,7 +19,9 @@ import (
 )
 
 type Service struct {
-	api           *blizzardModule.Module
+	api    *blizzardModule.Module
+	player *playerservice.Service
+
 	logger        Interface.Logger
 	storage       storage.Storage
 	seasonDungeon []*model.DungeonData
@@ -63,7 +66,10 @@ func (s *Service) onStop(ctx context.Context) error {
 //
 // Returns:
 //   - *Service: A new mythic dungeon service instance
-func New(api *blizzardModule.Module, logger Interface.Logger, storage storage.Storage) *Service {
+func New(api *blizzardModule.Module,
+	
+	logger Interface.Logger,
+	storage storage.Storage) *Service {
 	storage.Migrate(&model.DungeonData{}) // migrate the dungeon table
 	return &Service{
 		api:     api,
@@ -293,14 +299,4 @@ func (s *Service) AllMythicDungeon(ctx context.Context) []*model.DungeonData {
 		s.syncFromStorage(ctx)
 	}
 	return s.allDungeons
-}
-
-func (s *Service) PlayerBestDungeon(ctx context.Context, name, realm string) []*model.DungeonData {
-
-	return nil
-
-}
-
-func (s *Service) PlayerPeriodDungeon(ctx context.Context, name, realm string) []*model.DungeonData {
-	return nil
 }

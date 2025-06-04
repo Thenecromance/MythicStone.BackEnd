@@ -51,6 +51,9 @@ func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
 
 // Set implements Cache.
 func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
+	if key == "" {
+		return nil // No key to set
+	}
 	cmd := r.client.Set(context.Background(), r.prefix+key, value, ttl)
 	return cmd.Err()
 }

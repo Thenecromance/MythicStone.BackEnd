@@ -1,5 +1,5 @@
 package models
 
-type Class struct {
+type ConverterClass struct {
 	KeyValue
 }

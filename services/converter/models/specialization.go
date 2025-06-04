@@ -1,5 +1,5 @@
 package models
 
-type Specialization struct {
+type ConverterSpecialization struct {
 	KeyValue
 }

@@ -21,6 +21,21 @@ func dungeonListToDtoList(dungeons ...*model.DungeonData) []*model.DungeonDTO {
 	return dtos
 }
 
+type Player struct {
+	Realm string `uri:"realm" binding:"required"`
+	Name  string `uri:"name" binding:"required"`
+}
+
+func parseParams(ctx *gin.Context) (string, string) {
+	var player Player
+	if err := ctx.ShouldBindUri(&player); err != nil {
+		ctx.JSON(400, gin.H{"error": "Invalid parameters"})
+		ctx.Abort()
+	}
+
+	return player.Name, player.Realm
+}
+
 func (s *Service) getSeasonDungeon(c *gin.Context) {
 	s.seasonCacheLock.RLock()
 	if s.strSeasonCache != "" {

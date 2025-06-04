@@ -47,6 +47,9 @@ func (m *MemoryCache) MSet(items map[string][]byte, ttl time.Duration) error {
 
 // Set implements Cache.
 func (m *MemoryCache) Set(key string, value []byte, ttl time.Duration) error {
+	if key == "" {
+		return nil
+	}
 	if !m.cache.SetWithTTL(key, value, 0, ttl) {
 		return fmt.Errorf("failed to set key %s, origin buf is : %s", key, value)
 	}

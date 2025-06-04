@@ -1,5 +1,5 @@
 package models
 
-type Race struct {
+type ConverterRace struct {
 	KeyValue
 }

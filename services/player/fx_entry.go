@@ -11,6 +11,7 @@ import (
 	"MythicStone/modules/system/logger"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
+	periodservice "MythicStone/services/period"
 	"context"
 
 	"github.com/bluele/gcache"
@@ -29,6 +30,7 @@ type Params struct {
 	Storage storage.Storage
 	CnApi   *cnModule.Module
 	Event   *Events.Module
+	Period  *periodservice.Service
 
 	Converter *converterservice.Service
 }
@@ -42,6 +44,7 @@ func FxNew(p Params) (Result, error) {
 	s := &Service{
 		logger:    logger.GetLoggerByName("PlayerService"),
 		storage:   p.Storage,
+		period:    p.Period,
 		api:       p.CnApi,
 		converter: p.Converter,
 		event:     p.Event,

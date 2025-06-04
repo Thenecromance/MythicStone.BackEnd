@@ -29,7 +29,16 @@ type DungeonSeason struct {
 				R int `json:"r"`
 			} `json:"color"`
 			Rating float64 `json:"rating"`
-		} `json:"map_rating"`
+		} `json:"map_rating"` // this map's best rating
+		MythicRating struct {
+			Color struct {
+				A int `json:"a"`
+				B int `json:"b"`
+				G int `json:"g"`
+				R int `json:"r"`
+			} `json:"color"`
+			Rating float64 `json:"rating"`
+		} `json:"mythic_rating"` // this run's rating
 		Members []struct {
 			Character struct {
 				ClassId int    `json:"class_id"`
@@ -50,16 +59,17 @@ type DungeonSeason struct {
 				Name string `json:"name"`
 			} `json:"specialization"`
 		} `json:"members"`
-		MythicRating struct {
-			Color struct {
-				A int `json:"a"`
-				B int `json:"b"`
-				G int `json:"g"`
-				R int `json:"r"`
-			} `json:"color"`
-			Rating float64 `json:"rating"`
-		} `json:"mythic_rating"`
-	} `json:"best_runs"`
+	} `json:"best_runs"` // this run's rating
+
+	MythicRating struct {
+		Color struct {
+			A int `json:"a"`
+			B int `json:"b"`
+			G int `json:"g"`
+			R int `json:"r"`
+		} `json:"color"`
+		Rating float64 `json:"rating"`
+	} `json:"mythic_rating"`
 	// Character struct {
 	// 	Id  int `json:"id"`
 	// 	Key struct {
@@ -75,15 +85,6 @@ type DungeonSeason struct {
 	// 		Slug         string `json:"slug"`
 	// 	} `json:"realm"`
 	// } `json:"character"`
-	MythicRating struct {
-		Color struct {
-			A int `json:"a"`
-			B int `json:"b"`
-			G int `json:"g"`
-			R int `json:"r"`
-		} `json:"color"`
-		Rating float64 `json:"rating"`
-	} `json:"mythic_rating"`
 	/*Season struct {
 		Key struct {
 			Href string `json:"href"`

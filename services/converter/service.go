@@ -8,7 +8,9 @@ import (
 	cnModule "MythicStone/modules/thirdparty/cn"
 	"MythicStone/services/converter/models"
 	"context"
+	"gorm.io/gorm"
 	"sync"
+	"time"
 
 	"github.com/bytedance/sonic"
 )
@@ -22,10 +24,11 @@ type Service struct {
 	api   *blizzardModule.Module
 	cnapi *cnModule.Module
 
-	classes         []models.Class
-	races           []models.Race
-	dungeons        []models.Dungeon
-	specializations []models.Specialization
+	classes         []*models.ConverterClass
+	races           []*models.ConverterRace
+	dungeons        []*models.ConverterDungeon
+	specializations []*models.ConverterSpecialization
+	affixes         []*models.ConverterAffix
 	servers         []*game_models.Server
 }
 
@@ -34,6 +37,12 @@ type Service struct {
 //	ctx: The context for the initialization process.
 //	return: An error if any of the initialization tasks fail.
 func (s *Service) onStart(ctx context.Context) error {
+	s.store.Migrate(models.ConverterClass{})
+	s.store.Migrate(models.ConverterRace{})
+	s.store.Migrate(models.ConverterDungeon{})
+	s.store.Migrate(models.ConverterSpecialization{})
+	s.store.Migrate(models.ConverterAffix{})
+	s.store.Migrate(game_models.Server{})
 
 	initFun := []func(context.Context){
 		s.requestClassConvert,
@@ -41,6 +50,7 @@ func (s *Service) onStart(ctx context.Context) error {
 		s.requestDungeonConvert,
 		s.requestServerConvert,
 		s.requestSpecializationConvert,
+		s.requestAffixConvert,
 	}
 
 	s.initWG.Add(len(initFun))
@@ -71,10 +81,15 @@ func (s *Service) onStop(ctx context.Context) error {
 //	ctx: The context for the API request.
 func (s *Service) requestClassConvert(ctx context.Context) {
 
+	s.store.GetDB().(*gorm.DB).Take(&s.classes)
+	if len(s.classes) > 0 {
+		return
+	}
+
 	list_buf := s.api.Data.PlayableClassesIndex(ctx)
 
 	var response struct {
-		Classes []models.Class `json:"classes"`
+		Classes []*models.ConverterClass `json:"classes"`
 	}
 
 	if err := sonic.Unmarshal(list_buf, &response); err != nil {
@@ -84,6 +99,8 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 
 	s.logger.Debugf("class list: %v", response.Classes)
 	s.classes = response.Classes
+
+	go s.store.Set(ctx, "", s.classes, time.Duration(0))
 }
 
 // requestRaceConvert fetches and converts the list of playable races from the API.
@@ -91,10 +108,15 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestRaceConvert(ctx context.Context) {
 
+	s.store.GetDB().(*gorm.DB).Take(&s.races)
+	if len(s.classes) > 0 {
+		return
+	}
+
 	list_buf := s.api.Data.PlayableRacesIndex(ctx)
 
 	var response struct {
-		Races []models.Race `json:"races"`
+		Races []*models.ConverterRace `json:"races"`
 	}
 
 	if err := sonic.Unmarshal(list_buf, &response); err != nil {
@@ -105,16 +127,21 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 	s.logger.Debugf("races list: %v", response.Races)
 	s.races = response.Races
 
+	go s.store.Set(ctx, "", s.races, time.Duration(0))
 }
 
 // requestDungeonConvert fetches and converts the list of mythic dungeons from the API.
 //
 //	ctx: The context for the API request.
 func (s *Service) requestDungeonConvert(ctx context.Context) {
+	s.store.GetDB().(*gorm.DB).Take(&s.dungeons)
+	if len(s.classes) > 0 {
+		return
+	}
 
 	list_buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
 	var response struct {
-		Dungeons []models.Dungeon `json:"dungeons"`
+		Dungeons []*models.ConverterDungeon `json:"dungeons"`
 	}
 
 	if err := sonic.Unmarshal(list_buf, &response); err != nil {
@@ -125,19 +152,28 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 
 	s.logger.Debugf("class list: %v", response.Dungeons)
 	s.dungeons = response.Dungeons
+
+	go s.store.Set(ctx, "", s.dungeons, time.Duration(0))
 }
 
 // requestServerConvert is a placeholder for fetching and converting server data from the API.
 //
 //	ctx: The context for the API request.
 func (s *Service) requestServerConvert(ctx context.Context) {
-	if s.servers == nil {
+	s.store.GetDB().(*gorm.DB).Take(&s.servers)
+	if len(s.classes) > 0 {
+		return
+	}
+
+	if len(s.servers) == 0 {
 		list, err := s.cnapi.ServerList(ctx)
 		if err != nil {
 			s.logger.Errorf("failed to fetch server list: %v", err)
 			return
 		}
 		s.servers = list
+
+		go s.store.Set(ctx, "", s.servers, time.Duration(0))
 	}
 }
 
@@ -145,10 +181,14 @@ func (s *Service) requestServerConvert(ctx context.Context) {
 //
 //	ctx: The context for the API request.
 func (s *Service) requestSpecializationConvert(ctx context.Context) {
+	s.store.GetDB().(*gorm.DB).Take(&s.specializations)
+	if len(s.classes) > 0 {
+		return
+	}
 
 	list_buf := s.api.Data.PlayableSpecializationsIndex(ctx)
 	var response struct {
-		Specializations []models.Specialization `json:"character_specializations"`
+		Specializations []*models.ConverterSpecialization `json:"character_specializations"`
 	}
 	if err := sonic.Unmarshal(list_buf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal specializations list: %v", err)
@@ -157,6 +197,78 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 
 	s.logger.Debugf("specializations list: %v", response.Specializations)
 	s.specializations = response.Specializations
+
+	go s.store.Set(ctx, "", s.specializations, time.Duration(0))
+}
+
+func (s *Service) requestAffixConvert(ctx context.Context) {
+
+	s.store.GetDB().(*gorm.DB).Take(&s.affixes)
+	if len(s.affixes) > 0 {
+		return
+	}
+
+	buf := s.api.Data.MythicKeystoneAffix.MythicKeystoneAffixesIndex(ctx)
+	var affixesResponse struct {
+		Affixes []struct {
+			Name string `json:"name"`
+			Id   int    `json:"id"`
+		} `json:"affixes"`
+	}
+	_ = sonic.Unmarshal(buf, &affixesResponse)
+
+	s.affixes = make([]*models.ConverterAffix, len(affixesResponse.Affixes), len(affixesResponse.Affixes))
+
+	affixeDetail := func(src *models.ConverterAffix, wg *sync.WaitGroup) {
+		defer wg.Done()
+		buf = s.api.Data.MythicKeystoneAffix.MythicKeystoneAffix(ctx, src.Id)
+		var resp struct {
+			Id          int    `json:"id"`
+			Name        string `json:"name"`
+			Description string `json:"description"`
+		}
+		sonic.Unmarshal(buf, &resp)
+		src.Name = resp.Name
+		src.Description = resp.Description
+
+	}
+	affixMedia := func(src *models.ConverterAffix, wg *sync.WaitGroup) {
+		defer wg.Done()
+		buf = s.api.Data.MythicKeystoneAffix.MythicKeystoneAffixMedia(ctx, src.Id)
+		var resp struct {
+			Assets []struct {
+				Value string `json:"value"`
+			} `json:"assets"`
+		}
+		if err := sonic.Unmarshal(buf, &resp); err != nil {
+			s.logger.Errorf("failed to unmarshal affix media: %v", err)
+			return
+		}
+		if len(resp.Assets) > 0 {
+			src.Icon = resp.Assets[0].Value
+		}
+	}
+
+	var wg sync.WaitGroup
+	wg.Add(len(affixesResponse.Affixes))
+	for i, affix := range affixesResponse.Affixes {
+		go func(id int) {
+			var affWg sync.WaitGroup
+			affWg.Add(2)
+			s.affixes[i] = &models.ConverterAffix{
+				Id: affix.Id,
+			}
+			go affixeDetail(s.affixes[i], &affWg)
+			go affixMedia(s.affixes[i], &affWg)
+			affWg.Wait()
+			wg.Done()
+		}(affix.Id)
+	}
+
+	wg.Wait()
+
+	go s.store.Set(ctx, "", s.affixes, time.Duration(0))
+
 }
 
 // ------------- convert functions ---------

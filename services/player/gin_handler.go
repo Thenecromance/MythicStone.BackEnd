@@ -5,6 +5,7 @@ package playerservice
 
 import (
 	"MythicStone/helper/api_response"
+	"MythicStone/models/model"
 	"github.com/gin-gonic/gin"
 )
 
@@ -65,4 +66,18 @@ func (s *Service) GetStatics(ctx *gin.Context) {
 		"statics": statics,
 	})
 
+}
+
+func (s *Service) GetPlayerBestDungeons(ctx *gin.Context) {
+	name, realm := s.parseParams(ctx)
+
+	bestDungeons := s.PlayerBestDungeons(ctx, name, realm)
+
+	dtos := make([]*model.BestDungeonHistoryDTO, 0, len(bestDungeons))
+	for _, dungeon := range bestDungeons {
+		dtos = append(dtos, s.dungeonHistoryToDTO(ctx, dungeon))
+	}
+
+	// Implement the logic to get player information
+	ctx.JSON(200, dtos)
 }

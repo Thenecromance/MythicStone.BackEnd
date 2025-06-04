@@ -1,5 +1,5 @@
 package models
 
-type Dungeon struct {
+type ConverterDungeon struct {
 	KeyValue
 }

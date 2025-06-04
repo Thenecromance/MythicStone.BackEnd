@@ -1,6 +1,11 @@
 package models
 
+import "time"
+
 type KeyValue struct {
-	Name string `json:"name"`
-	ID   int    `json:"id"`
+	ID   int    `json:"id" gorm:"primaryKey;unique"` // Unique identifier for the key-value pair
+	Name string `json:"name" `
+
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
