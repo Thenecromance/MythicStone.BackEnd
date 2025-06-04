@@ -77,10 +77,10 @@ func (s *Service) onStart(ctx context.Context) error {
 	s.logger.Debug("onStart called")
 	s.db.AutoMigrate(&model.PendingToSync{})
 	if s.bestDungeons == nil {
-		s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
+		s.bestDungeons = make([]*model.BestDungeonHistory, 0, 1000)
 	}
 	if s.periodDungeons == nil {
-		s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
+		s.periodDungeons = make([]*model.DungeonPeriodHistory, 0, 1000)
 	}
 	if s.players == nil {
 		s.players = make([]*model.Character, 0, 1000)
@@ -142,10 +142,10 @@ func (s *Service) prepareUpdateService() {
 	s.db.Delete(&model.PendingToSync{}, "name != null") // clean up the pending db
 	s.syncPlayerDbToPending()                           // sync players from db to pending queue
 	if s.bestDungeons == nil {
-		s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
+		s.bestDungeons = make([]*model.BestDungeonHistory, 0, 1000)
 	}
 	if s.periodDungeons == nil {
-		s.periodDungeons = make([]*game_models.DungeonPeriodHistory, 0, 1000)
+		s.periodDungeons = make([]*model.DungeonPeriodHistory, 0, 1000)
 	}
 	if s.players == nil {
 		s.players = make([]*model.Character, 0, 1000)

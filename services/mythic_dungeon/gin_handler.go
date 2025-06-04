@@ -47,7 +47,7 @@ func (s *Service) getSeasonDungeon(c *gin.Context) {
 func (s *Service) getAllDungeons(c *gin.Context) {
 	{
 		s.allDungeonCacheLock.RLock()
-		if s.strAllDungeonCache != "" {
+		if s.strAllDungeonCache != "" && s.strAllDungeonCache != "[]" {
 			c.Data(200, "application/json", []byte(s.strAllDungeonCache))
 			return
 		}
