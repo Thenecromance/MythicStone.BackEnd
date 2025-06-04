@@ -7,6 +7,7 @@ package sync_playerservice
 import (
 	"MythicStone/global"
 	"MythicStone/models/game_models"
+	"MythicStone/models/model"
 	"MythicStone/modules/database"
 	scheduleModule "MythicStone/modules/schedule"
 	"MythicStone/modules/system/Events"
@@ -15,8 +16,6 @@ import (
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
-	"MythicStone/services/sync_player/model"
-
 	"go.uber.org/fx"
 )
 

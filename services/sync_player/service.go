@@ -11,7 +11,6 @@ import (
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
-	"MythicStone/services/sync_player/model"
 	"context"
 	"strconv"
 	"strings"
@@ -33,7 +32,7 @@ type Service struct {
 	event     *Events.Module
 
 	infectionMode bool
-	queue         chan model.PendingToSync
+	queue         chan pmodel.PendingToSync
 
 	bestDungeonsLock sync.Mutex // lock for bestDungeons and periodDungeons
 	bestDungeons     []*game_models.BestDungeonHistory
@@ -67,7 +66,7 @@ func New(
 		db:            db,
 		event:         event,
 		infectionMode: true, // disable infection mode by default
-		queue:         make(chan model.PendingToSync, 1024),
+		queue:         make(chan pmodel.PendingToSync, 1024),
 
 		running: true,
 	}
@@ -76,7 +75,7 @@ func New(
 // onStart initializes the sync player service and starts background goroutines.
 func (s *Service) onStart(ctx context.Context) error {
 	s.logger.Debug("onStart called")
-	s.db.AutoMigrate(&model.PendingToSync{})
+	s.db.AutoMigrate(&pmodel.PendingToSync{})
 	if s.bestDungeons == nil {
 		s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
 	}
@@ -120,7 +119,7 @@ func (s *Service) receiveMessage(ctx context.Context) {
 			continue
 		}
 
-		p := model.PendingToSync{
+		p := pmodel.PendingToSync{
 			Name:   data[0],
 			Server: data[1],
 		}
@@ -140,8 +139,8 @@ func (s *Service) receiveMessage(ctx context.Context) {
 // prepareUpdateService initializes the service for updating players by cleaning up the pending database
 // and preparing the in-memory data structures for tracking player data during the sync process.
 func (s *Service) prepareUpdateService() {
-	s.db.Delete(&model.PendingToSync{}, "name != null") // clean up the pending db
-	s.syncPlayerDbToPending()                           // sync players from db to pending queue
+	s.db.Delete(&pmodel.PendingToSync{}, "name != null") // clean up the pending db
+	s.syncPlayerDbToPending()                            // sync players from db to pending queue
 	if s.bestDungeons == nil {
 		s.bestDungeons = make([]*game_models.BestDungeonHistory, 0, 1000)
 	}
@@ -197,7 +196,7 @@ func (s *Service) updatePlayers() {
 			var wg sync.WaitGroup
 			wg.Add(len(group))
 			for _, p := range group {
-				go func(p *model.PendingToSync) {
+				go func(p *pmodel.PendingToSync) {
 					defer wg.Done()
 					s.syncPlayer(p)
 				}(p)
@@ -211,9 +210,8 @@ func (s *Service) updatePlayers() {
 // syncPlayer processes a single player record by retrieving and updating their character information,
 // best dungeon runs, and period dungeon data from the API. The updated data is stored in memory buffers
 // for batch writing to the database later.
-func (s *Service) syncPlayer(p *model.PendingToSync) {
+func (s *Service) syncPlayer(p *pmodel.PendingToSync) {
 	var wg sync.WaitGroup
-	wg.Add(2)
 
 	var character pmodel.Character
 	summary := s.updatePlayerInfo(p.Name, p.Server)
@@ -250,7 +248,9 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 	token := summary.Token
 
 	if character.Allow {
+		wg.Add(2)
 		{
+
 			go func() {
 				defer wg.Done()
 				dungeons := s.updatePlayerBestDungeons(token)
@@ -277,7 +277,7 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 
 							go s.db.Clauses(clause.OnConflict{
 								UpdateAll: false, // when triggered conflict, do not update
-							}).Save(&model.PendingToSync{
+							}).Save(&pmodel.PendingToSync{
 								RoleId:    member.Character.Id,
 								Name:      member.Character.Name,
 								Server:    member.Character.Realm.Slug,
@@ -357,9 +357,9 @@ func (s *Service) syncPlayerDbToPending() {
 		s.logger.Errorf("syncPlayerDbToPending error: %v", err)
 	}
 	s.logger.Infof("syncing %d players from db", len(characterList))
-	pending := make([]model.PendingToSync, 0, len(characterList))
+	pending := make([]pmodel.PendingToSync, 0, len(characterList))
 	for _, p := range characterList {
-		pending = append(pending, model.PendingToSync{
+		pending = append(pending, pmodel.PendingToSync{
 			RoleId:    p.RoleId,
 			BnetId:    p.BNetId,
 			Name:      p.Name,
@@ -376,9 +376,9 @@ func (s *Service) syncPlayerDbToPending() {
 
 // getPlayerFromPendingDb retrieves the batch of players from the pending database that match the current job index.
 // Returns nil if no players are found for the current batch.
-func (s *Service) getPlayerFromPendingDb() []*model.PendingToSync {
+func (s *Service) getPlayerFromPendingDb() []*pmodel.PendingToSync {
 	s.logger.Debug("getPlayerFromPendingDb called")
-	var pending []*model.PendingToSync
+	var pending []*pmodel.PendingToSync
 	s.db.Where("jobs_index = ?", s.idx).Find(&pending)
 	if len(pending) == 0 {
 		s.logger.Warn("no pending players found in db")
