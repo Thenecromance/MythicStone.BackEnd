@@ -12,7 +12,7 @@ import (
 
 // Add gin Handle function here
 
-func dungeonListToDtoList(dungeons ...*model.Dungeon) []*model.DungeonDTO {
+func dungeonListToDtoList(dungeons ...*model.DungeonData) []*model.DungeonDTO {
 
 	dtos := make([]*model.DungeonDTO, 0, len(dungeons))
 	for _, dungeon := range dungeons {

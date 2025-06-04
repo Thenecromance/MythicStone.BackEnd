@@ -21,8 +21,8 @@ type Service struct {
 	api           *blizzardModule.Module
 	logger        Interface.Logger
 	storage       storage.Storage
-	seasonDungeon []*model.Dungeon
-	allDungeons   []*model.Dungeon
+	seasonDungeon []*model.DungeonData
+	allDungeons   []*model.DungeonData
 
 	seasonCacheLock     sync.RWMutex
 	strSeasonCache      string
@@ -54,7 +54,7 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-// New creates a new Mythic Dungeon service instance.
+// New creates a new Mythic DungeonData service instance.
 //
 // Parameters:
 //   - api: Blizzard API module for fetching dungeon data
@@ -64,7 +64,7 @@ func (s *Service) onStop(ctx context.Context) error {
 // Returns:
 //   - *Service: A new mythic dungeon service instance
 func New(api *blizzardModule.Module, logger Interface.Logger, storage storage.Storage) *Service {
-	storage.Migrate(&model.Dungeon{}) // migrate the dungeon table
+	storage.Migrate(&model.DungeonData{}) // migrate the dungeon table
 	return &Service{
 		api:     api,
 		logger:  logger,
@@ -125,7 +125,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 
 	buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
 	var Data struct {
-		Dungeons []*model.Dungeon `json:"dungeons"`
+		Dungeons []*model.DungeonData `json:"dungeons"`
 	}
 	if err := sonic.Unmarshal(buf, &Data); err != nil {
 		s.logger.Errorf("failed to unmarshal dungeon list: %v", err)
@@ -152,7 +152,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 // Parameters:
 //   - ctx: Context for the API requests
 //   - dungeon: The dungeon model to update with details
-func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dungeon) {
+func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.DungeonData) {
 	buf := s.api.MythicDungeon.Dungeon(ctx, dungeon.Id)
 	var Data struct {
 		Id   int    `json:"id"`
@@ -203,7 +203,7 @@ func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.Dunge
 // Parameters:
 //   - ctx: Context for the API requests
 //   - dungeon: The dungeon model to update with asset information
-func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeon) {
+func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.DungeonData) {
 	buf := s.api.Data.JournalInstanceMedia(ctx, dungeon.DungeonId)
 	if buf == nil {
 		s.logger.Warnf("failed to unmarshal journal instance media")
@@ -234,7 +234,7 @@ func (s *Service) updateDungeonAssets(ctx context.Context, dungeon *model.Dungeo
 // Parameters:
 //   - ctx: Context for the API requests
 //   - dungeon: The dungeon model to update with description information
-func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.Dungeon) {
+func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.DungeonData) {
 	buf := s.api.Data.JournalInstance(ctx, dungeon.DungeonId)
 	if buf == nil {
 		s.logger.Warnf("failed to unmarshal journal instance")
@@ -273,8 +273,8 @@ func (s *Service) updateDungeonDescription(ctx context.Context, dungeon *model.D
 //   - ctx: Context for the operation
 //
 // Returns:
-//   - []*model.Dungeon: List of season-active dungeons
-func (s *Service) SeasonDungeons(ctx context.Context) []*model.Dungeon {
+//   - []*model.DungeonData: List of season-active dungeons
+func (s *Service) SeasonDungeons(ctx context.Context) []*model.DungeonData {
 	if s.seasonDungeon == nil {
 		s.storage.GetDB().(*gorm.DB).Where("is_tracked = true").Find(&s.seasonDungeon)
 	}
@@ -287,10 +287,20 @@ func (s *Service) SeasonDungeons(ctx context.Context) []*model.Dungeon {
 //   - ctx: Context for the operation
 //
 // Returns:
-//   - []*model.Dungeon: Complete list of all dungeons
-func (s *Service) AllMythicDungeon(ctx context.Context) []*model.Dungeon {
+//   - []*model.DungeonData: Complete list of all dungeons
+func (s *Service) AllMythicDungeon(ctx context.Context) []*model.DungeonData {
 	if s.allDungeons == nil {
 		s.syncFromStorage(ctx)
 	}
 	return s.allDungeons
+}
+
+func (s *Service) PlayerBestDungeon(ctx context.Context, name, realm string) []*model.DungeonData {
+
+	return nil
+
+}
+
+func (s *Service) PlayerPeriodDungeon(ctx context.Context, name, realm string) []*model.DungeonData {
+	return nil
 }

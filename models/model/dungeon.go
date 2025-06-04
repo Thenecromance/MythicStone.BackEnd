@@ -1,78 +1,41 @@
 package model
 
-import (
-	"MythicStone/models"
-	"context"
-	"fmt"
-
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-)
-
-type Dungeon struct {
-	Name           string `json:"name,omitempty" `
-	Id             int    `json:"id,omitempty" gorm:"primaryKey;unique"`
-	MapId          int    `json:"map_id,omitempty"`
-	DungeonId      int    `json:"dungeon_id,omitempty"`
-	Upgrade1       int    `json:"upgrade_1,omitempty"` // seconds
-	Upgrade2       int    `json:"upgrade_2,omitempty"` // seconds
-	Upgrade3       int    `json:"upgrade_3,omitempty"` // seconds
-	IsTracked      bool   `json:"-"`                   // if true, means this is current season's M+ dungeon
-	Asset          string `json:"assets,omitempty"`    // json string
-	Description    string `json:"description,omitempty"`
-	models.SqlBase `json:"-"`
-}
-
-type DungeonDTO struct {
-	Name        string `json:"name,omitempty" `
-	Upgrade     []int  `json:"upgrade,omitempty"` // seconds
-	IsTracked   bool   `json:"is_tracked"`        // if true, means this is current season's M+ dungeon
-	Asset       string `json:"assets,omitempty"`  // json string
-	Description string `json:"description,omitempty"`
-}
-
 /*
-   Redis support
+a suuuuuuuuper waste disk space. it will record every period rating of every role.
+RecordRating will increase about 1M data each week
+but RecordDungeon will increase about 8M~16M data each week
 */
 
-func (d *Dungeon) Key() string {
-	return fmt.Sprintf("%s-%d", d.Name, d.Id)
+// RatingHistory RecordRating stores the rating of a role for a specific period.
+// Each record is uniquely identified by the combination of RoleId and Period.
+type RatingHistory struct {
+	RoleId int64   `json:"role_id" gorm:"primaryKey;index"`
+	Period int64   `json:"period" gorm:"primaryKey"`
+	Rating float64 `json:"rating" gorm:"default:0"`
 }
 
-func (d *Dungeon) Value() any {
-	return d
+// BestDungeonHistory RecordDungeon stores information about a dungeon run for a role in a specific period.
+// It includes details such as dungeon ID, duration, level, completion status, and timestamp.
+type BestDungeonHistory struct {
+	RoleId            int   `json:"role_id" gorm:"primaryKey;"`
+	Period            int   `json:"period" gorm:"primaryKey;autoIncrement:false"`
+	DungeonId         int   `json:"dungeon_id" gorm:"primaryKey;index:idx_dungeon_period"`
+	Finished          bool  `json:"finish" gorm:"primaryKey;default:false"`
+	Duration          int   `json:"duration" gorm:"default:0"`
+	Level             int   `json:"level" gorm:"default:0"`
+	CompleteTimeStamp int64 `json:"complete_time_stamp" gorm:"default:0"`
+	Member1           int
+	Member2           int
+	Member3           int
+	Member4           int
 }
 
-/*
-   Dao support
-*/
-
-func (d *Dungeon) Store(ctx context.Context, db *gorm.DB) error {
-	return db.Model(d).Clauses(clause.OnConflict{
-		UpdateAll: true,
-	}).Create(d).Error
-}
-func (d *Dungeon) Get(ctx context.Context, db *gorm.DB) error {
-	return db.First(d, d).Error
-}
-func (d *Dungeon) Update(ctx context.Context, db *gorm.DB) error {
-	return db.Model(d).Updates(d).Error
-
-}
-func (d *Dungeon) Delete(ctx context.Context, db *gorm.DB) error {
-	return db.Delete(d).Error
-
-}
-func (d *Dungeon) Exists(ctx context.Context, db *gorm.DB) bool {
-	return db.First(d, d).RowsAffected > 0
-}
-
-func (d *Dungeon) ToDTO() *DungeonDTO {
-	return &DungeonDTO{
-		Name:        d.Name,
-		Upgrade:     []int{d.Upgrade1, d.Upgrade2, d.Upgrade3},
-		IsTracked:   d.IsTracked,
-		Asset:       d.Asset,
-		Description: d.Description,
-	}
+type DungeonPeriodHistory struct {
+	RoleId            int   `gorm:"primaryKey;" json:"role_id"`
+	Period            int   `gorm:"primaryKey;autoIncrement:false" json:"period"`
+	DungeonId         int   `gorm:"primaryKey;index:idx_dungeon_period" json:"dungeon_id"` // dungeon id
+	Finished          bool  `gorm:"primaryKey;default:false" json:"finish"`                // whether the dungeon is finished
+	CompleteTimeStamp int64 `json:"complete_time_stamp" gorm:"default:0"`
+	Level             int   `json:"level" gorm:"default:0"`
+	Duration          int   `json:"duration" gorm:"default:0"`
 }

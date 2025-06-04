@@ -30,9 +30,10 @@ type Character struct {
 }
 
 type CharacterDTO struct {
-	Name               string  `json:"name" gorm:"index"`
-	Realm              string  `json:"realm" gorm:"index:idx_bnet_realm"`
-	Level              int     `json:"level" gorm:"default:1"`
+	Name               string  `json:"name" `
+	Realm              string  `json:"realm"`
+	Slug               string  `json:"slug" ` // slug is the lower case version of realm
+	Level              int     `json:"level"`
 	LastLoginTimestamp int64   `json:"last_login_timestamp" `
 	AverageItemLevel   int     `json:"average_item_level" `
 	EquippedItemLevel  int     `json:"equipped_item_level" `
@@ -48,6 +49,7 @@ func (c *Character) ToDTO() *CharacterDTO {
 	return &CharacterDTO{
 		Name:               c.Name,
 		Realm:              c.Realm,
+		Slug:               c.Realm, // slug is the lower case version of realm
 		Level:              c.Level,
 		LastLoginTimestamp: c.LastLoginTimestamp,
 		AverageItemLevel:   c.AverageItemLevel,
