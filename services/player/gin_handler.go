@@ -4,8 +4,7 @@
 package playerservice
 
 import (
-	api_response "MythicStone/helper/api_response"
-
+	"MythicStone/helper/api_response"
 	"github.com/gin-gonic/gin"
 )
 
@@ -27,7 +26,6 @@ func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 func (s *Service) GetPlayer(ctx *gin.Context) {
 	resp := api_response.
 		New(ctx)
-	//todo: bugged here
 	name, realm := s.parseParams(ctx)
 	s.logger.Infof("GetPlayer: %s %s", name, realm)
 
@@ -39,7 +37,7 @@ func (s *Service) GetPlayer(ctx *gin.Context) {
 		"player":  sum,
 	})
 	*/
-	resp.Content["message"] = name + " " + realm
+	//resp.Content["message"] = name + " " + realm
 	resp.Content["player"] = sum
 	resp.Success()
 }
@@ -51,7 +49,6 @@ func (s *Service) GetEquipment(ctx *gin.Context) {
 
 	// Implement the logic to get player information
 	ctx.JSON(200, gin.H{
-		"message":   name + " " + realm,
 		"equipment": equip,
 	})
 

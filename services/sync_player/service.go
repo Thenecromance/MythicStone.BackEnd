@@ -274,14 +274,15 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 					for _, member := range dungeon.Members {
 						if member.Character.Id != character.RoleId {
 							members = append(members, member.Character.Id)
-							/*			go s.db.Clauses(clause.OnConflict{
-											UpdateAll: false, // when triggered conflict, do not update
-										}).Save(&model.PendingToSync{
-											RoleId:    member.Character.Id,
-											Name:      member.Character.Name,
-											Server:    member.Character.Realm.Slug,
-											JobsIndex: s.idx,
-										})*/
+
+							go s.db.Clauses(clause.OnConflict{
+								UpdateAll: false, // when triggered conflict, do not update
+							}).Save(&model.PendingToSync{
+								RoleId:    member.Character.Id,
+								Name:      member.Character.Name,
+								Server:    member.Character.Realm.Slug,
+								JobsIndex: s.idx,
+							})
 						}
 					}
 
