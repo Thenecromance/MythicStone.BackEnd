@@ -1,4 +1,4 @@
-package dao
+package model
 
 type Encounter struct {
 	Id          int    `json:"id"`

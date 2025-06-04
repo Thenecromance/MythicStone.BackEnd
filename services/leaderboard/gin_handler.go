@@ -6,7 +6,7 @@
 package leaderboard
 
 import (
-	"MythicStone/services/leaderboard/model"
+	"MythicStone/models/model"
 	"fmt"
 	"github.com/gin-gonic/gin"
 )

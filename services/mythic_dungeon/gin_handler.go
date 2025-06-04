@@ -5,8 +5,7 @@
 package mythic_dungeonservice
 
 import (
-	"MythicStone/services/mythic_dungeon/model"
-
+	"MythicStone/models/model"
 	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
 )

@@ -4,9 +4,9 @@ package mythic_dungeonservice
 import (
 	"MythicStone/Interface"
 	"MythicStone/global"
+	"MythicStone/models/model"
 	"MythicStone/modules/storage"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
-	"MythicStone/services/mythic_dungeon/model"
 	"context"
 	"fmt"
 	"sync"

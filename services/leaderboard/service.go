@@ -5,10 +5,9 @@ package leaderboard
 
 import (
 	"MythicStone/Interface"
+	lmodel "MythicStone/models/model"
 	"MythicStone/modules/storage"
 	converterservice "MythicStone/services/converter"
-	lmodel "MythicStone/services/leaderboard/model"
-	"MythicStone/services/player/model"
 	"context"
 	"gorm.io/gorm"
 	"time"
@@ -63,14 +62,14 @@ func (s *Service) getTotalPlayerCount(ctx context.Context) (int64, error) {
 	return s.count, err
 }
 
-func (s *Service) getTopPlayers(ctx context.Context, limit int) ([]model.Character, error) {
+func (s *Service) getTopPlayers(ctx context.Context, limit int) ([]lmodel.Character, error) {
 	if limit <= 10 {
 		limit = 10 // default limit
 	} else if limit > 100 {
 		limit = 100 // max limit
 	}
 
-	list := make([]model.Character, 0, limit)
+	list := make([]lmodel.Character, 0, limit)
 	err := s.db.GetDB().(*gorm.DB).Raw("SELECT * FROM characters ORDER BY rating DESC LIMIT ?", limit).Scan(&list).Error
 	return list, err
 }
@@ -88,7 +87,7 @@ func (s *Service) getTopPercentRating(ctx context.Context, percent float64) (flo
 	return rating, nil
 }
 
-func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
+func (s *Service) buildPlayerDTO(ctx context.Context, po *lmodel.Character) (dto *lmodel.CharacterDTO) {
 	dto = po.ToDTO()
 
 	dto.Realm = s.converter.ServerSlugToName(po.Realm)

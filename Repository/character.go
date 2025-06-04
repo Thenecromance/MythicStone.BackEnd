@@ -1,6 +1,8 @@
 package Repository
 
-import "MythicStone/services/player/model"
+import (
+	"MythicStone/models/model"
+)
 
 // Character defines the data access methods related to game characters.
 type Character interface {
