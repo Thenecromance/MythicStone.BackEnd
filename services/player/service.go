@@ -411,13 +411,14 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 	bestDungeons := make([]*model.BestDungeonHistory, 0, 10)
 
 	s.storage.GetDB().(*gorm.DB).Where("role_id = ? ", po.RoleId).Find(&bestDungeons)
+
 	if len(bestDungeons) == 0 {
+		s.logger.Info("empty best dungeons from db, try to get from api")
 		d, _ := s.api.KeyStone(ctx, token)
 
 		for _, dungeon := range d.BestRuns {
 			history := model.BestDungeonHistory{
 				RoleId:            po.RoleId,
-				Period:            s.period.Period(),
 				DungeonId:         dungeon.Dungeon.Id,
 				Duration:          dungeon.Duration,
 				Level:             dungeon.KeystoneLevel,
@@ -477,9 +478,23 @@ func (s *Service) dungeonHistoryToDTO(ctx context.Context, history *model.BestDu
 		Duration:          history.Duration,
 		Level:             history.Level,
 		CompleteTimeStamp: history.CompleteTimeStamp,
-		Affix1:            history.Affix1,
-		Affix2:            history.Affix2,
-		Affix3:            history.Affix3,
+		Rating:            history.Rating, // this dungeons rating
+	}
+	dto.Affixes = make([]model.AffixDTO, 0, 3)
+	for _, affixId := range []int{history.Affix1, history.Affix2, history.Affix3} {
+		if affixId == 0 {
+			continue // skip if affix id is 0
+		}
+		name := s.converter.AffixIdToName(affixId)
+		description := s.converter.AffixDescription(affixId)
+		asset := s.converter.AffixIdToIcon(affixId)
+
+		dto.Affixes = append(dto.Affixes, model.AffixDTO{
+			Name:        name,
+			Description: description,
+			Asset:       asset,
+		})
+
 	}
 
 	return dto

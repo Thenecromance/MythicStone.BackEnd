@@ -259,43 +259,49 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 				}
 
 				character.Rating = float32(dungeons.MythicRating.Rating)
-
 				for _, dungeon := range dungeons.BestRuns {
 					history := model.BestDungeonHistory{
 						RoleId:            character.RoleId,
-						Period:            1010, // todo: import period service
 						DungeonId:         dungeon.Dungeon.Id,
 						Duration:          dungeon.Duration,
 						Level:             dungeon.KeystoneLevel,
 						Finished:          dungeon.IsCompletedWithinTime,
 						CompleteTimeStamp: dungeon.CompletedTimestamp,
 					}
-					members := make([]int, 0, 4)
-					for _, member := range dungeon.Members {
-						if member.Character.Id != character.RoleId {
-							members = append(members, member.Character.Id)
-
-							go s.db.Clauses(clause.OnConflict{
-								UpdateAll: false, // when triggered conflict, do not update
-							}).Save(&model.PendingToSync{
-								RoleId:    member.Character.Id,
-								Name:      member.Character.Name,
-								Server:    member.Character.Realm.Slug,
-								JobsIndex: s.idx,
-							})
+					for i, affix := range dungeon.KeystoneAffixes {
+						switch i {
+						case 0:
+							history.Affix1 = affix.Id
+						case 1:
+							history.Affix2 = affix.Id
+						case 2:
+							history.Affix3 = affix.Id
+						default:
+							s.logger.Warnf("Dungeon %d has more than 3 affixes, ignoring extra affixes", dungeon.Dungeon.Id)
 						}
 					}
 
-					for i, member := range members {
-						switch i {
-						case 0:
-							history.Member1 = member
-						case 1:
-							history.Member2 = member
-						case 2:
-							history.Member3 = member
-						case 3:
-							history.Member4 = member
+					history.Rating = dungeon.MythicRating.Rating // this dungeons rating
+					// Process dungeon members
+					{
+						members := make([]int, 0, 4)
+						for _, member := range dungeon.Members {
+							if member.Character.Id != character.RoleId {
+								members = append(members, member.Character.Id)
+							}
+						}
+
+						for i, member := range members {
+							switch i {
+							case 0:
+								history.Member1 = member
+							case 1:
+								history.Member2 = member
+							case 2:
+								history.Member3 = member
+							case 3:
+								history.Member4 = member
+							}
 						}
 					}
 
@@ -303,6 +309,49 @@ func (s *Service) syncPlayer(p *model.PendingToSync) {
 					s.bestDungeons = append(s.bestDungeons, &history)
 					s.bestDungeonsLock.Unlock()
 				}
+
+				/*		for _, dungeon := range dungeons.BestRuns {
+						history := model.BestDungeonHistory{
+							RoleId:            character.RoleId,
+							DungeonId:         dungeon.Dungeon.Id,
+							Duration:          dungeon.Duration,
+							Level:             dungeon.KeystoneLevel,
+							Finished:          dungeon.IsCompletedWithinTime,
+							CompleteTimeStamp: dungeon.CompletedTimestamp,
+						}
+						members := make([]int, 0, 4)
+						for _, member := range dungeon.Members {
+							if member.Character.Id != character.RoleId {
+								members = append(members, member.Character.Id)
+
+								go s.db.Clauses(clause.OnConflict{
+									UpdateAll: false, // when triggered conflict, do not update
+								}).Save(&model.PendingToSync{
+									RoleId:    member.Character.Id,
+									Name:      member.Character.Name,
+									Server:    member.Character.Realm.Slug,
+									JobsIndex: s.idx,
+								})
+							}
+						}
+
+						for i, member := range members {
+							switch i {
+							case 0:
+								history.Member1 = member
+							case 1:
+								history.Member2 = member
+							case 2:
+								history.Member3 = member
+							case 3:
+								history.Member4 = member
+							}
+						}
+
+						s.bestDungeonsLock.Lock()
+						s.bestDungeons = append(s.bestDungeons, &history)
+						s.bestDungeonsLock.Unlock()
+					}*/
 			}()
 		}
 

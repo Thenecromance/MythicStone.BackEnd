@@ -17,6 +17,7 @@ type Engine struct {
 	middleWareMgr *middleWareMgr
 	routerMgr     *routerMgr
 	router        *gin.Engine
+	api           *gin.RouterGroup
 	srv           *http.Server
 	logger        Interface.Logger
 }
@@ -35,16 +36,15 @@ func (e *Engine) onStop(ctx context.Context) error {
 
 func (e *Engine) LoadRoute(route []sys_models.Handlers) {
 	for _, r := range route {
-
 		switch r.Method {
 		case "GET":
-			e.router.GET(r.Path, r.Handler)
+			e.api.GET(r.Path, r.Handler)
 		case "POST":
-			e.router.POST(r.Path, r.Handler)
+			e.api.POST(r.Path, r.Handler)
 		case "PUT":
-			e.router.PUT(r.Path, r.Handler)
+			e.api.PUT(r.Path, r.Handler)
 		case "DELETE":
-			e.router.DELETE(r.Path, r.Handler)
+			e.api.DELETE(r.Path, r.Handler)
 		default:
 			e.logger.Error("Unsupported method: ", r.Method)
 		}

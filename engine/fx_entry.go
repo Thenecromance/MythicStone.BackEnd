@@ -26,6 +26,7 @@ func FxNew(lc fx.Lifecycle) *Engine {
 			logger: logger.GetLoggerByName("router manager"),
 		},
 	}
+	e.api = e.router.Group("/api")
 	e.srv.Handler = e.router
 
 	lc.Append(fx.Hook{

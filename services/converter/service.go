@@ -81,7 +81,7 @@ func (s *Service) onStop(ctx context.Context) error {
 //	ctx: The context for the API request.
 func (s *Service) requestClassConvert(ctx context.Context) {
 
-	s.store.GetDB().(*gorm.DB).Take(&s.classes)
+	s.store.GetDB().(*gorm.DB).Find(&s.classes)
 	if len(s.classes) > 0 {
 		return
 	}
@@ -108,7 +108,7 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 //	ctx: The context for the API request.
 func (s *Service) requestRaceConvert(ctx context.Context) {
 
-	s.store.GetDB().(*gorm.DB).Take(&s.races)
+	s.store.GetDB().(*gorm.DB).Find(&s.races)
 	if len(s.classes) > 0 {
 		return
 	}
@@ -134,7 +134,7 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 //
 //	ctx: The context for the API request.
 func (s *Service) requestDungeonConvert(ctx context.Context) {
-	s.store.GetDB().(*gorm.DB).Take(&s.dungeons)
+	s.store.GetDB().(*gorm.DB).Find(&s.dungeons)
 	if len(s.classes) > 0 {
 		return
 	}
@@ -160,7 +160,7 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 //
 //	ctx: The context for the API request.
 func (s *Service) requestServerConvert(ctx context.Context) {
-	s.store.GetDB().(*gorm.DB).Take(&s.servers)
+	s.store.GetDB().(*gorm.DB).Find(&s.servers)
 	if len(s.classes) > 0 {
 		return
 	}
@@ -181,7 +181,7 @@ func (s *Service) requestServerConvert(ctx context.Context) {
 //
 //	ctx: The context for the API request.
 func (s *Service) requestSpecializationConvert(ctx context.Context) {
-	s.store.GetDB().(*gorm.DB).Take(&s.specializations)
+	s.store.GetDB().(*gorm.DB).Find(&s.specializations)
 	if len(s.classes) > 0 {
 		return
 	}
@@ -203,7 +203,7 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 
 func (s *Service) requestAffixConvert(ctx context.Context) {
 
-	s.store.GetDB().(*gorm.DB).Take(&s.affixes)
+	s.store.GetDB().(*gorm.DB).Find(&s.affixes)
 	if len(s.affixes) > 0 {
 		return
 	}
@@ -440,6 +440,7 @@ func (s *Service) ServerNameToSlug(name string) string {
 			return server.Slug
 		}
 	}
+	s.logger.Warnf("server name %s not found in the list", name)
 	return name
 }
 
@@ -461,4 +462,48 @@ func (s *Service) ServerSlugToName(slug string) string {
 		}
 	}
 	return slug
+}
+
+func (s *Service) AffixIdToName(id int) string {
+	s.initWG.Wait()
+	if len(s.affixes) == 0 {
+		s.logger.Error("affixes list is empty")
+		return "unknown"
+	}
+
+	for _, affix := range s.affixes {
+		if affix.Id == id {
+			return affix.Name
+		}
+	}
+	return "unknown"
+}
+
+func (s *Service) AffixDescription(id int) string {
+	s.initWG.Wait()
+	if len(s.affixes) == 0 {
+		s.logger.Error("affixes list is empty")
+		return "unknown"
+	}
+
+	for _, affix := range s.affixes {
+		if affix.Id == id {
+			return affix.Description
+		}
+	}
+	return "unknown"
+}
+func (s *Service) AffixIdToIcon(id int) string {
+	s.initWG.Wait()
+	if len(s.affixes) == 0 {
+		s.logger.Error("affixes list is empty")
+		return ""
+	}
+
+	for _, affix := range s.affixes {
+		if affix.Id == id {
+			return affix.Icon
+		}
+	}
+	return ""
 }

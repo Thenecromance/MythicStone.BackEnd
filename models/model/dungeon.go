@@ -17,8 +17,8 @@ type RatingHistory struct {
 // BestDungeonHistory RecordDungeon stores information about a dungeon run for a role in a specific period.
 // It includes details such as dungeon ID, duration, level, completion status, and timestamp.
 type BestDungeonHistory struct {
-	RoleId            int   `json:"role_id" gorm:"primaryKey;"`
-	Period            int   `json:"period" gorm:"primaryKey;autoIncrement:false"`
+	RoleId int `json:"role_id" gorm:"primaryKey;"`
+
 	DungeonId         int   `json:"dungeon_id" gorm:"primaryKey;index:idx_dungeon_period"`
 	Finished          bool  `json:"finish" gorm:"primaryKey;default:false"`
 	Duration          int   `json:"duration" gorm:"default:0"`
@@ -36,15 +36,19 @@ type BestDungeonHistory struct {
 	Rating float64 `json:"rating" gorm:"default:0"` // rating of this dungeon run
 }
 
+type AffixDTO struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Asset       string `json:"asset"`
+}
 type BestDungeonHistoryDTO struct {
-	Name              string `json:"name" gorm:"primaryKey;"`
-	Finished          bool   `json:"finish" gorm:"primaryKey;default:false"`
-	Duration          int    `json:"duration" gorm:"default:0"`
-	Level             int    `json:"level" gorm:"default:0"`
-	CompleteTimeStamp int64  `json:"complete_time_stamp" gorm:"default:0"`
-	Affix1            int
-	Affix2            int
-	Affix3            int
+	Name              string     `json:"name" gorm:"primaryKey;"`
+	Finished          bool       `json:"finish" gorm:"primaryKey;default:false"`
+	Duration          int        `json:"duration" gorm:"default:0"`
+	Level             int        `json:"level" gorm:"default:0"`
+	CompleteTimeStamp int64      `json:"complete_time_stamp" gorm:"default:0"`
+	Rating            float64    `json:"rating" gorm:"default:0"` // rating of this dungeon run
+	Affixes           []AffixDTO `json:"affixes"`
 }
 
 type DungeonPeriodHistory struct {
