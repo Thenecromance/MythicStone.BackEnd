@@ -3,9 +3,9 @@
 package jwtModule
 
 import (
-	"MythicStone/Interface"
 	"MythicStone/engine"
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
 
 	"go.uber.org/fx"
 )
@@ -16,7 +16,7 @@ func init() {
 	// global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
-func FxNew(lc fx.Lifecycle, logger Interface.LoggerModule) *Module {
+func FxNew(lc fx.Lifecycle) *Module {
 	m := &Module{
 		logger: logger.GetLoggerByName("jwt"),
 	}
