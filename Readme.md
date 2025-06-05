@@ -97,6 +97,7 @@ Adjust these settings in `config.yaml` to match your environment and requirement
 - [ ] make Module and Service more independent, to make it more convince to develop other modules 
 ----
 ## service 
+- [ ] rewrite the rated client service, to make it more flexible and easy to use.
 - [ ] sync system, I know I have another way to reduce request time. 
 - [ ] admin data provided. to watch the system status, and provide a way to manage the system.(see https://github.com/Thenecromance/mythic-stone-web)
 - [ ] more data provided, such as character's achievement, and other data.(need to be based on the lua plugin and client, it's a heavy job...)
@@ -125,3 +126,6 @@ This project thanks the following excellent open source projects:
 - And more dependencies listed in go.mod
 
 Thanks to all contributors in the open source community!
+
+
+
