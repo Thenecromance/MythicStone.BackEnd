@@ -61,7 +61,7 @@ func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc str
 	// Set the necessary headers for the request.
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authenticator", fmt.Sprintf("Bearer %s", m.token))
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", m.token))
 
 	return req
 }
@@ -78,6 +78,5 @@ func (m *Module) do(ctx context.Context, path, nspc string) []byte {
 		m.logger.Error("request blizzard api error")
 		return nil
 	}
-	m.logger.Debugf("request %s , with result:%s", req.URL.String(), string(buf))
 	return buf
 }

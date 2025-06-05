@@ -173,17 +173,6 @@ func (s *Service) updatePlayers() {
 			return
 		}
 		s.logger.Infof("start sync round %d , with %d players", s.idx, len(pending))
-		//for _, p := range pending {
-		//
-		//	/* if dto := s.player.Player(context.Background(), p.Name, p.Server); dto != nil {
-		//		s.logger.Debugf("syncing player %s %s", p.Name, p.Server)
-		//	} else {
-		//		s.logger.Debugf("syncing player %s %s failed", p.Name, p.Server)
-		//	} */
-		//
-		//	s.syncPlayer(p)
-		//
-		//}
 
 		//split 100 as 1 group
 		for i := 0; i < len(pending); i += 100 {

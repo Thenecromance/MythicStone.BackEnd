@@ -65,7 +65,6 @@ func (m *Module) authorization() {
 	if err != nil {
 		return
 	}
-	m.logger.Debugf("blizzard api authorization response: %s", string(buf))
 	m.parseToken(buf)
 
 }

@@ -12,6 +12,8 @@ import (
 
 const ServiceVersion = "0.1.0"
 
+const salt = "be1abce24dc868366754c0ba305ac1e2"
+
 // Service 核心服务结构
 type Service struct {
 	// 添加服务依赖字段
@@ -41,7 +43,7 @@ func (s *Service) onStop(ctx context.Context) error {
 }
 
 func (s *Service) login(ctx context.Context, username, password string) (string, error) {
-
+	
 	return "", nil // 这里应该实现登录逻辑
 }
 
