@@ -13,7 +13,7 @@ func (s *Service) RouterGroups() []sys_models.Handlers {
 		{
 			Method:  "POST",
 			Path:    "/login",
-			Handler: /*s.pingHandler*/,
+			Handler: s.POSTLogin,
 		},
 	}
 }

@@ -8,13 +8,28 @@ import "context"
 
 type Handler = func(ctx context.Context, path, nspc string) []byte
 
-var requestHandler = func(ctx context.Context, path, nspc string) []byte {
-	return nil
-}
-
 func ApiFactory(handler Handler) *Api {
-	requestHandler = handler
-	return &Api{}
+	return &Api{
+		AccountProfile:                 AccountProfile{handler: handler},
+		CharacterAchievements:          CharacterAchievements{handler: handler},
+		CharacterAppearance:            CharacterAppearance{handler: handler},
+		CharacterCollections:           CharacterCollections{handler: handler},
+		CharacterEncounters:            CharacterEncounters{handler: handler},
+		CharacterEquipment:             CharacterEquipment{handler: handler},
+		CharacterHunterPets:            CharacterHunterPets{handler: handler},
+		CharacterMedia:                 CharacterMedia{handler: handler},
+		CharacterMythicKeystoneProfile: CharacterMythicKeystoneProfile{handler: handler},
+		CharacterProfessions:           CharacterProfessions{handler: handler},
+		CharacterProfile:               CharacterProfile{handler: handler},
+		CharacterPvP:                   CharacterPvP{handler: handler},
+		CharacterQuests:                CharacterQuests{handler: handler},
+		CharacterReputations:           CharacterReputations{handler: handler},
+		CharacterSoulbinds:             CharacterSoulbinds{handler: handler},
+		CharacterSpecializations:       CharacterSpecializations{handler: handler},
+		CharacterStatistics:            CharacterStatistics{handler: handler},
+		CharacterTitles:                CharacterTitles{handler: handler},
+		Guild:                          Guild{handler: handler},
+	}
 }
 
 type Api struct {

@@ -8,11 +8,45 @@ import "context"
 
 type Handler = func(ctx context.Context, path, nspc string) []byte
 
-var requestHandler Handler
-
 func ApiFactory(handler Handler) *Api {
-	requestHandler = handler
-	return &Api{}
+	return &Api{
+		Achievement:               Achievement{handler: handler},
+		AuctionHouse:              AuctionHouse{handler: handler},
+		AzeriteEssence:            AzeriteEssence{handler: handler},
+		ConnectedRealm:            ConnectedRealm{handler: handler},
+		Covenant:                  Covenant{handler: handler},
+		Creature:                  Creature{handler: handler},
+		GuildCrest:                GuildCrest{handler: handler},
+		Heirloom:                  Heirloom{handler: handler},
+		Item:                      Item{handler: handler},
+		ItemAppearance:            ItemAppearance{handler: handler},
+		Journal:                   Journal{handler: handler},
+		MediaSearch:               MediaSearch{handler: handler},
+		ModifiedCrafting:          ModifiedCrafting{handler: handler},
+		Mount:                     Mount{handler: handler},
+		MythicKeystoneAffix:       MythicKeystoneAffix{handler: handler},
+		MythicKeystoneDungeon:     MythicKeystoneDungeon{handler: handler},
+		MythicKeystoneLeaderboard: MythicKeystoneLeaderboard{handler: handler},
+		MythicRaidLeaderboard:     MythicRaidLeaderboard{handler: handler},
+		Pet:                       Pet{handler: handler},
+		PlayableClass:             PlayableClass{handler: handler},
+		PlayableRace:              PlayableRace{handler: handler},
+		PlayableSpecialization:    PlayableSpecialization{handler: handler},
+		PowerType:                 PowerType{handler: handler},
+		Profession:                Profession{handler: handler},
+		PvPSeason:                 PvPSeason{handler: handler},
+		PvPTier:                   PvPTier{handler: handler},
+		Quest:                     Quest{handler: handler},
+		Realm:                     Realm{handler: handler},
+		Region:                    Region{handler: handler},
+		Reputations:               Reputations{handler: handler},
+		Spell:                     Spell{handler: handler},
+		Talent:                    Talent{handler: handler},
+		TechTalent:                TechTalent{handler: handler},
+		Title:                     Title{handler: handler},
+		Toy:                       Toy{handler: handler},
+		WoWToken:                  WoWToken{handler: handler},
+	}
 }
 
 type Api struct {

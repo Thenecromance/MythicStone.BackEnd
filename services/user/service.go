@@ -40,7 +40,7 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) Login(ctx context.Context, username, password string) (string, error) {
+func (s *Service) login(ctx context.Context, username, password string) (string, error) {
 
 	return "", nil // 这里应该实现登录逻辑
 }

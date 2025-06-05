@@ -18,6 +18,7 @@ type Module struct {
 
 func (m *Module) onStart(ctx context.Context) (err error) {
 	m.logger.Info("initialize jwt module")
+	// may be we should use a config file to load the key???
 	m.key, err = rsa.GenerateKey(rand.Reader, 2048)
 	m.logger.Info("generated rsa key")
 	if err != nil {

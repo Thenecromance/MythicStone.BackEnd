@@ -11,18 +11,21 @@ import (
 	"context"
 	"fmt"
 )
-type {{.ApiGroupName}} struct {}
+type {{.ApiGroupName}} struct {
+
+handler Handler
+}
 
 {{range .Apis}} 
 //{{.Description}}
 {{ if .Params}}{{range .Params}}//
 // @{{.Name}}:{{.Description}} {{end}}{{end}}
-func ({{$.ApiGroupName}}) {{ .Name }}(ctx context.Context {{ if .Params}} ,
+func (a*{{$.ApiGroupName}}) {{ .Name }}(ctx context.Context {{ if .Params}} ,
 	{{range .Params}}{{.Name}} {{.Type}},{{end}}
 {{end}}) []byte {
 	path := {{.Path}}
 	nspc := "{{.NameSpace}}"
-	return requestHandler(ctx, path, nspc)
+	return a.handler(ctx, path, nspc)
 }
 {{end}}
 `
@@ -36,18 +39,17 @@ import "context"
 
 type Handler = func(ctx context.Context, path, nspc string) []byte
 
-var requestHandler = func(ctx context.Context, path, nspc string) []byte {
-	return nil
-}
 
 func ApiFactory(handler Handler) *Api {
-	requestHandler = handler
-	return &Api{}
+	return &Api{
+{{range .Apis}}  {{.ApiGroupName}}: {{.ApiGroupName}}{ handler: handler},
+{{end}}
+		}
 }
 type Api struct{
 {{range .Apis}} {{.ApiGroupName}}
 {{end}}
 }
-func GetApi
+
 
 `

@@ -27,3 +27,6 @@ module:
 git:
 	git add .
 	git status
+
+api:
+	$(GOCMD) run $(DEVTAGS) ./app/. api update

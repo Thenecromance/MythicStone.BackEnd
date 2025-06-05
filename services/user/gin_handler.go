@@ -5,13 +5,8 @@
 
 package user
 
-import (
-	"github.com/gin-gonic/gin"
-)
-// pingHandler 健康检查端点
-func (s *Service) pingHandler(c *gin.Context) {
-	c.JSON(200, gin.H{
-		"status":  "ok",
-		"version": ServiceVersion,
-	})
+import "github.com/gin-gonic/gin"
+
+func (s *Service) POSTLogin(c *gin.Context) {
+
 }

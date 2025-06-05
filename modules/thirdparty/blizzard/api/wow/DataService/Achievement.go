@@ -8,53 +8,55 @@ import (
 	"fmt"
 )
 
-type Achievement struct{}
+type Achievement struct {
+	handler Handler
+}
 
 //AchievementsIndex Returns an index of achievements.
 
-func (Achievement) AchievementsIndex(ctx context.Context) []byte {
+func (a *Achievement) AchievementsIndex(ctx context.Context) []byte {
 	path := "achievement/index"
 	nspc := "static"
-	return requestHandler(ctx, path, nspc)
+	return a.handler(ctx, path, nspc)
 }
 
 // Achievement Returns an achievement by ID.
 //
 // @achievementId:The ID of the achievement.
-func (Achievement) Achievement(ctx context.Context,
+func (a *Achievement) Achievement(ctx context.Context,
 	achievementId int,
 ) []byte {
 	path := fmt.Sprintf("achievement/%d", achievementId)
 	nspc := "static"
-	return requestHandler(ctx, path, nspc)
+	return a.handler(ctx, path, nspc)
 }
 
 // AchievementMedia Returns media for an achievement by ID.
 //
 // @achievementId:The ID of the achievement.
-func (Achievement) AchievementMedia(ctx context.Context,
+func (a *Achievement) AchievementMedia(ctx context.Context,
 	achievementId int,
 ) []byte {
 	path := fmt.Sprintf("media/achievement/%d", achievementId)
 	nspc := "static"
-	return requestHandler(ctx, path, nspc)
+	return a.handler(ctx, path, nspc)
 }
 
 //AchievementCategoriesIndex Returns an index of achievement categories.
 
-func (Achievement) AchievementCategoriesIndex(ctx context.Context) []byte {
+func (a *Achievement) AchievementCategoriesIndex(ctx context.Context) []byte {
 	path := "achievement-category/index"
 	nspc := "static"
-	return requestHandler(ctx, path, nspc)
+	return a.handler(ctx, path, nspc)
 }
 
 // AchievementCategory Returns an achievement category by ID.
 //
 // @achievementCategoryId:The ID of the achievement category.
-func (Achievement) AchievementCategory(ctx context.Context,
+func (a *Achievement) AchievementCategory(ctx context.Context,
 	achievementCategoryId int,
 ) []byte {
 	path := fmt.Sprintf("achievement-category/%d", achievementCategoryId)
 	nspc := "static"
-	return requestHandler(ctx, path, nspc)
+	return a.handler(ctx, path, nspc)
 }
