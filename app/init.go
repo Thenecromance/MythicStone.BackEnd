@@ -8,7 +8,8 @@ import (
 	corsModule "MythicStone/modules/http/cors"
 	jwtModule "MythicStone/modules/http/jwt"
 	scheduleModule "MythicStone/modules/schedule"
-	"MythicStone/modules/thirdparty/authorization"
+	"MythicStone/modules/storage"
+
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"

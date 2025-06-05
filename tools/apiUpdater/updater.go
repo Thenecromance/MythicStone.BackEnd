@@ -36,8 +36,6 @@ var (
 				parseTemplate("wowRetail", "./api/wow/DataService/", "https://develop.battle.net/api/pages/content/documentation/world-of-warcraft/game-data-apis.json")
 				parseTemplate("wowRetail", "./api/wow/ProfileService/", "https://develop.battle.net/api/pages/content/documentation/world-of-warcraft/profile-apis.json")
 			}()
-			return
-			// todo: add support for other games
 
 			// Wow Classic version
 			go func() {
