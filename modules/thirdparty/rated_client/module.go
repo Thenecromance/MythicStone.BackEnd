@@ -4,18 +4,20 @@ package rated_client
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/modules/system/logger"
 	"context"
 	"fmt"
 	"golang.org/x/time/rate"
 	"io"
 	"net/http"
+	"time"
 )
 
 const ModuleVersion = "0.1.0"
 
 // Module 核心模块结构
 type Module struct {
-
+	logger Interface.Logger // 日志接口
 	// 添加模块依赖字段
 	client  *http.Client
 	limiter *rate.Limiter
@@ -26,6 +28,7 @@ type Module struct {
 // New 创建模块实例
 func New(_auth Interface.Authenticator) *Module {
 	return &Module{
+		logger: logger.GetLoggerByName("rated client"),
 		auth:   _auth,
 		client: &http.Client{},
 	}
@@ -44,6 +47,12 @@ func (m *Module) Stop(ctx context.Context) error {
 }
 
 func (m *Module) Do(req *http.Request) ([]byte, error) {
+	start := time.Now()
+	defer func() {
+		now := time.Now()
+		m.logger.Infof("Request to %s took %s", req.URL.Path, now.Sub(start))
+	}()
+
 	// Wait for permission from the rate limiter.
 	if err := m.limiter.Wait(req.Context()); err != nil {
 		return nil, err
