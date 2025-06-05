@@ -38,9 +38,9 @@ func FxNew(p Params) (Result, error) {
 	}
 	m.region = viper.GetString(tag + ".region")
 	m.locale = viper.GetString(tag + ".locale")
-	m.auth_url = viper.GetString(tag + ".auth_url")
-	m.client_id = viper.GetString(tag + ".client_id")
-	m.client_secret = viper.GetString(tag + ".client_secret")
+	m.authUrl = viper.GetString(tag + ".auth_url")
+	m.clientId = viper.GetString(tag + ".client_id")
+	m.clientSecret = viper.GetString(tag + ".client_secret")
 	requestHandler = m.do
 
 	m.Data = data.ApiFactory(m.do)

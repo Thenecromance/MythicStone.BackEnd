@@ -30,7 +30,7 @@ func New(logger Interface.Logger, store storage.Storage) *Service {
 
 // onStart 服务启动逻辑
 func (s *Service) onStart(ctx context.Context) error {
-
+	s.storage.Migrate(&sys_models.User{})
 	return nil
 }
 

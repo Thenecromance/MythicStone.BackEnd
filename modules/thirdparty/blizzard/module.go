@@ -16,6 +16,7 @@ const (
 	url_formatter = "https://%s.api.blizzard.com/data/wow/%s?namespace=%s&locale=%s"
 )
 
+// todo: move these shit, looks like a piece of huge shit. am I sick, why I write this?????
 var requestHandler = func(ctx context.Context, path, nspc string) []byte {
 	return nil
 }
@@ -27,10 +28,10 @@ func init() {
 type Module struct {
 	logger Interface.Logger
 
-	authLock      sync.RWMutex
-	auth_url      string
-	client_id     string
-	client_secret string
+	authLock     sync.RWMutex
+	authUrl      string
+	clientId     string
+	clientSecret string
 
 	token string
 
@@ -38,10 +39,6 @@ type Module struct {
 	locale string
 	cli    *helper.RatedClient
 
-	PlayableClass
-	PlayableRace
-	Specialization
-	MythicDungeon
 	Data    *data.Api
 	Profile *profile.Api
 }
@@ -64,7 +61,7 @@ func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc str
 	// Set the necessary headers for the request.
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", m.token))
+	req.Header.Set("Authenticator", fmt.Sprintf("Bearer %s", m.token))
 
 	return req
 }

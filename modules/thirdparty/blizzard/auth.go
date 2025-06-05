@@ -34,12 +34,12 @@ func (m *Module) authorization() {
 	defer m.authLock.Unlock()
 
 	m.logger.Debug("start to authorization blizzard api...")
-	m.auth_url = viper.GetString(tag + ".auth_url")
+	m.authUrl = viper.GetString(tag + ".auth_url")
 	m.region = viper.GetString(tag + ".region")
-	m.client_id = viper.GetString(tag + ".client_id")
-	m.client_secret = viper.GetString(tag + ".client_secret")
+	m.clientId = viper.GetString(tag + ".client_id")
+	m.clientSecret = viper.GetString(tag + ".client_secret")
 
-	if m.auth_url == "" || m.client_id == "" || m.client_secret == "" {
+	if m.authUrl == "" || m.clientId == "" || m.clientSecret == "" {
 		m.logger.Error("blizzard api config is empty")
 		return
 	}
@@ -48,10 +48,10 @@ func (m *Module) authorization() {
 	data.Set("grant_type", "client_credentials") // just temp to use client authorization
 
 	body := bytes.NewBufferString(data.Encode())
-	req, _ := http.NewRequest("POST", m.auth_url, body)
+	req, _ := http.NewRequest("POST", m.authUrl, body)
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
 	m.logger.Debugf("blizzard api authorization request: %s", req.URL.String())
-	req.SetBasicAuth(m.client_id, m.client_secret)
+	req.SetBasicAuth(m.clientId, m.clientSecret)
 	cli := &http.Client{}
 
 	resp, err := cli.Do(req)

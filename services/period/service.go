@@ -47,7 +47,7 @@ func (s *Service) Period() int {
 func (s *Service) updatePeriod() {
 	s.logger.Info("update period...")
 
-	buf := s.api.Period.Index(context.Background())
+	buf := s.api.Data.MythicKeystonePeriodsIndex(context.Background())
 
 	var PeriodIndex struct {
 		Periods []struct {

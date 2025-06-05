@@ -33,3 +33,8 @@ func (m *Module) onStop(ctx context.Context) error {
 
 	return nil
 }
+
+func (m *Module) SignKey(claims jwt.Claims) (string, error) {
+	m.token.Claims = claims
+	return m.token.SignedString(m.key)
+}

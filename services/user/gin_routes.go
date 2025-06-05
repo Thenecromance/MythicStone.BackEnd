@@ -11,9 +11,9 @@ import "MythicStone/models/sys_models"
 func (s *Service) RouterGroups() []sys_models.Handlers {
 	return []sys_models.Handlers{
 		{
-			Method:  "GET",
-			Path:    "/ping",
-			Handler: s.pingHandler,
+			Method:  "POST",
+			Path:    "/login",
+			Handler: /*s.pingHandler*/,
 		},
 	}
 }

@@ -67,7 +67,7 @@ func (s *Service) onStop(ctx context.Context) error {
 // Returns:
 //   - *Service: A new mythic dungeon service instance
 func New(api *blizzardModule.Module,
-	
+
 	logger Interface.Logger,
 	storage storage.Storage) *Service {
 	storage.Migrate(&model.DungeonData{}) // migrate the dungeon table
@@ -159,7 +159,7 @@ func (s *Service) updateDungeonIndex(ctx context.Context) {
 //   - ctx: Context for the API requests
 //   - dungeon: The dungeon model to update with details
 func (s *Service) updateDungeonDetails(ctx context.Context, dungeon *model.DungeonData) {
-	buf := s.api.MythicDungeon.Dungeon(ctx, dungeon.Id)
+	buf := s.api.Data.MythicKeystoneDungeon.MythicKeystoneDungeon(ctx, dungeon.Id)
 	var Data struct {
 		Id   int    `json:"id"`
 		Name string `json:"name"`
