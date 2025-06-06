@@ -7,6 +7,7 @@ import (
 	"MythicStone/global"
 	"MythicStone/tools/apiUpdater"
 	"MythicStone/tools/creator"
+	"MythicStone/tools/plugin"
 )
 
 // when build this app to production, the dev code will be ignored
@@ -17,4 +18,6 @@ func init() {
 	global.RootCmd.AddCommand(creator.Command)
 
 	global.RootCmd.AddCommand(apiUpdater.Command)
+
+	global.RootCmd.AddCommand(plugin.Command)
 }

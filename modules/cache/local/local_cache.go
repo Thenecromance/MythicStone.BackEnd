@@ -28,10 +28,13 @@ type MemoryCache struct {
 
 // Get implements Cache.
 func (m *MemoryCache) Get(key string) ([]byte, error) {
+	logger.GetLoggerByName("cache").Debugf("MemoryCache trying Get key: %s", key)
 	m.cache.Get(key)
 	if value, ok := m.cache.Get(key); ok {
+		logger.GetLoggerByName("cache").Debugf("MemoryCache found key: %s, value: %s", key, value)
 		return value, nil
 	}
+	logger.GetLoggerByName("cache").Debugf("MemoryCache key not found: %s", key)
 	return nil, fmt.Errorf("key %s not found", key)
 }
 
@@ -50,6 +53,7 @@ func (m *MemoryCache) Set(key string, value []byte, ttl time.Duration) error {
 	if key == "" {
 		return nil
 	}
+	logger.GetLoggerByName("cache").Debugf("MemoryCache trying Set key: %s, value: %s", key, value)
 	if !m.cache.SetWithTTL(key, value, 0, ttl) {
 		return fmt.Errorf("failed to set key %s, origin buf is : %s", key, value)
 	}

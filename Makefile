@@ -30,3 +30,6 @@ git:
 
 api:
 	$(GOCMD) run $(DEVTAGS) ./app/. api update
+
+plugin:
+	$(GOCMD) run $(DEVTAGS) ./app/.  plugin

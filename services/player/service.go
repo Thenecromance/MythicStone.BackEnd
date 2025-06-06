@@ -180,20 +180,22 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 // Returns:
 //   - bool: true if an update is needed, false otherwise.
 func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
-	// check if the summary need to be updated
-	if po.Updated == 0 {
-		s.logger.Debugf("%s-%s not found in cache", po.Name, po.Realm)
-		return true
-	}
+	/*	// check if the summary need to be updated
+		if po.Updated == 0 {
+			s.logger.Debugf("%s-%s not found in cache", po.Name, po.Realm)
+			return true
+		}
 
-	now := time.Now().UnixMilli()
-	if now-po.Updated > 1000*60*60*8 { // 8 hours
-		s.logger.Debugf("%s-%s found in cache but need to update now %d %d", po.Name, po.Realm, now, po.Updated)
-		return true
-	}
+		now := time.Now().UnixMilli()
+		if now-po.Updated > 1000*60*60*8 { // 8 hours
+			s.logger.Debugf("%s-%s found in cache but need to update now %d %d", po.Name, po.Realm, now, po.Updated)
+			return true
+		}
 
-	// check if the summary need to be updated
-	s.logger.Debugf("%s-%s don't need to be updated", po.Name, po.Realm)
+		// check if the summary need to be updated
+		s.logger.Debugf("%s-%s don't need to be updated", po.Name, po.Realm)
+		return false*/
+
 	return false
 }
 

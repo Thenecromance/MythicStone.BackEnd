@@ -29,9 +29,11 @@ type RedisCache struct {
 
 // Get implements Cache.
 func (r *RedisCache) Get(key string) ([]byte, error) {
-	cmd := r.client.Get(context.Background(), r.prefix+key)
+	cmd := r.client.Get(context.Background(), key)
+	logger.GetLoggerByName("redis").Debugf("trying to get key:%s from redis ", key)
 	if cmd.Err() != nil {
 		if cmd.Err() == redis.Nil {
+			logger.GetLoggerByName("redis").Debugf("Key %s does not exist in Redis", key)
 			return nil, nil // Key does not exist
 		}
 		return nil, cmd.Err() // Return the error if any other error occurs
@@ -54,7 +56,8 @@ func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
 	if key == "" {
 		return nil // No key to set
 	}
-	cmd := r.client.Set(context.Background(), r.prefix+key, value, ttl)
+	logger.GetLoggerByName("cache").Debugf("Setting key: %s with TTL: %s", key, ttl)
+	cmd := r.client.Set(context.Background(), key, value, ttl)
 	return cmd.Err()
 }
 
