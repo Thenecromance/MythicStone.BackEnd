@@ -1,5 +1,9 @@
 package global
 
 var (
-	DEV_MODE = false
+	MODE = false
 )
+
+func SetDevMode(dev bool) {
+	MODE = dev
+}
