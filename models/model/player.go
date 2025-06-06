@@ -83,7 +83,7 @@ func (c *Character) Value() any {
 
 func (c *Character) Store(ctx context.Context, db *gorm.DB) error {
 	return db.Model(c).Clauses(clause.OnConflict{
-		UpdateAll: c.RoleId != 0 && c.BNetId != 0 && c.LastLoginTimestamp != 0,
+		UpdateAll: c.RoleId != 0 && c.BNetId != 0,
 	}).Create(c).Error
 }
 func (c *Character) Get(ctx context.Context, db *gorm.DB) error {

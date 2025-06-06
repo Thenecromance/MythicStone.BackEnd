@@ -29,8 +29,19 @@ func (u *UnifiedStorage) BatchSet(ctx context.Context, items map[string]interfac
 }
 
 // Delete implements Storage.
-func (u *UnifiedStorage) Delete(ctx context.Context, keys ...any) error {
-	panic("unimplemented")
+func (u *UnifiedStorage) Delete(ctx context.Context, keys ...string) error {
+	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
+		for _, key := range keys {
+			if err := c.Delete(key); err != nil {
+				u.logger.Warnf("cache delete error: %v", err)
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // Get implements Storage.

@@ -6,7 +6,9 @@ package engine
 import (
 	"MythicStone/modules/system/logger"
 	"context"
+	"github.com/gin-contrib/cors"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
@@ -26,6 +28,17 @@ func FxNew(lc fx.Lifecycle) *Engine {
 			logger: logger.GetLoggerByName("router manager"),
 		},
 	}
+	//e.router.Use(cors.Default())
+	e.router.Use(
+		cors.New(cors.Config{
+			AllowOrigins:     []string{"http://localhost:3001"},
+			AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type"},
+			ExposeHeaders:    []string{"Content-Length"},
+			AllowCredentials: true,
+			MaxAge:           12 * time.Hour,
+		}))
+
 	e.api = e.router.Group("/api")
 	e.srv.Handler = e.router
 

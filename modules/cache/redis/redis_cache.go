@@ -41,6 +41,19 @@ func (r *RedisCache) Get(key string) ([]byte, error) {
 	return cmd.Bytes()
 }
 
+func (r *RedisCache) Delete(key string) error {
+	if key == "" {
+		return nil // No key to delete
+	}
+	logger.GetLoggerByName("cache").Debugf("Deleting key: %s", key)
+	cmd := r.client.Del(context.Background(), key)
+	if cmd.Err() != nil {
+		logger.GetLoggerByName("cache").Errorf("Failed to delete key %s: %v", key, cmd.Err())
+		return cmd.Err()
+	}
+	return nil
+}
+
 // MGet implements Cache.
 func (r *RedisCache) MGet(keys ...string) (map[string][]byte, error) {
 	panic("unimplemented")

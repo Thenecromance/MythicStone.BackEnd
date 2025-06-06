@@ -8,9 +8,8 @@ import (
 	"MythicStone/models/sys_models"
 	"context"
 	"errors"
-	"net/http"
-
 	"github.com/gin-gonic/gin"
+	"net/http"
 )
 
 type Engine struct {
@@ -23,6 +22,7 @@ type Engine struct {
 }
 
 func (e *Engine) Run() {
+
 	e.logger.Info("Starting HTTP server...")
 	if err := e.srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		e.logger.Error("Failed to start server: ", err)
@@ -56,11 +56,19 @@ func (e *Engine) loadRouterOn(group gin.IRouter, route []sys_models.Handlers) {
 		default:
 			e.logger.Error("Unsupported method: ", r.Method)
 		}
+		group.OPTIONS(r.Path, func(c *gin.Context) {
+			c.Header("Access-Control-Allow-Origin", "*")
+			c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Accept")
+			c.Header("Access-Control-Allow-Methods", "GET, OPTIONS")
+			c.Header("Access-Control-Allow-Credentials", "true")
+			c.Header("Allow", "GET, POST, PUT, DELETE, OPTIONS")
+			c.Status(204)
+		})
 	}
 }
 
 func (e *Engine) LoadMiddleWare(mw gin.HandlerFunc) {
-	e.router.Use(mw)
+	e.api.Use(mw)
 }
 
 func Invoker(*Engine) {}

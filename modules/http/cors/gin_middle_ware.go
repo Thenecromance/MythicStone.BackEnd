@@ -4,18 +4,17 @@
 package corsModule
 
 import (
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"net/http"
 	"strings"
+	"time"
 )
 
 func (m *Module) MiddleWare() gin.HandlerFunc {
-	return func(c *gin.Context) {
+	/*func(c *gin.Context) {
 		// 设置CORS头
 		origin := c.GetHeader("Origin")
-		if m.isAllowedOrigin(origin) { // 应该实现origin验证逻辑
-			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
-		}
+		c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
 		c.Writer.Header().Set("Access-Control-Allow-Credentials", m.allowCredentials)
 		c.Writer.Header().Set("Access-Control-Allow-Headers", m.allowHeaders)
 		c.Writer.Header().Set("Access-Control-Allow-Methods", m.allowMethods)
@@ -27,13 +26,25 @@ func (m *Module) MiddleWare() gin.HandlerFunc {
 			return
 		}
 		c.Next()
-	}
+	}*/
+
+	/*	m.exposeHeaders = viper.GetString("cors.expose_headers")
+		m.maxAge = viper.GetString("cors.max_age")
+		m.allowCredentials = viper.GetString("cors.allow_credentials")*/
+	return cors.New(cors.Config{
+		AllowOrigins:     []string{"http://localhost:8080"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{m.allowHeaders},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	})
 }
 
 // 辅助函数：检查origin是否允许
 func (m *Module) isAllowedOrigin(origin string) bool {
 	// 实现你的origin验证逻辑
 	// 例如：return m.allowOrigin == "*" || strings.Contains(m.allowOrigin, origin)
-
-	return m.allowOrigin == "*" || strings.Contains(m.allowOrigin, origin)
+	return true
+	return strings.Contains(m.allowOrigin, origin)
 }

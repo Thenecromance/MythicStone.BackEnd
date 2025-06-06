@@ -37,6 +37,16 @@ func (m *MemoryCache) Get(key string) ([]byte, error) {
 	logger.GetLoggerByName("cache").Debugf("MemoryCache key not found: %s", key)
 	return nil, fmt.Errorf("key %s not found", key)
 }
+func (m *MemoryCache) Delete(key string) error {
+	if key == "" {
+		return nil
+	}
+	logger.GetLoggerByName("cache").Debugf("MemoryCache trying Delete key: %s", key)
+
+	m.cache.Del(key)
+	logger.GetLoggerByName("cache").Debugf("MemoryCache deleted key: %s", key)
+	return nil
+}
 
 // MGet implements Cache.
 func (m *MemoryCache) MGet(keys ...string) (map[string][]byte, error) {

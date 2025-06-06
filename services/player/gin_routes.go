@@ -9,6 +9,7 @@ import (
 
 func (s *Service) Handlers() []sys_models.Handlers {
 	handlers := []sys_models.Handlers{
+	
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name",
@@ -23,7 +24,8 @@ func (s *Service) Handlers() []sys_models.Handlers {
 			Method:  "GET",
 			Path:    "/:realm/:name/static",
 			Handler: s.GetStatics,
-		}, {
+		},
+		{
 			Method:  "GET",
 			Path:    "/:realm/:name/dungeons",
 			Handler: s.GetPlayerBestDungeons,

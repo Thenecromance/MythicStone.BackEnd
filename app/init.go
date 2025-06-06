@@ -5,8 +5,6 @@ import (
 	redis_cache "MythicStone/modules/cache/redis"
 	mysqlModule "MythicStone/modules/database/mysql"
 	factory "MythicStone/modules/factories"
-	corsModule "MythicStone/modules/http/cors"
-	jwtModule "MythicStone/modules/http/jwt"
 	scheduleModule "MythicStone/modules/schedule"
 	"MythicStone/modules/storage"
 
@@ -26,7 +24,7 @@ var (
 	_ = (*mysqlModule.Module)(nil)
 	_ = (*factory.CacheFactory)(nil)
 
-	_ = (*corsModule.Module)(nil)
+	//_ = (*corsModule.Module)(nil)
 )
 
 // module auto register
@@ -36,7 +34,7 @@ var (
 
 	_ = (storage.Storage)(nil)
 	_ = (*scheduleModule.Module)(nil)
-	_ = (*jwtModule.Module)(nil)
+	//_ = (*jwtModule.Module)(nil)
 )
 
 // service auto register
