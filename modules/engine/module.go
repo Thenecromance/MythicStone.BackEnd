@@ -10,16 +10,21 @@ import (
 	"MythicStone/modules/system/logger"
 	"context"
 	"errors"
+	"net/http"
 	"time"
 )
 
 const ModuleVersion = "0.1.0"
 
-// Module 核心模块结构
+// Module Engine Module
 type Module struct {
 	logger          Interface.Logger
 	middle_ware_mgr Interface.MiddleWareManager
 	route_mgr       Interface.RouteManager
+
+	// ---------------
+
+	server *http.Server
 }
 
 func (m *Module) RegisterMiddleWares(middlewares ...sys_models.MiddleWare) error {
@@ -62,18 +67,18 @@ func (m *Module) RegisterRoutes(routes ...sys_models.Route) error {
 }
 
 func (m *Module) RegisterRouteToGroup(group string, route ...sys_models.Route) error {
-	/*	r, err := m.route_mgr.Get(group)
-		if err != nil {
-			return err
-		}*/
 
 	panic("implement me")
 
 }
 
 func (m *Module) Run() error {
-	//TODO implement me
-	panic("implement me")
+
+	m.logger.Info("Starting HTTP server...")
+	if err := m.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		m.logger.Error("Failed to start server: ", err)
+	}
+	return nil
 }
 
 func (m *Module) GetMiddleWareManager() Interface.MiddleWareManager {
@@ -87,7 +92,7 @@ func (m *Module) GetRouteManager() Interface.RouteManager {
 // New 创建模块实例
 func New(
 	middleWareMgr Interface.MiddleWareManager,
-	routeMgr Interface.RouteManager) Interface.Engine {
+	routeMgr Interface.RouteManager) *Module {
 
 	return &Module{
 		logger:          logger.GetLoggerByName("engine"),
@@ -102,6 +107,12 @@ func (m *Module) Start(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
+	go func() {
+		err := m.Run()
+		if err != nil {
+			panic(err)
+		}
+	}()
 	return nil
 }
 

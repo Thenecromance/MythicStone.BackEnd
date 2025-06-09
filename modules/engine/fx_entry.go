@@ -14,20 +14,24 @@ type ModuleParams struct {
 	// 基础依赖
 	LC fx.Lifecycle
 
-	// 添加其他依赖...
+	MiddleWareMgr Interface.MiddleWareManager
+	RouteMgr      Interface.RouteManager
 }
 
 // ModuleResult 模块提供
 type ModuleResult struct {
 	fx.Out
 
-	Module Interface.Engine
+	Engine Interface.Engine
 }
 
 // FxModule 创建模块(Fx专用)
 func FxModule(p ModuleParams) (ModuleResult, error) {
 
-	m := New(&cfg)
+	m := New(
+		p.MiddleWareMgr,
+		p.RouteMgr,
+	)
 
 	// 注册生命周期钩子
 	p.LC.Append(fx.Hook{
@@ -35,5 +39,5 @@ func FxModule(p ModuleParams) (ModuleResult, error) {
 		OnStop:  m.Stop,
 	})
 
-	return ModuleResult{Module: m}, nil
+	return ModuleResult{Engine: m}, nil
 }
