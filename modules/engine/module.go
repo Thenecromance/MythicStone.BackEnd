@@ -10,7 +10,9 @@ import (
 	"MythicStone/modules/system/logger"
 	"context"
 	"errors"
+	"github.com/gin-gonic/gin"
 	"net/http"
+	"time"
 )
 
 const ModuleVersion = "0.1.0"
@@ -97,6 +99,14 @@ func New(
 		logger:          logger.GetLoggerByName("engine"),
 		middle_ware_mgr: middleWareMgr,
 		route_mgr:       routeMgr,
+		server: &http.Server{
+			Addr:           ":8080", // 默认端口，可以根据需要修改
+			Handler:        gin.Default(),
+			ReadTimeout:    5 * time.Second,
+			WriteTimeout:   10 * time.Second,
+			IdleTimeout:    120 * time.Second,
+			MaxHeaderBytes: 1 << 19, // 512 KB
+		},
 	}
 }
 

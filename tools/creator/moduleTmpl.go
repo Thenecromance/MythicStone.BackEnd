@@ -9,9 +9,11 @@ var moduleTmpl = `
 
 package {{.PackageName}}
 
+
 import (
+	"MythicStone/Interface"
+	"MythicStone/modules/system/logger"
 	"context"
-	"time"
 )
 
 const ModuleVersion = "{{.Version}}"
@@ -26,7 +28,7 @@ type Module struct {
 // New 创建模块实例
 func New() *Module {
 	return &Module{
-			logger:          logger.GetLoggerByName("engine"),
+			logger:          logger.GetLoggerByName("{{.PackageName}}"),
 	}
 }
 
@@ -50,7 +52,6 @@ var moduleFxEntryTmpl = `//go:build fx
 
 package {{.PackageName}}
 import (
-	"MythicStone/Interface"
 	"MythicStone/global"
 	"go.uber.org/fx"
 )
@@ -88,6 +89,8 @@ func FxNew(p ModuleParams) (ModuleResult, error) {
 
 	return ModuleResult{Module: m}, nil
 }
+
+func Invoker(m *Module) {}
 `
 
 // Module 测试模板
