@@ -30,15 +30,6 @@ func New() *Module {
 	}
 }
 
-// Init 初始化模块
-func (m *Module) Init() error {
-	if !m.config.Enabled {
-		return nil
-	}
-	// 初始化逻辑
-	return nil
-}
-
 // Start 模块启动逻辑
 func (m *Module) Start(ctx context.Context) error {
 	return nil
