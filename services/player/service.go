@@ -416,55 +416,56 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 	if len(bestDungeons) == 0 {
 		s.logger.Info("empty best dungeons from db, try to get from api")
 		d, _ := s.api.KeyStone(ctx, token)
-
-		for _, dungeon := range d.BestRuns {
-			history := model.BestDungeonHistory{
-				RoleId:            po.RoleId,
-				DungeonId:         dungeon.Dungeon.Id,
-				Duration:          dungeon.Duration,
-				Level:             dungeon.KeystoneLevel,
-				Finished:          dungeon.IsCompletedWithinTime,
-				CompleteTimeStamp: dungeon.CompletedTimestamp,
-			}
-			for i, affix := range dungeon.KeystoneAffixes {
-				switch i {
-				case 0:
-					history.Affix1 = affix.Id
-				case 1:
-					history.Affix2 = affix.Id
-				case 2:
-					history.Affix3 = affix.Id
-				default:
-					s.logger.Warnf("Dungeon %d has more than 3 affixes, ignoring extra affixes", dungeon.Dungeon.Id)
+		if d != nil && len(d.BestRuns) > 0 {
+			for _, dungeon := range d.BestRuns {
+				history := model.BestDungeonHistory{
+					RoleId:            po.RoleId,
+					DungeonId:         dungeon.Dungeon.Id,
+					Duration:          dungeon.Duration,
+					Level:             dungeon.KeystoneLevel,
+					Finished:          dungeon.IsCompletedWithinTime,
+					CompleteTimeStamp: dungeon.CompletedTimestamp,
 				}
-			}
-
-			history.Rating = dungeon.MythicRating.Rating // this dungeons rating
-			// Process dungeon members
-			{
-				members := make([]int, 0, 4)
-				for _, member := range dungeon.Members {
-					if member.Character.Id != po.RoleId {
-						members = append(members, member.Character.Id)
-					}
-				}
-
-				for i, member := range members {
+				for i, affix := range dungeon.KeystoneAffixes {
 					switch i {
 					case 0:
-						history.Member1 = member
+						history.Affix1 = affix.Id
 					case 1:
-						history.Member2 = member
+						history.Affix2 = affix.Id
 					case 2:
-						history.Member3 = member
-					case 3:
-						history.Member4 = member
+						history.Affix3 = affix.Id
+					default:
+						s.logger.Warnf("Dungeon %d has more than 3 affixes, ignoring extra affixes", dungeon.Dungeon.Id)
 					}
 				}
-			}
 
-			bestDungeons = append(bestDungeons, &history)
-			s.storage.Set(ctx, "", &history, global.UserCacheTime)
+				history.Rating = dungeon.MythicRating.Rating // this dungeons rating
+				// Process dungeon members
+				{
+					members := make([]int, 0, 4)
+					for _, member := range dungeon.Members {
+						if member.Character.Id != po.RoleId {
+							members = append(members, member.Character.Id)
+						}
+					}
+
+					for i, member := range members {
+						switch i {
+						case 0:
+							history.Member1 = member
+						case 1:
+							history.Member2 = member
+						case 2:
+							history.Member3 = member
+						case 3:
+							history.Member4 = member
+						}
+					}
+				}
+
+				bestDungeons = append(bestDungeons, &history)
+				s.storage.Set(ctx, "", &history, global.UserCacheTime)
+			}
 		}
 	}
 

@@ -4,9 +4,9 @@
 package playerservice
 
 import (
-	"MythicStone/helper/api_response"
 	"MythicStone/models/model"
 	"github.com/gin-gonic/gin"
+	"net/url"
 )
 
 type Player struct {
@@ -16,18 +16,24 @@ type Player struct {
 
 func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 	var player Player
+
 	if err := ctx.ShouldBindUri(&player); err != nil {
 		ctx.JSON(400, gin.H{"error": "Invalid parameters"})
 		ctx.Abort()
 	}
+	//url decoding
+
+	player.Name, _ = url.QueryUnescape(player.Name)
+	player.Realm, _ = url.QueryUnescape(player.Realm)
 
 	return player.Name, player.Realm
 }
 
 func (s *Service) GetPlayer(ctx *gin.Context) {
-	resp := api_response.
-		New(ctx)
+	/*resp := api_response.
+	New(ctx)*/
 	name, realm := s.parseParams(ctx)
+
 	s.logger.Infof("GetPlayer: %s %s", name, realm)
 
 	sum := s.Player(ctx, name, realm)
@@ -39,8 +45,10 @@ func (s *Service) GetPlayer(ctx *gin.Context) {
 	})
 	*/
 	//resp.Content["message"] = name + " " + realm
-	resp.Content["player"] = sum
-	resp.Success()
+	/*	resp.Content["player"] = sum
+		resp.Success()*/
+
+	ctx.JSON(200, sum)
 }
 
 func (s *Service) GetEquipment(ctx *gin.Context) {
