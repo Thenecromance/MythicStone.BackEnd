@@ -24,7 +24,7 @@ type Module struct {
 	route_mgr       Interface.RouteManager
 
 	// ---------------
-
+	gin    *gin.Engine
 	server *http.Server
 }
 
@@ -48,22 +48,10 @@ func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) erro
 }
 
 func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
-	if m.route_mgr == nil {
-		m.logger.Error("RouteManager is not initialized")
-		return errors.New("RouteManager is not initialized")
+	for _, route := range routes {
+		m.gin.Handle(route.Method, route.Path, route.HandlerFunc)
 	}
 
-	for _, route := range routes {
-		if route.HandlerFunc == nil {
-			m.logger.Error("Route handler function is nil for:", route.Path)
-			return errors.New("route handler function is nil")
-		}
-		if err := m.route_mgr.Register(route); err != nil {
-			m.logger.Error("Failed to register route:", route.Path, "Error:", err)
-			return err
-		}
-		m.logger.Info("Registered route:", route.Path)
-	}
 	return nil
 }
 
@@ -90,24 +78,27 @@ func (m *Module) GetRouteManager() Interface.RouteManager {
 	return m.route_mgr
 }
 
-// New 创建模块实例
 func New(
 	middleWareMgr Interface.MiddleWareManager,
-	routeMgr Interface.RouteManager) *Module {
+	// routeMgr Interface.RouteManager,
+) *Module {
 
-	return &Module{
+	m := &Module{
 		logger:          logger.GetLoggerByName("engine"),
 		middle_ware_mgr: middleWareMgr,
-		route_mgr:       routeMgr,
+		//route_mgr:       routeMgr,
+		gin: gin.Default(),
 		server: &http.Server{
-			Addr:           ":8080", // 默认端口，可以根据需要修改
-			Handler:        gin.Default(),
-			ReadTimeout:    5 * time.Second,
-			WriteTimeout:   10 * time.Second,
-			IdleTimeout:    120 * time.Second,
-			MaxHeaderBytes: 1 << 19, // 512 KB
+			Addr:                         ":8080", // 默认端口，可以根据需要修改
+			DisableGeneralOptionsHandler: false,
+			ReadTimeout:                  5 * time.Second,
+			WriteTimeout:                 10 * time.Second,
+			IdleTimeout:                  120 * time.Second,
+			MaxHeaderBytes:               1 << 19, // 512 KB
 		},
 	}
+	m.server.Handler = m.gin
+	return m
 }
 
 // Start 模块启动逻辑

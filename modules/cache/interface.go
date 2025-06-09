@@ -2,7 +2,7 @@ package cache
 
 import "time"
 
-// 缓存接口
+// Cache interface defines the methods for a cache system.
 type Cache interface {
 	Get(key string) ([]byte, error)
 	Set(key string, value []byte, ttl time.Duration) error

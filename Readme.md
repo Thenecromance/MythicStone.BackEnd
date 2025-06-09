@@ -92,7 +92,6 @@ Adjust these settings in `config.yaml` to match your environment and requirement
 ---------
 
 ## inframe
-- [ ] so far all system register still need to be added in app/init.go manually, maybe I can use another way to auto register all system? 
 - [ ] use a more smart cache system to reduce memory usage
 - [ ] make Module and Service more independent, to make it more convince to develop other modules 
 ----

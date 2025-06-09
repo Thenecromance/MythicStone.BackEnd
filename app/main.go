@@ -1,7 +1,6 @@
 package main
 
 import (
-	"MythicStone/engine"
 	"MythicStone/global"
 	"fmt"
 	"log"
@@ -16,11 +15,11 @@ var app *fx.App
 func initApp() {
 	defer global.Clear()
 	options := []fx.Option{
-		fx.Provide(
-			engine.FxNew,
-		),
-		fx.Invoke(engine.Invoker),
-		fx.NopLogger,
+		/*	fx.Provide(
+				engine.FxNew,
+			),
+			fx.Invoke(engine.Invoker),
+			fx.NopLogger,*/
 	}
 	options = append(options, global.Providers...) // Append global.Providers
 	options = append(options, global.Invokers...)  // Append global.Invokers

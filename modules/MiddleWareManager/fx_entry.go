@@ -13,7 +13,7 @@ import (
 
 func init() {
 	global.Providers = append(global.Providers, fx.Provide(FxNew))
-	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+	//global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
 }
 
 // ModuleParams 模块参数
@@ -27,7 +27,6 @@ type ModuleParams struct {
 // ModuleResult 模块提供
 type ModuleResult struct {
 	fx.Out
-
 	Module Interface.MiddleWareManager
 }
 
@@ -44,4 +43,4 @@ func FxNew(p ModuleParams) (ModuleResult, error) {
 	return ModuleResult{Module: m}, nil
 }
 
-func Invoker(m *Module) {}
+func Invoker(m Interface.MiddleWareManager) {}

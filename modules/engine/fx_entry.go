@@ -21,7 +21,7 @@ type ModuleParams struct {
 	LC fx.Lifecycle
 
 	MiddleWareMgr Interface.MiddleWareManager
-	RouteMgr      Interface.RouteManager
+	RouteMgr      Interface.RouteManager `optional:"true"`
 }
 
 // ModuleResult 模块提供
@@ -36,7 +36,7 @@ func FxNew(p ModuleParams) (ModuleResult, error) {
 
 	m := New(
 		p.MiddleWareMgr,
-		p.RouteMgr,
+		//p.RouteMgr,
 	)
 
 	// 注册生命周期钩子
