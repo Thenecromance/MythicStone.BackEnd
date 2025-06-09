@@ -7,7 +7,6 @@ import (
 )
 
 type middleWareMgr struct {
-	logger Interface.Logger
-
+	logger      Interface.Logger
 	middleWares map[string]gin.HandlerFunc
 }
