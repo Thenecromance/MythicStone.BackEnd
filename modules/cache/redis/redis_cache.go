@@ -24,7 +24,6 @@ func redisConfig() {
 
 type RedisCache struct {
 	client *redis.Client
-	prefix string
 }
 
 // Get implements Cache.
@@ -32,10 +31,6 @@ func (r *RedisCache) Get(key string) ([]byte, error) {
 	cmd := r.client.Get(context.Background(), key)
 	logger.GetLoggerByName("redis").Debugf("trying to get key:%s from redis ", key)
 	if cmd.Err() != nil {
-		if cmd.Err() == redis.Nil {
-			logger.GetLoggerByName("redis").Debugf("Key %s does not exist in Redis", key)
-			return nil, nil // Key does not exist
-		}
 		return nil, cmd.Err() // Return the error if any other error occurs
 	}
 	return cmd.Bytes()
@@ -91,8 +86,6 @@ func Redis() *RedisCache {
 	})
 
 	return &RedisCache{
-
 		client: cli,
-		prefix: viper.GetString("cache.redis.prefix"),
 	}
 }
