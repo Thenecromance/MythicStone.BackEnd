@@ -3,8 +3,8 @@ package Interface
 import "MythicStone/models/sys_models"
 
 type Engine interface {
-	RegisterMiddleWares(middlewares ...sys_models.MiddleWare) error
-	RegisterRoutes(routes ...sys_models.Route) error
+	RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) error
+	RegisterRoutes(routes ...*sys_models.Route) error
 	RegisterRouteToGroup(targetPath string, route ...sys_models.Route) error
 	Run() error
 
@@ -16,6 +16,7 @@ type Engine interface {
 type MiddleWareManager interface {
 	Get(name string) (*sys_models.MiddleWare, error)
 	Register(middlewares ...*sys_models.MiddleWare) error
+	List() []*sys_models.MiddleWare
 }
 
 type RouteManager interface {

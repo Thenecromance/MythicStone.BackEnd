@@ -28,7 +28,7 @@ type Module struct {
 	server *http.Server
 }
 
-func (m *Module) RegisterMiddleWares(middlewares ...sys_models.MiddleWare) error {
+func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) error {
 	if m.middle_ware_mgr == nil {
 		m.logger.Error("MiddleWareManager is not initialized")
 		return errors.New("MiddleWareManager is not initialized")
@@ -47,7 +47,7 @@ func (m *Module) RegisterMiddleWares(middlewares ...sys_models.MiddleWare) error
 	return nil
 }
 
-func (m *Module) RegisterRoutes(routes ...sys_models.Route) error {
+func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 	if m.route_mgr == nil {
 		m.logger.Error("RouteManager is not initialized")
 		return errors.New("RouteManager is not initialized")
@@ -112,7 +112,7 @@ func New(
 
 // Start 模块启动逻辑
 func (m *Module) Start(ctx context.Context) error {
-
+	m.logger.Info("Starting Engine module... Version:", ModuleVersion)
 	go func() {
 		err := m.Run()
 		if err != nil {

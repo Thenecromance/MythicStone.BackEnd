@@ -41,6 +41,15 @@ func (m *Module) Register(middlewares ...*sys_models.MiddleWare) error {
 	return nil
 }
 
+func (m *Module) List() []*sys_models.MiddleWare {
+	var middlewares []*sys_models.MiddleWare
+	for _, mw := range m.nameToMiddleWares {
+		middlewares = append(middlewares, mw)
+	}
+	m.logger.Debugf("Listed middleWares: %d items", len(middlewares))
+	return middlewares
+}
+
 // New 创建模块实例
 func New() *Module {
 	return &Module{
