@@ -35,7 +35,6 @@ func (s *Service) GetPlayer(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 
 	s.logger.Infof("GetPlayer: %s %s", name, realm)
-
 	sum := s.Player(ctx, name, realm)
 
 	// Implement the logic to get player information
