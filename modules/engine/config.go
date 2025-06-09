@@ -3,10 +3,14 @@
 
 package engine
 
+import "github.com/spf13/viper"
+
+func init(){
+	DefaultConfig()
+}
+
+
 // DefaultConfig 返回默认配置
-func DefaultConfig() *Config {
-	return &Config{
-		Enabled: true,
-		// 其他默认配置
-	}
+func DefaultConfig() {
+	viper.SetDefault("engine.enabled", true)
 }

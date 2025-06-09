@@ -5,8 +5,14 @@ package engine
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/global"
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+}
 
 // ModuleParams 模块参数
 type ModuleParams struct {
@@ -25,8 +31,8 @@ type ModuleResult struct {
 	Engine Interface.Engine
 }
 
-// FxModule 创建模块(Fx专用)
-func FxModule(p ModuleParams) (ModuleResult, error) {
+// FxNew 创建模块(Fx专用)
+func FxNew(p ModuleParams) (ModuleResult, error) {
 
 	m := New(
 		p.MiddleWareMgr,
@@ -40,4 +46,8 @@ func FxModule(p ModuleParams) (ModuleResult, error) {
 	})
 
 	return ModuleResult{Engine: m}, nil
+}
+
+func Invoker(e Interface.Engine) {
+
 }

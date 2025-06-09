@@ -11,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 )
 
 const ModuleVersion = "0.1.0"
@@ -104,20 +103,18 @@ func New(
 // Start 模块启动逻辑
 func (m *Module) Start(ctx context.Context) error {
 
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
 	go func() {
 		err := m.Run()
 		if err != nil {
 			panic(err)
 		}
 	}()
+	m.logger.Info("Engine module started successfully")
 	return nil
 }
 
 // Stop 模块停止逻辑
 func (m *Module) Stop(ctx context.Context) error {
-	// 清理逻辑
+
 	return nil
 }
