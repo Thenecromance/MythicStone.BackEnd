@@ -19,9 +19,9 @@ const ModuleVersion = "0.1.0"
 
 // Module Engine Module
 type Module struct {
-	logger          Interface.Logger
-	middle_ware_mgr Interface.MiddleWareManager
-	route_mgr       Interface.RouteManager
+	logger        Interface.Logger
+	middleWareMgr Interface.MiddleWareManager
+	routeMgr      Interface.RouteManager
 
 	// ---------------
 	gin    *gin.Engine
@@ -29,7 +29,7 @@ type Module struct {
 }
 
 func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) error {
-	if m.middle_ware_mgr == nil {
+	if m.middleWareMgr == nil {
 		m.logger.Error("MiddleWareManager is not initialized")
 		return errors.New("MiddleWareManager is not initialized")
 	}
@@ -38,7 +38,7 @@ func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) erro
 			m.logger.Error("Middleware handler function is nil for:", mw.Name)
 			return errors.New("middleware handler function is nil")
 		}
-		if err := m.middle_ware_mgr.Register(mw); err != nil {
+		if err := m.middleWareMgr.Register(mw); err != nil {
 			m.logger.Error("Failed to register middleware:", mw.Name, "Error:", err)
 			return err
 		}
@@ -47,18 +47,45 @@ func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) erro
 	return nil
 }
 
+func (m *Module) getRequiredMiddleWares(mw ...string) (mwList []gin.HandlerFunc) {
+	mwList = make([]gin.HandlerFunc, 0, len(mw))
+	for _, name := range mw {
+		if tar, err := m.middleWareMgr.Get(name); err != nil && tar != nil {
+			mwList = append(mwList, tar.HandlerFunc)
+		} else {
+			m.logger.Error("Middleware not found or error getting middleware:", name, "Error:", err)
+			return nil
+		}
+	}
+	return mwList
+}
+
 func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 	for _, route := range routes {
-		m.gin.Handle(route.Method, route.Path, route.HandlerFunc)
+		result := m.getRequiredMiddleWares(route.RequiredMiddleWare...)
+		result = append(result, route.HandlerFunc)
+		m.gin.Handle(
+			route.Method,
+			route.Path,
+			result...,
+		)
+
 	}
 
 	return nil
 }
 
 func (m *Module) RegisterRouteToGroup(group string, route ...sys_models.Route) error {
-
-	panic("implement me")
-
+	g := m.gin.Group(group)
+	for _, r := range route {
+		if r.HandlerFunc == nil {
+			m.logger.Error("Route handler function is nil for:", r.Path)
+			return errors.New("route handler function is nil")
+		}
+		g.Handle(r.Method, r.Path, r.HandlerFunc)
+		m.logger.Info("Registered route:", r.Path, "on group:", group)
+	}
+	return nil
 }
 
 func (m *Module) Run() error {
@@ -71,22 +98,22 @@ func (m *Module) Run() error {
 }
 
 func (m *Module) GetMiddleWareManager() Interface.MiddleWareManager {
-	return m.middle_ware_mgr
+	return m.middleWareMgr
 }
 
 func (m *Module) GetRouteManager() Interface.RouteManager {
-	return m.route_mgr
+	return m.routeMgr
 }
 
 func New(
 	middleWareMgr Interface.MiddleWareManager,
-	// routeMgr Interface.RouteManager,
+// routeMgr Interface.RouteManager,
 ) *Module {
 
 	m := &Module{
-		logger:          logger.GetLoggerByName("engine"),
-		middle_ware_mgr: middleWareMgr,
-		//route_mgr:       routeMgr,
+		logger:        logger.GetLoggerByName("engine"),
+		middleWareMgr: middleWareMgr,
+		//routeMgr:       routeMgr,
 		gin: gin.Default(),
 		server: &http.Server{
 			Addr:                         ":8080", // 默认端口，可以根据需要修改

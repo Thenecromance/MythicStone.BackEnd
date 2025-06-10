@@ -6,6 +6,7 @@ type Engine interface {
 	RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) error
 	RegisterRoutes(routes ...*sys_models.Route) error
 	RegisterRouteToGroup(targetPath string, route ...sys_models.Route) error
+	
 	Run() error
 
 	// ------ Getters for Managers ------
