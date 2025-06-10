@@ -12,9 +12,11 @@ import (
 type RatedClient struct {
 	client  *http.Client
 	limiter *rate.Limiter
+	agent   string
 }
 
 func init() {
+	viper.SetDefault("api.cn.user-agent", "")    // Enable or disable the CN API
 	viper.SetDefault("api.cn.rate_limit", 36000) // Default rate limit of 36,000 requests per hour
 }
 
@@ -26,6 +28,7 @@ func NewRatedClient() *RatedClient {
 	return &RatedClient{
 		client:  &http.Client{},
 		limiter: rate.NewLimiter(rate.Every(interval), 10), // 10 requests per second (36,000/hour)
+		agent:   viper.GetString("api.cn.user-agent"),
 	}
 
 }
@@ -35,7 +38,7 @@ func (rc *RatedClient) Do(ctx context.Context, req *http.Request) (*http.Respons
 	if err := rc.limiter.Wait(ctx); err != nil {
 		return nil, err
 	}
-
+	req.Header.Set("User-Agent", rc.agent)
 	// Perform the HTTP request.
 	return rc.client.Do(req)
 }

@@ -18,11 +18,18 @@ func init() {
 
 type Params struct {
 	fx.In
+
+	LC fx.Lifecycle
 }
 
 func FxNew(p Params) *MemoryCache {
 
 	persi := Memory()
+	// 注册生命周期钩子
+	p.LC.Append(fx.Hook{
+		OnStart: persi.onStart,
+		OnStop:  persi.onStop,
+	})
 	return persi
 }
 

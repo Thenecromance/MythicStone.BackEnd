@@ -6,6 +6,7 @@ import (
 	"MythicStone/modules/cache/compressor"
 	"MythicStone/modules/database"
 	"context"
+	"math/rand"
 	"time"
 )
 
@@ -28,7 +29,7 @@ func (u *UnifiedStorage) FlushCache(ctx context.Context, key string, value inter
 		if c == nil {
 			continue
 		}
-		if err := c.Set(key, buf, ttl); err != nil {
+		if err := c.Set(key, buf, u.randomDuration(ttl)); err != nil {
 			return err
 		}
 	}
@@ -58,9 +59,9 @@ func (u *UnifiedStorage) BatchSet(ctx context.Context, items []any, ttl time.Dur
 		if c == nil {
 			continue
 		}
-		if err := c.MSet(mapItems, ttl); err != nil {
-			u.logger.Errorf("cache MSet error: %v", err)
-			return err
+		if err := c.MSet(mapItems, u.randomDuration(ttl)); err != nil {
+			u.logger.Errorf("%s cache MSet error: %v", c.Type(), err)
+			continue // try next cache
 		}
 	}
 
@@ -70,6 +71,13 @@ func (u *UnifiedStorage) BatchSet(ctx context.Context, items []any, ttl time.Dur
 		u.persistence.BatchSet(ctx, items)
 	}*/
 	return nil
+}
+
+func (u *UnifiedStorage) randomDuration(ttl time.Duration) time.Duration {
+
+	// random duration between 0 and ttl
+	newTTL := float64(int64(ttl)) * (1 + rand.Float64())
+	return time.Duration(newTTL)
 }
 
 // Delete implements Storage.
@@ -131,7 +139,7 @@ func (u *UnifiedStorage) Set(ctx context.Context, key string, value interface{},
 		if c == nil {
 			continue
 		}
-		if err := c.Set(key, buf, ttl); err != nil {
+		if err := c.Set(key, buf, u.randomDuration(ttl)); err != nil {
 			return err
 		}
 	}
@@ -179,7 +187,7 @@ func New(
 		compress = compressor.JsonCompressor{}
 	}
 	for i, c := range cacheProviders {
-		logger.Infof("cache %d: %s", i, c)
+		logger.Infof("cache %d: %s", i, c.Type())
 	}
 	s := &UnifiedStorage{
 		logger:      logger,

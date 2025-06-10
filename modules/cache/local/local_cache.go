@@ -2,6 +2,7 @@ package mem_cache
 
 import (
 	"MythicStone/modules/system/logger"
+	"context"
 	"fmt"
 	"time"
 
@@ -101,4 +102,23 @@ func Memory() *MemoryCache {
 
 func (m *MemoryCache) Index() int {
 	return viper.GetInt("cache.memory.index")
+}
+
+func (m *MemoryCache) Type() string {
+	return "ristretto.memory"
+}
+
+func (m *MemoryCache) onStart(ctx context.Context) error {
+	logger.GetLoggerByName("cache").Info("Memory cache is starting")
+	if m.cache == nil {
+		return fmt.Errorf("memory cache is not initialized")
+	}
+	return nil
+}
+func (m *MemoryCache) onStop(ctx context.Context) error {
+	logger.GetLoggerByName("cache").Info("Memory cache is stopping")
+	if m.cache != nil {
+		m.cache.Close()
+	}
+	return nil
 }

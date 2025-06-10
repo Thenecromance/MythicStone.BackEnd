@@ -4,7 +4,10 @@
 package playerservice
 
 import (
+	"MythicStone/global"
 	"MythicStone/models/model"
+	"fmt"
+	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
 	"net/url"
 )
@@ -32,7 +35,21 @@ func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 func (s *Service) getPlayer(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 	s.logger.Debugf("getPlayer: %s %s", name, realm)
+
+	key := fmt.Sprintf("dto:%s-%s", name, realm)
+	var raw string
+	s.storage.Get(ctx, key, &raw)
+	if raw != "" {
+		ctx.Data(200, "application/json", []byte(raw))
+		return
+	}
+
 	sum := s.Player(ctx, name, realm)
+	if sum == nil {
+		ctx.JSON(404, gin.H{"error": "Player not found"})
+	}
+	buf, _ := sonic.Marshal(sum)
+	go s.storage.Set(ctx, key, buf, global.UserCacheTime)
 
 	ctx.JSON(200, sum)
 }

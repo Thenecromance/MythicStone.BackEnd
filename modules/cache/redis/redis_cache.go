@@ -91,7 +91,9 @@ func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
 func (r *RedisCache) Index() int {
 	return viper.GetInt("cache.redis.index")
 }
-
+func (r *RedisCache) Type() string {
+	return "redis"
+}
 func Redis() *RedisCache {
 	if !viper.GetBool("cache.redis.enable") {
 		logger.GetLoggerByName("cache").Info("Redis cache is not enabled")
