@@ -227,6 +227,8 @@ func (s *Service) updateRoleToken(ctx context.Context, po *model.Character) {
 		return
 	}
 	roleToken := &psm.RoleToken{
+		Name:   po.Name,
+		Realm:  po.Realm,
 		RoleID: po.RoleId,
 	}
 	s.storage.Get(ctx, roleToken.Key(), roleToken) // get the role token from storage
