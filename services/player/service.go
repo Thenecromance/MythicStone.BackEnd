@@ -201,6 +201,45 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 	return false
 }
 
+func (s *Service) updateTopRating(ctx context.Context, po *model.Character) {
+	// update the top rating in storage
+	if po.BNetId == 0 || po.Rating == 0 {
+		s.logger.Warnf("bnet id or rating is empty for %s-%s", po.Name, po.Realm)
+		return
+	}
+	topRating := &psm.TopRating{
+		BNetID: po.BNetId,
+	}
+	s.storage.Get(ctx, topRating.Key(), topRating) // get the top rating from storage
+	if topRating.MaxRating < po.Rating {           // if the top rating is lower than the current role's rating, we need to update it
+		topRating.MaxRating = po.Rating // update the top rating
+		if err := s.storage.Set(ctx, topRating.Key(), topRating, global.TopRatingCacheTime); err != nil {
+			s.logger.Errorf("error storing top rating: %v", err)
+		} else {
+			s.logger.Debugf("updated top rating for %s-%s to %d", po.Name, po.Realm, po.Rating)
+		}
+	}
+}
+func (s *Service) updateRoleToken(ctx context.Context, po *model.Character) {
+	// update the role token in storage
+	if po.RoleId == 0 || po.Token == "" {
+		s.logger.Warnf("role id or token is empty for %s-%s", po.Name, po.Realm)
+		return
+	}
+	roleToken := &psm.RoleToken{
+		RoleID: po.RoleId,
+	}
+	s.storage.Get(ctx, roleToken.Key(), roleToken) // get the role token from storage
+	if roleToken.Token == "" {                     // if the role token is not found, we need to update it
+		roleToken.Token = po.Token // update the role token
+		if err := s.storage.Set(ctx, roleToken.Key(), roleToken, global.RoleTokenCacheTime); err != nil {
+			s.logger.Errorf("error storing role token: %v", err)
+		} else {
+			s.logger.Debugf("updated role token for %s-%s to %s", po.Name, po.Realm, po.Token)
+		}
+	}
+}
+
 // PlayerPO retrieves a player's character data, first attempting to load from cache/storage,
 // and if necessary, falling back to a remote API request.
 //
@@ -258,6 +297,10 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
 			}
+
+			s.updateTopRating(ctx, po) // update the top rating if the player is new or has a new role
+			s.updateRoleToken(ctx, po) // update the role token if the player is new or has a new role
+
 		}()
 
 	} else if s.summaryNeedToUpdate(po) { // data need to be updated
@@ -273,6 +316,9 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
 			}
+
+			s.updateTopRating(ctx, po) // update the top rating if the player is new or has a new role
+			s.updateRoleToken(ctx, po) // update the role token if the player is new or has a new role
 		}()
 	} else { // flush data to cache but not update in database
 		go s.storage.FlushCache(ctx, po.Key(), po, global.UserCacheTime) // store the object to cache
@@ -292,33 +338,29 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
 	dto = po.ToDTO()
 
-	other, err := po.FindOtherUsers(ctx, s.storage.GetDB().(*gorm.DB))
-
 	dto.Realm = s.converter.ServerSlugToName(po.Realm)
 	dto.Class = s.converter.ClassIdToName(po.Class)
 	dto.Spec = s.converter.SpecIdToName(po.Spec)
 	dto.Race = s.converter.RaceIdToName(po.Race)
 
-	if err != nil {
-		s.logger.Errorf("error getting other users: %v", err)
-		return // return the original dto
+	target := psm.TopRating{
+		BNetID: po.BNetId, // search required
 	}
-	if len(other) == 0 {
-		s.logger.Warnf("something goes wrong with searching %s-%s,  'other' value should not be 0 or nil", po.Name, po.Realm)
-		return // return the original dto
-	}
+	s.storage.Get(ctx, target.Key(), &target) // get the top rating from storage
+
+	dto.TopRating = target.MaxRating // set the top rating
 
 	// role in db, but might not be the user's main role
-	mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
+	//mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
 	/*if s.summaryNeedToUpdate(mainRole) {
 		s.logger.Debugf("%s-%s found in cache but need to update", mainRole.Name, mainRole.Realm)
 		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
 	}*/
 	// just set the current role's rating as the top rating
 	// although the current dto's rating is top rating, to avoid bugs in the future, change to TopRating
-	if mainRole != nil && dto.TopRating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
+	/*if mainRole != nil && dto.TopRating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
 		dto.TopRating = mainRole.Rating
-	}
+	}*/
 
 	return
 }
