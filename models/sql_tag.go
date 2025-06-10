@@ -21,24 +21,3 @@ type DAO interface {
 	Delete(ctx context.Context, db *gorm.DB) error
 	Exists(ctx context.Context, db *gorm.DB) bool
 }
-
-type RedisTag interface {
-	Key() string
-	Value() any // just return what you want to store in redis
-
-}
-
-func Is[T any](obj any) bool {
-	_, ok := obj.(T)
-	return ok
-}
-
-func To[T any](obj any) T {
-	if obj == nil {
-		return *new(T)
-	}
-	if v, ok := obj.(T); ok {
-		return v
-	}
-	return *new(T)
-}

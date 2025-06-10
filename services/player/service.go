@@ -290,7 +290,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			}
 		}()
 	} else { // flush data to cache but not update in database
-		//go s.storage.FlushCache(ctx, po.Key(), po, global.UserCacheTime) // store the object to cache
+		go s.storage.FlushCache(ctx, po.Key(), po, global.UserCacheTime) // store the object to cache
 	}
 
 	return po
@@ -350,6 +350,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	// the most waste time function, and we know a core problem with high concurrency will be made the data wrong? why?
 	po := s.playerPO(ctx, name, realm)
 	if po == nil {
+		ctx = context.WithValue(ctx, "playerNotFound", true)
 		return nil
 	}
 
@@ -358,13 +359,8 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 	//dto := po.ToDTO()
 	dto := s.buildPlayerDTO(ctx, po)
 
-	s.playerDTOLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), dto, 1*time.Hour) // cache for 8 hours
+	//s.playerDTOLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), dto, 1*time.Hour) // cache for 8 hours
 	return dto
-}
-
-type RealmData struct {
-	Current float32
-	Top     float32
 }
 
 func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *game_models.Equipment) {

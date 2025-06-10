@@ -5,6 +5,7 @@ import (
 	"context"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"time"
 )
 
 type Character struct {
@@ -24,8 +25,6 @@ type Character struct {
 	Rating             float32 `json:"rating" `
 
 	models.SqlBase
-
-	models.RedisTag `json:"-" gorm:"-"`
 }
 
 type CharacterDTO struct {
@@ -70,6 +69,10 @@ func (c *Character) ToDTO() *CharacterDTO {
 
 func (c *Character) Key() string {
 	return "character:" + c.Name + "-" + c.Realm
+}
+
+func (c *Character) TTL() time.Duration {
+	return time.Hour * 1 // temp store for 1 hour
 }
 
 func (c *Character) Value() any {
