@@ -4,9 +4,11 @@
 package system_watcher
 
 import (
-	"MythicStone/services/system_watcher/model"
+	"github.com/gin-gonic/gin"
+	"net/http"
 )
 
-func (s *Service) getSystemStatus() (*model.SystemStatus, error) {
-	return s.current, nil
+func (s *Service) getSystemStatus(ctx *gin.Context) {
+
+	ctx.JSON(http.StatusOK, s.current)
 }

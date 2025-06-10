@@ -3,7 +3,10 @@
 
 package sys_models
 
-import "github.com/gin-gonic/gin"
+import (
+	"MythicStone/utils"
+	"github.com/gin-gonic/gin"
+)
 
 type Handlers struct {
 	Method  string
@@ -23,4 +26,14 @@ type Route struct {
 	Method             string          `json:"method,omitempty" yaml:"method"`                             // HTTP method for the route (e.g., "GET", "POST", "PUT", "DELETE")
 	Handler            string          `json:"handler,omitempty" yaml:"handler"`                           // Name of the handler function to be called for this route
 	HandlerFunc        gin.HandlerFunc `json:"-" yaml:"-"`                                                 // Actual handler function for the route, can be nil if only Handler is set
+}
+
+func NewRoute(path string, method string, handlerFunc gin.HandlerFunc, requiredMiddleWare ...string) *Route {
+	return &Route{
+		Path:               path,
+		Method:             method,
+		HandlerFunc:        handlerFunc,
+		RequiredMiddleWare: requiredMiddleWare,
+		Handler:            utils.NameOfFunction(handlerFunc),
+	}
 }

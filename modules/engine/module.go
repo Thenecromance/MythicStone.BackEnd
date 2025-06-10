@@ -69,9 +69,7 @@ func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 			route.Path,
 			result...,
 		)
-
 	}
-
 	return nil
 }
 
@@ -89,7 +87,6 @@ func (m *Module) RegisterRouteToGroup(group string, route ...sys_models.Route) e
 }
 
 func (m *Module) Run() error {
-
 	m.logger.Info("Starting HTTP server...")
 	if err := m.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		m.logger.Error("Failed to start server: ", err)
@@ -107,7 +104,7 @@ func (m *Module) GetRouteManager() Interface.RouteManager {
 
 func New(
 	middleWareMgr Interface.MiddleWareManager,
-// routeMgr Interface.RouteManager,
+	// routeMgr Interface.RouteManager,
 ) *Module {
 
 	m := &Module{
@@ -143,6 +140,5 @@ func (m *Module) Start(ctx context.Context) error {
 
 // Stop 模块停止逻辑
 func (m *Module) Stop(ctx context.Context) error {
-
 	return nil
 }
