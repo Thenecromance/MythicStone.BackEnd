@@ -233,7 +233,6 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		} */
 
 		// not found in memory, try to get from storage system
-		/*if po == nil*/
 		{
 			po = func(name, realm string) (target *model.Character) {
 				target = &model.Character{}
@@ -263,8 +262,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 	}
 
-	// if still not found , try to get from remote
-	if po == nil {
+	if po == nil { // player's data not found in cache or storage
 		s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
 		po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
 		if po == nil {                                // player not found
@@ -284,8 +282,9 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			}
 		}()
 
-	} else if s.summaryNeedToUpdate(po) {
+	} else if s.summaryNeedToUpdate(po) { // data need to be updated
 		s.storage.Delete(ctx, po.Key()) // delete the old data first
+
 		s.logger.Debugf("%s-%s found in local storage, but need to update", po.Name, po.Realm)
 		// exists in, but need to update
 		// data exists in local storage, check if need to update
@@ -296,6 +295,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 				s.logger.Errorf("error storing object: %v", err)
 			}
 		}()
+	} else { // flush data to cache but not update in database
+		//go s.storage.FlushCache(ctx, po.Key(), po, global.UserCacheTime) // store the object to cache
 	}
 
 	return po

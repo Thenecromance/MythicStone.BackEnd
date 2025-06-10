@@ -4,11 +4,15 @@ import (
 	"MythicStone/engine"
 	"MythicStone/global"
 	"fmt"
+	"github.com/gin-gonic/gin"
 	"log"
+	"net/http"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
+
+	_ "net/http/pprof"
 )
 
 var app *fx.App
@@ -20,7 +24,7 @@ func initApp() {
 			engine.FxNew,
 		),
 		fx.Invoke(engine.Invoker),
-		//fx.NopLogger,
+		fx.NopLogger,
 	}
 	options = append(options, global.Providers...) // Append global.Providers
 	options = append(options, global.Invokers...)  // Append global.Invokers
@@ -29,6 +33,8 @@ func initApp() {
 }
 
 func RunServer(cmd *cobra.Command, args []string) {
+	gin.SetMode(gin.ReleaseMode)
+	gin.DisableConsoleColor()
 	if err := viper.ReadInConfig(); err != nil {
 		panic(fmt.Errorf("fail to read config: %s", err))
 	}
@@ -42,6 +48,10 @@ func RunServer(cmd *cobra.Command, args []string) {
 }
 
 func main() {
+	go func() {
+		http.ListenAndServe(":6060", nil)
+	}()
+
 	if err := global.RootCmd.Execute(); err != nil {
 		fmt.Println(err)
 	}

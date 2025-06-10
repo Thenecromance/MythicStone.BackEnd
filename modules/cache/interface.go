@@ -1,6 +1,8 @@
 package cache
 
-import "time"
+import (
+	"time"
+)
 
 // Cache interface defines the methods for a cache system.
 type Cache interface {

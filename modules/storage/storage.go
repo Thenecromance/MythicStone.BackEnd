@@ -18,6 +18,24 @@ type UnifiedStorage struct {
 	// queue       Queue
 }
 
+func (u *UnifiedStorage) FlushCache(ctx context.Context, key string, value interface{}, ttl time.Duration) error {
+	buf, err := u.encoding.Marshal(value)
+	if err != nil {
+		return err
+	}
+	// local storage
+	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
+		if err := c.Set(key, buf, ttl); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // BatchGet implements Storage.
 func (u *UnifiedStorage) BatchGet(ctx context.Context, keys []string) (map[string][]byte, error) {
 	panic("unimplemented")
@@ -131,7 +149,8 @@ func New(
 ) Storage {
 	logger.Info("storage module is loaded")
 	if compress == nil {
-		compress = compressor.MsgPackCompressor{}
+		logger.Info("no compressor is set, using default JsonCompressor")
+		compress = compressor.JsonCompressor{}
 	}
 	for i, c := range cacheProviders {
 		logger.Infof("cache %d: %s", i, c)

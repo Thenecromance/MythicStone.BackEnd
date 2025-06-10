@@ -3,7 +3,6 @@ package model
 import (
 	"MythicStone/models"
 	"context"
-
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -103,6 +102,7 @@ func (c *Character) Exists(ctx context.Context, db *gorm.DB) bool {
 }
 
 func (c *Character) FindOtherUsers(ctx context.Context, db *gorm.DB) ([]*Character, error) {
+	return nil, nil
 	result := make([]*Character, 0)
 	var err error
 	if c.BNetId == 0 {

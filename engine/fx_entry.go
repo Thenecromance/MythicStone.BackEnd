@@ -30,7 +30,7 @@ func FxNew(lc fx.Lifecycle) *Engine {
 	//e.router.Use(cors.Default())
 	e.router.Use(
 		cors.New(cors.Config{
-			AllowOrigins:     []string{"https://www.mythicstone.plus"},
+			AllowOrigins:     []string{"http://localhost:3000"},
 			AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 			AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type"},
 			ExposeHeaders:    []string{"Content-Length"},

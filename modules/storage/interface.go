@@ -14,4 +14,5 @@ type Storage interface {
 	Migrate(obj interface{}) error
 
 	GetDB() any
+	FlushCache(ctx context.Context, key string, value interface{}, ttl time.Duration) error
 }
