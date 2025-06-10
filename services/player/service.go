@@ -530,6 +530,23 @@ func (s *Service) onStart(ctx context.Context) error {
 	s.storage.Migrate(psm.TopRating{})
 	s.storage.Migrate(psm.RoleToken{})
 
+	/*type Data struct {
+		Name  string `gorm:"column:name"`
+		Realm string `gorm:"column:realm"`
+	}
+	dataList := make([]Data, 0, 1000)
+	s.storage.GetDB().(*gorm.DB).Model(model.Character{}).Select("name, realm").Limit(1000).Find(&dataList)
+	s.logger.Infof("migrated %d characters", len(dataList))
+
+	var list string
+	for _, data := range dataList {
+
+		uri := fmt.Sprintf("\"/%s/%s\",", url.QueryEscape(s.converter.ServerSlugToName(data.Realm)), url.QueryEscape(data.Name))
+
+		list += uri + "\n"
+		//s.logger.Infof("\"/%s/%s\",", )
+	}
+	os.WriteFile("data.txt", []byte(list), os.ModeAppend) // append to file*/
 	// no more need local storage from here
 	/*	s.poLRU = gcache.New(1000).LRU().Build()
 		s.playerDTOLRU = gcache.New(1000).LRU().Build()*/
