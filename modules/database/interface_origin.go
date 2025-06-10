@@ -2,8 +2,6 @@ package database
 
 import (
 	"context"
-	"time"
-
 	"gorm.io/gorm"
 )
 
@@ -13,7 +11,7 @@ type BasicPersistence interface {
 	Delete(ctx context.Context, target any) error
 	Exists(ctx context.Context, target any) (bool, error)
 
-	BatchSet(ctx context.Context, items map[string]interface{}, ttl time.Duration) error
+	BatchSet(ctx context.Context, items []interface{}) error
 	BatchGet(ctx context.Context, keys []string) (map[string][]byte, error)
 	BatchDelete(ctx context.Context, keys ...string) error
 

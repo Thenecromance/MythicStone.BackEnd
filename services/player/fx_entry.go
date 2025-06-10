@@ -5,16 +5,12 @@ package playerservice
 
 import (
 	"MythicStone/global"
-	"MythicStone/models/model"
 	"MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
 	"MythicStone/modules/system/logger"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
-	"context"
-
-	"github.com/bluele/gcache"
 	"go.uber.org/fx"
 )
 
@@ -50,16 +46,8 @@ func FxNew(p Params) (Result, error) {
 		event:     p.Event,
 	}
 	p.Lc.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
-			s.storage.Migrate(model.Character{})
-			s.poLRU = gcache.New(1000).LRU().Build()
-			s.playerDTOLRU = gcache.New(1000).LRU().Build()
-			return nil
-		},
-		OnStop: func(ctx context.Context) error {
-			// Cleanup the service
-			return nil
-		},
+		OnStart: s.onStart,
+		OnStop:  s.onStop,
 	})
 	return Result{Service: s}, nil
 }

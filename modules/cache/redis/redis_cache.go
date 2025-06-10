@@ -56,15 +56,34 @@ func (r *RedisCache) MGet(keys ...string) (map[string][]byte, error) {
 
 // MSet implements Cache.
 func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
-	panic("unimplemented")
+	logger.GetLoggerByName("cache").Debugf("Setting multiple keys in Redis with TTL: %s", ttl)
+	/*	args := make([]interface{}, 0, len(items)*2)
+		for k, v := range items {
+			args = append(args, k, v)
+		}
+
+		cmd := r.client.MSet(context.Background(), args, ttl)
+		return cmd.Err()*/
+	// temp using pipeline to set multiple keys
+	pipe := r.client.Pipeline()
+	ctx := context.Background()
+	for k, v := range items {
+		pipe.Set(ctx, k, v, 0) // 可单独设置 TTL
+	}
+	_, err := pipe.Exec(ctx)
+	logger.GetLoggerByName("cache").Debugf("Executed MSet in Redis with %d items", len(items))
+	return err
 }
 
 // Set implements Cache.
 func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
+	// if key not set, means this data should not be cached in local storages
+	// just skip
 	if key == "" {
 		return nil // No key to set
 	}
-	logger.GetLoggerByName("cache").Debugf("Setting key: %s with TTL: %s", key, ttl)
+
+	logger.GetLoggerByName("cache").Debugf("Redis Setting key: %s with TTL: %s", key, ttl)
 	cmd := r.client.Set(context.Background(), key, value, ttl)
 	return cmd.Err()
 }

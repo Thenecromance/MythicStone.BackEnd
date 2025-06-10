@@ -55,7 +55,13 @@ func (m *MemoryCache) MGet(keys ...string) (map[string][]byte, error) {
 
 // MSet implements Cache.
 func (m *MemoryCache) MSet(items map[string][]byte, ttl time.Duration) error {
-	panic("unimplemented")
+	for key, value := range items {
+		logger.GetLoggerByName("cache").Debugf("MemoryCache trying MSet key: %s, value: %s", key, value)
+		if !m.cache.SetWithTTL(key, value, 0, ttl) {
+			return fmt.Errorf("failed to set key %s, origin buf is : %s", key, value)
+		}
+	}
+	return nil
 }
 
 // Set implements Cache.

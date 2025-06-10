@@ -2,8 +2,8 @@ package playerservice
 
 import (
 	"MythicStone/Interface"
+	"MythicStone/enum/contextTag"
 	"MythicStone/global"
-	"MythicStone/helper"
 	"MythicStone/models/game_models"
 	"MythicStone/models/model"
 	"MythicStone/modules/storage"
@@ -11,12 +11,12 @@ import (
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
+	psm "MythicStone/services/player/model"
 	"context"
 	"strconv"
 	"sync"
 	"time"
 
-	"github.com/bluele/gcache"
 	"gorm.io/gorm"
 )
 
@@ -28,8 +28,8 @@ type Service struct {
 	event     *Events.Module
 	period    *periodservice.Service
 
-	poLRU        gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
-	playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
+	//poLRU        gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
+	//playerDTOLRU gcache.Cache // import lru to make the search cost from ~1ms to ~180µs (if data already in local cache)
 }
 
 // requestPlayerSummary retrieves player summary information from the API.
@@ -54,7 +54,9 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		slug := s.converter.ServerNameToSlug(realm)
 		summary, err := s.api.CharacterSummary(ctx, name, slug)
 		if err != nil {
+			ctx = context.WithValue(ctx, contextTag.PlayerSearchError, contextTag.PlayerErrorFailedToSearch)
 			s.logger.Errorf("error getting summary: %v", err)
+
 			return
 		}
 
@@ -72,6 +74,7 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		c.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
 
 		if !c.Allow {
+			ctx = context.WithValue(ctx, contextTag.PlayerSearchError, contextTag.PlayerErrorNotAllowed) // mark the player not found
 			return
 		}
 
@@ -92,7 +95,8 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 				if m.Character.Name == name && m.Character.Realm.Slug == slug {
 					continue
 				}
-				go s.event.Publish(context.Background(), global.PlayerSearchByNameEvent, helper.BuildPlayerShortCut(m.Character.Name, m.Character.Realm.Slug))
+				// event support, publish the player search event
+				//go s.event.Publish(context.Background(), global.PlayerSearchByNameEvent, helper.BuildPlayerShortCut(m.Character.Name, m.Character.Realm.Slug))
 			}
 		}
 	}()
@@ -210,57 +214,37 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
 	po = nil // prevent nil pointer dereference
 
-	/*	// todo : temp disable request from cache
-		// search in db or redis cache first
-		// if not found, call api
-		if false */
 	// try to get from cache first
+	// not found in memory, try to get from storage system
 	{
-		/* 	if val, err := s.poLRU.Get(helper.BuildPlayerShortCut(name, realm)); err == nil {
-			if val != nil && !s.summaryNeedToUpdate(val.(*model.Character)) {
-				s.logger.Debugf("%s-%s found in cache", name, realm)
-				po = val.(*model.Character)
-			} else {
-				s.logger.Debugf("%s-%s found in cache but need to update, remove it", name, realm)
-				s.poLRU.Remove(helper.BuildPlayerShortCut(name, realm)) // remove the expired cache
+		po = func(name, realm string) (target *model.Character) {
+			target = &model.Character{}
+			slug := s.converter.ServerNameToSlug(realm)
+			target.Name = name
+			target.Realm = slug
+			// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
+			err := s.storage.Get(ctx, target.Key(), target)
+
+			// hope this block code will never be triggered
+			if err != nil {
+				s.logger.Errorf("error checking existence: %v", err)
+				return nil
 			}
-		} */
 
-		// not found in memory, try to get from storage system
-		{
-			po = func(name, realm string) (target *model.Character) {
-				target = &model.Character{}
-				slug := s.converter.ServerNameToSlug(realm)
-				target.Name = name
-				target.Realm = slug
-				// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
-				err := s.storage.Get(ctx, target.Key(), target)
+			// another check to avoid wrong data
+			if target.BNetId == 0 && target.RoleId == 0 {
+				return nil
+			}
 
-				// hope this block code will never be triggered
-				if err != nil {
-					s.logger.Errorf("error checking existence: %v", err)
-					return nil
-				}
-				if target.BNetId == 0 && target.RoleId == 0 {
-					return nil
-				}
-
-				/* 				if err := s.storage.Get(ctx, target.Key(), target); err != nil {
-				   					s.logger.Errorf("error getting object: %v", err)
-				   					return nil
-				   				}
-				   				s.logger.Debugf("%s-%s found in cache", name, realm) */
-
-				return
-			}(name, realm)
-		}
+			return
+		}(name, realm)
 	}
 
-	if po == nil { // player's data not found in cache or storage
+	if po == nil { // player's data not found in local
 		s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
 		po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
 		if po == nil {                                // player not found
-			s.logger.Infof("%s-%s not found", name, realm)
+			s.logger.Debugf("%s-%s not found", name, realm)
 			return nil // just return
 		}
 
@@ -277,13 +261,14 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}()
 
 	} else if s.summaryNeedToUpdate(po) { // data need to be updated
-		s.storage.Delete(ctx, po.Key()) // delete the old data first
 
+		//todo: maybe flush the cache can be move to other place
+		s.storage.Delete(ctx, po.Key()) // delete the old data first
 		s.logger.Debugf("%s-%s found in local storage, but need to update", po.Name, po.Realm)
-		// exists in, but need to update
-		// data exists in local storage, check if need to update
+		// data exists in local storage, check role need to update or not
 		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
-		// store the object to local storage
+
+		// update the new data to local storage
 		go func() {
 			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
@@ -344,13 +329,12 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		s.logger.Warn("name or realm is empty")
 		return
 	}
-
 	s.logger.Debugf("Request  %s-%s summary", name, realm)
 
 	// the most waste time function, and we know a core problem with high concurrency will be made the data wrong? why?
 	po := s.playerPO(ctx, name, realm)
 	if po == nil {
-		ctx = context.WithValue(ctx, "playerNotFound", true)
+		ctx = context.WithValue(ctx, contextTag.PlayerSearchError, contextTag.PlayerErrorNotFound)
 		return nil
 	}
 
@@ -464,7 +448,10 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 	return bestDungeons
 }
 
-func (s *Service) dungeonHistoryToDTO(ctx context.Context, history *model.BestDungeonHistory) (dto *model.BestDungeonHistoryDTO) {
+func (s *Service) dungeonHistoryToDTO(
+	ctx context.Context,
+	history *model.BestDungeonHistory,
+) (dto *model.BestDungeonHistoryDTO) {
 	// convert dungeon id to name
 	dto = &model.BestDungeonHistoryDTO{
 		Name:              s.converter.DungeonIdToName(history.DungeonId),
@@ -492,4 +479,88 @@ func (s *Service) dungeonHistoryToDTO(ctx context.Context, history *model.BestDu
 	}
 
 	return dto
+}
+
+func (s *Service) onStart(ctx context.Context) error {
+	s.storage.Migrate(model.Character{})
+	s.storage.Migrate(psm.TopRating{})
+	s.storage.Migrate(psm.RoleToken{})
+
+	// no more need local storage from here
+	/*	s.poLRU = gcache.New(1000).LRU().Build()
+		s.playerDTOLRU = gcache.New(1000).LRU().Build()*/
+	go s.initRoleToken(context.Background()) // init role token from database
+	go s.initTopRating(context.Background())
+
+	return nil
+}
+
+func (s *Service) onStop(ctx context.Context) error {
+	s.logger.Info("Player service stopped")
+	return nil
+}
+func (s *Service) initRoleToken(ctx context.Context) (err error) {
+	db := s.storage.GetDB().(*gorm.DB)
+	result := make([]*psm.RoleToken, 0)
+	err = db.
+		Model(&model.Character{}).
+		Select(" role_id, token").
+		Scan(&result).
+		Error
+	if err != nil {
+		s.logger.Errorf("error getting all bnet ids: %v", err)
+		return err
+	}
+
+	go db.CreateInBatches(result, 1000) // store the role token to database
+
+	{ // batch sync to storage
+		temp := make([]any, 0, len(result))
+		for _, c := range result {
+			temp = append(temp, c)
+		}
+		s.storage.
+			BatchSet(
+				context.Background(),
+				temp,
+				global.RoleTokenCacheTime,
+			) // store the role token to database
+	}
+	s.logger.Infof("init role token done, %d records", len(result))
+	return nil
+}
+func (s *Service) initTopRating(ctx context.Context) (err error) {
+	result := make([]*psm.TopRating, 0)
+	db := s.storage.GetDB().(*gorm.DB)
+	err = db.
+		Model(&model.Character{}).
+		Select("b_net_id ,MAX(rating) AS max_rating").
+		Group("b_net_id").
+		//Limit(1000). // limit to 1000 records to avoid too many data
+		//Offset(0).
+		Scan(&result).
+		Error
+	if err != nil {
+		s.logger.Errorf("error getting all bnet ids: %v", err)
+		return err
+	}
+
+	go db.CreateInBatches(result, 1000) // store the top rating to database
+
+	{ // batch sync to storage
+		temp := make([]any, 0, len(result))
+		for _, c := range result {
+			temp = append(temp, c)
+		}
+		s.storage.
+			BatchSet(
+				context.Background(),
+				temp,
+				global.TopRatingCacheTime,
+			) // store the top rating to database
+	}
+	s.logger.Infof("init top rating done, %d records", len(result))
+	/*db.CreateInBatches(result, 1000)
+	s.logger.Infof("init top rating done, %d records", len(result))*/
+	return nil
 }

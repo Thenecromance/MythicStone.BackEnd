@@ -42,8 +42,34 @@ func (u *UnifiedStorage) BatchGet(ctx context.Context, keys []string) (map[strin
 }
 
 // BatchSet implements Storage.
-func (u *UnifiedStorage) BatchSet(ctx context.Context, items map[string]interface{}, ttl time.Duration) error {
-	panic("unimplemented")
+func (u *UnifiedStorage) BatchSet(ctx context.Context, items []any, ttl time.Duration) error {
+	mapItems := make(map[string][]byte, len(items))
+	for _, item := range items {
+		if kv, ok := item.(Interface.KVSupport); ok {
+			buf, err := u.encoding.Marshal(item)
+			if err != nil {
+				u.logger.Errorf("marshal error: %v", err)
+				return err
+			}
+			mapItems[kv.Key()] = buf
+		}
+	}
+	for _, c := range u.cache {
+		if c == nil {
+			continue
+		}
+		if err := c.MSet(mapItems, ttl); err != nil {
+			u.logger.Errorf("cache MSet error: %v", err)
+			return err
+		}
+	}
+
+	u.logger.Warn("BatchSet is not implemented for persistence!!!!!")
+	// persistence
+	/*	if u.persistence != nil {
+		u.persistence.BatchSet(ctx, items)
+	}*/
+	return nil
 }
 
 // Delete implements Storage.

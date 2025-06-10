@@ -6,8 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
-
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -34,8 +32,10 @@ func (m *Module) BatchGet(ctx context.Context, keys []string) (map[string][]byte
 }
 
 // BatchSet implements Persistence.
-func (m *Module) BatchSet(ctx context.Context, items map[string]interface{}, ttl time.Duration) error {
-	panic("unimplemented")
+func (m *Module) BatchSet(ctx context.Context, items []interface{}) error {
+	logger.GetLoggerByName("sql").Debugf("BatchSet items: %d", len(items))
+	return m.db.WithContext(ctx).CreateInBatches(
+		items, 1000).Error
 }
 
 // Delete implements Persistence.

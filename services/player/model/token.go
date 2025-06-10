@@ -1,6 +1,9 @@
 package playerservicemodel
 
-import "time"
+import (
+	"strconv"
+	"time"
+)
 
 type RoleToken struct {
 	RoleID  int    `json:"role_id" gorm:"primaryKey;unique; index "` // Role ID of the token
@@ -10,7 +13,7 @@ type RoleToken struct {
 }
 
 func (t *RoleToken) Key() string {
-	return "role_token:" + t.Token
+	return "role_token:" + strconv.Itoa(t.RoleID)
 }
 
 func (t *RoleToken) TTL() time.Duration {
