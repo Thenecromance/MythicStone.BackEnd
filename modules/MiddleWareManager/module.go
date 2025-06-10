@@ -12,7 +12,7 @@ import (
 
 const ModuleVersion = "0.1.0"
 
-// Module
+// Module controls the MiddleWareManager module
 type Module struct {
 	logger Interface.Logger // 日志接口
 

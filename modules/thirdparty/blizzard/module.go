@@ -16,11 +16,6 @@ const (
 	url_formatter = "https://%s.api.blizzard.com/data/wow/%s?namespace=%s&locale=%s"
 )
 
-// todo: move these shit, looks like a piece of huge shit. am I sick, why I write this?????
-var requestHandler = func(ctx context.Context, path, nspc string) []byte {
-	return nil
-}
-
 func init() {
 	DefaultConfig()
 }

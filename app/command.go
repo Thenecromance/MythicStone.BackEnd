@@ -2,6 +2,7 @@ package main
 
 import (
 	"MythicStone/global"
+	"MythicStone/modules/system/logger"
 	"log"
 
 	"github.com/spf13/cobra"
@@ -31,7 +32,10 @@ var InitConfigCommand = &cobra.Command{
 		log.Println("Initializing configuration file...")
 		viper.SetConfigType("dev.yaml")
 
-		viper.SafeWriteConfig()
+		err := viper.SafeWriteConfig()
+		if err != nil {
+			logger.GetLoggerByName("config").Errorf("Failed to write config file: %v", err)
+		}
 		//viper.WriteConfig()
 	},
 }

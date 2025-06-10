@@ -216,7 +216,7 @@ func (s *Service) updateTopRating(ctx context.Context, po *model.Character) {
 		if err := s.storage.Set(ctx, topRating.Key(), topRating, global.TopRatingCacheTime); err != nil {
 			s.logger.Errorf("error storing top rating: %v", err)
 		} else {
-			s.logger.Debugf("updated top rating for %s-%s to %d", po.Name, po.Realm, po.Rating)
+			s.logger.Debugf("updated top rating for %s-%s to %f", po.Name, po.Realm, po.Rating)
 		}
 	}
 }

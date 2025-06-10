@@ -18,7 +18,7 @@ type BasicPersistence interface {
 	Migrate(obj any) error
 }
 
-// 持久化接口
+// Persistence 持久化接口
 type Persistence interface {
 	BasicPersistence
 	GetDB() *gorm.DB

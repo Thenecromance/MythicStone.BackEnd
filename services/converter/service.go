@@ -86,13 +86,13 @@ func (s *Service) requestClassConvert(ctx context.Context) {
 		return
 	}
 
-	list_buf := s.api.Data.PlayableClassesIndex(ctx)
+	listBuf := s.api.Data.PlayableClassesIndex(ctx)
 
 	var response struct {
 		Classes []*models.ConverterClass `json:"classes"`
 	}
 
-	if err := sonic.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(listBuf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal class list: %v", err)
 	}
 	// response.Classes
@@ -113,13 +113,13 @@ func (s *Service) requestRaceConvert(ctx context.Context) {
 		return
 	}
 
-	list_buf := s.api.Data.PlayableRacesIndex(ctx)
+	listBuf := s.api.Data.PlayableRacesIndex(ctx)
 
 	var response struct {
 		Races []*models.ConverterRace `json:"races"`
 	}
 
-	if err := sonic.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(listBuf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal races list: %v", err)
 	}
 	// response.Classes
@@ -139,13 +139,13 @@ func (s *Service) requestDungeonConvert(ctx context.Context) {
 		return
 	}
 
-	list_buf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
+	listBuf := s.api.Data.MythicKeystoneDungeonsIndex(ctx)
 	var response struct {
 		Dungeons []*models.ConverterDungeon `json:"dungeons"`
 	}
 
-	if err := sonic.Unmarshal(list_buf, &response); err != nil {
-		s.logger.Info(string(list_buf))
+	if err := sonic.Unmarshal(listBuf, &response); err != nil {
+		s.logger.Info(string(listBuf))
 		s.logger.Errorf("failed to unmarshal dungeons list: %v", err)
 	}
 	// response.Classes
@@ -186,11 +186,11 @@ func (s *Service) requestSpecializationConvert(ctx context.Context) {
 		return
 	}
 
-	list_buf := s.api.Data.PlayableSpecializationsIndex(ctx)
+	listBuf := s.api.Data.PlayableSpecializationsIndex(ctx)
 	var response struct {
 		Specializations []*models.ConverterSpecialization `json:"character_specializations"`
 	}
-	if err := sonic.Unmarshal(list_buf, &response); err != nil {
+	if err := sonic.Unmarshal(listBuf, &response); err != nil {
 		s.logger.Errorf("failed to unmarshal specializations list: %v", err)
 	}
 	// response.Classes

@@ -1,5 +1,4 @@
 //go:build gin
-// +build gin
 
 package playerservice
 

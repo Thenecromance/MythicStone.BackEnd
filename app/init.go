@@ -1,8 +1,8 @@
 package main
 
 import (
-	mem_cache "MythicStone/modules/cache/local"
-	redis_cache "MythicStone/modules/cache/redis"
+	memcache "MythicStone/modules/cache/local"
+	rediscache "MythicStone/modules/cache/redis"
 	mysqlModule "MythicStone/modules/database/mysql"
 	factory "MythicStone/modules/factories"
 	scheduleModule "MythicStone/modules/schedule"
@@ -12,15 +12,15 @@ import (
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	"MythicStone/services/leaderboard"
-	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
+	mythicdungeonservice "MythicStone/services/mythic_dungeon"
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
-	sync_playerservice "MythicStone/services/sync_player"
+	syncplayerservice "MythicStone/services/sync_player"
 )
 
 var (
-	_ = (*mem_cache.MemoryCache)(nil)
-	_ = (*redis_cache.RedisCache)(nil)
+	_ = (*memcache.MemoryCache)(nil)
+	_ = (*rediscache.RedisCache)(nil)
 	_ = (*mysqlModule.Module)(nil)
 	_ = (*factory.CacheFactory)(nil)
 
@@ -42,11 +42,11 @@ var (
 	_ = (*playerservice.Service)(nil)
 	_ = (*periodservice.Service)(nil)
 	_ = (*converterservice.Service)(nil)
-	_ = (*mythic_dungeonservice.Service)(nil)
+	_ = (*mythicdungeonservice.Service)(nil)
 )
 
 var (
-	_ = (*sync_playerservice.Service)(nil)
+	_ = (*syncplayerservice.Service)(nil)
 )
 
 var (

@@ -39,7 +39,7 @@ func RunServer(cmd *cobra.Command, args []string) {
 		panic(fmt.Errorf("fail to read config: %s", err))
 	}
 	initApp()
-	defer viper.WriteConfig()
+	defer func() { _ = viper.WriteConfig() }()
 	if err := app.Err(); err != nil {
 		log.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func RunServer(cmd *cobra.Command, args []string) {
 
 func main() {
 	go func() {
-		http.ListenAndServe(":6060", nil)
+		_ = http.ListenAndServe(":6060", nil)
 	}()
 
 	if err := global.RootCmd.Execute(); err != nil {

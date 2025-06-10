@@ -103,18 +103,3 @@ func (c *Character) Delete(ctx context.Context, db *gorm.DB) error {
 func (c *Character) Exists(ctx context.Context, db *gorm.DB) bool {
 	return db.First(c, c).RowsAffected > 0
 }
-
-func (c *Character) FindOtherUsers(ctx context.Context, db *gorm.DB) ([]*Character, error) {
-	return nil, nil
-	result := make([]*Character, 0)
-	var err error
-	if c.BNetId == 0 {
-		err = db.Where("b_net_id = (SELECT b_net_id FROM characters WHERE name = ? AND realm = ?) ORDER BY rating DESC", c.Name, c.Realm).Find(&result).Error
-	} else {
-		err = db.Where("b_net_id = ?  ORDER BY rating DESC", c.BNetId).Find(&result).Error
-	}
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
-}

@@ -1,8 +1,6 @@
-
 // Package i18n implements i18n
 
 package i18n
-
 
 import (
 	"MythicStone/Interface"
@@ -12,9 +10,7 @@ import (
 
 const ModuleVersion = "0.1.0"
 
-
-
-// Module 
+// Module for i18n
 type Module struct {
 	logger Interface.Logger // 日志接口
 }
@@ -22,7 +18,7 @@ type Module struct {
 // New 创建模块实例
 func New() *Module {
 	return &Module{
-			logger:          logger.GetLoggerByName("i18n"),
+		logger: logger.GetLoggerByName("i18n"),
 	}
 }
 
@@ -33,6 +29,6 @@ func (m *Module) Start(ctx context.Context) error {
 
 // Stop 模块停止逻辑
 func (m *Module) Stop(ctx context.Context) error {
-	
+
 	return nil
 }

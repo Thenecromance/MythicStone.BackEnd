@@ -1,5 +1,4 @@
 //go:build gin
-// +build gin
 
 package playerservice
 
@@ -38,18 +37,19 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 
 	key := fmt.Sprintf("dto:%s-%s", name, realm)
 	var raw string
-	s.storage.Get(ctx, key, &raw)
-	if raw != "" {
+	_ = s.storage.Get(ctx, key, &raw) // Try to get the raw JSON from cache
+
+	if raw != "" { // if found, return it directly (no copy)
 		ctx.Data(200, "application/json", []byte(raw))
 		return
 	}
 
 	sum := s.Player(ctx, name, realm)
 	if sum == nil {
-		ctx.JSON(404, gin.H{"error": "Player not found"})
+		ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
 	}
 	buf, _ := sonic.Marshal(sum)
-	go s.storage.Set(ctx, key, buf, global.UserCacheTime)
+	go func() { _ = s.storage.Set(ctx, key, buf, global.UserCacheTime) }()
 
 	ctx.JSON(200, sum)
 }

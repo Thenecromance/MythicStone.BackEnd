@@ -19,11 +19,11 @@ import (
 const ModuleVersion = "0.1.0"
 
 type Module struct {
-	logger        Interface.Logger
-	lock          sync.RWMutex // using sync.RWMutex for thread-safe access
-	authUrl       string
-	client_id     string
-	client_secret string
+	logger       Interface.Logger
+	lock         sync.RWMutex // using sync.RWMutex for thread-safe access
+	authUrl      string
+	clientId     string
+	clientSecret string
 
 	token string // holding the token here
 }
@@ -39,9 +39,9 @@ func (m *Module) Start(ctx context.Context) error {
 
 	// just let client to decide when to call this method
 	m.authUrl = viper.GetString("api.blizzard.auth_url")
-	m.client_id = viper.GetString("api.blizzard.client_id")
-	m.client_secret = viper.GetString("api.blizzard.client_secret")
-	if m.authUrl == "" || m.client_id == "" || m.client_secret == "" {
+	m.clientId = viper.GetString("api.blizzard.client_id")
+	m.clientSecret = viper.GetString("api.blizzard.client_secret")
+	if m.authUrl == "" || m.clientId == "" || m.clientSecret == "" {
 		m.logger.Error("blizzard api config is empty")
 		return errors.New("blizzard api config is empty")
 	}
@@ -82,7 +82,7 @@ func (m *Module) Authorize(ctx context.Context) (sucess bool, err error) {
 	req, _ := http.NewRequest("POST", m.authUrl, body)
 	req.Header.Add("Content-Type", "application/x-www-form-urlencoded")
 	m.logger.Debugf("blizzard api authorization request: %s", req.URL.String())
-	req.SetBasicAuth(m.client_id, m.client_secret)
+	req.SetBasicAuth(m.clientId, m.clientSecret)
 	cli := &http.Client{}
 
 	resp, err := cli.Do(req)

@@ -45,6 +45,6 @@ func (m *Module) MiddleWare() gin.HandlerFunc {
 func (m *Module) isAllowedOrigin(origin string) bool {
 	// 实现你的origin验证逻辑
 	// 例如：return m.allowOrigin == "*" || strings.Contains(m.allowOrigin, origin)
-	return true
+
 	return strings.Contains(m.allowOrigin, origin)
 }

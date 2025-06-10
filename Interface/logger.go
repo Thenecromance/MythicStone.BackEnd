@@ -18,8 +18,8 @@ type Logger interface {
 }
 
 type LoggerModule interface {
-	// return a logger by name
+	// GetLoggerByName return a logger by name
 	GetLoggerByName(name string) Logger
-	// return the default logger
+	// GetLogger return the default logger
 	GetLogger() Logger
 }

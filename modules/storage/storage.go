@@ -76,7 +76,7 @@ func (u *UnifiedStorage) BatchSet(ctx context.Context, items []any, ttl time.Dur
 func (u *UnifiedStorage) randomDuration(ttl time.Duration) time.Duration {
 
 	// random duration between 0 and ttl
-	newTTL := float64(int64(ttl)) * (1 + rand.Float64())
+	newTTL := float64(ttl) * (1 + rand.Float64())
 	return time.Duration(newTTL)
 }
 
