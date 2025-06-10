@@ -14,22 +14,22 @@ func (s *Service) Handlers() []sys_models.Handlers {
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name",
-			Handler: s.GetPlayer,
+			Handler: s.getPlayer,
 		},
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name/equipment",
-			Handler: s.GetEquipment,
+			Handler: s.getEquipment,
 		},
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name/static",
-			Handler: s.GetStatics,
+			Handler: s.getStatics,
 		},
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name/dungeons",
-			Handler: s.GetPlayerBestDungeons,
+			Handler: s.getPlayerBestDungeons,
 		},
 	}
 
@@ -38,10 +38,10 @@ func (s *Service) Handlers() []sys_models.Handlers {
 
 func (s *Service) Routes() []*sys_models.Route {
 	routes := []*sys_models.Route{
-		sys_models.NewRoute("/:realm/:name", http.MethodGet, s.GetPlayer, "jwt", "cors"),
-		sys_models.NewRoute("/:realm/:name/equipment", http.MethodGet, s.GetEquipment, "jwt", "cors"),
-		sys_models.NewRoute("/:realm/:name/static", http.MethodGet, s.GetStatics, "jwt", "cors"),
-		sys_models.NewRoute("/:realm/:name/dungeons", http.MethodGet, s.GetPlayerBestDungeons, "jwt", "cors"),
+		sys_models.NewRoute("/:realm/:name", http.MethodGet, s.getPlayer, "jwt", "cors"),
+		sys_models.NewRoute("/:realm/:name/equipment", http.MethodGet, s.getEquipment, "jwt", "cors"),
+		sys_models.NewRoute("/:realm/:name/static", http.MethodGet, s.getStatics, "jwt", "cors"),
+		sys_models.NewRoute("/:realm/:name/dungeons", http.MethodGet, s.getPlayerBestDungeons, "jwt", "cors"),
 	}
 	return routes
 }

@@ -14,17 +14,17 @@ import (
 //		{
 //			Method:  "GET",
 //			Path:    "/:realm/:name",
-//			Handler: s.GetPlayer,
+//			Handler: s.getPlayer,
 //		},
 //		{
 //			Method:  "GET",
 //			Path:    "/:realm/:name/equipment",
-//			Handler: s.GetEquipment,
+//			Handler: s.getEquipment,
 //		},
 //		{
 //			Method:  "GET",
 //			Path:    "/:realm/:name/static",
-//			Handler: s.GetStatics,
+//			Handler: s.getStatics,
 //		},
 //	}
 //

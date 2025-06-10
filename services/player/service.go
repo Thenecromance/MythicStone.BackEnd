@@ -210,12 +210,6 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
 	po = nil // prevent nil pointer dereference
 
-	/* 	defer func() {
-		if po != nil {
-			s.poLRU.SetWithExpire(helper.BuildPlayerShortCut(name, realm), po, 8*time.Hour) // cache for 8 hours
-		}
-	}() */
-
 	/*	// todo : temp disable request from cache
 		// search in db or redis cache first
 		// if not found, call api
@@ -353,6 +347,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 
 	s.logger.Debugf("Request  %s-%s summary", name, realm)
 
+	// the most waste time function, and we know a core problem with high concurrency will be made the data wrong? why?
 	po := s.playerPO(ctx, name, realm)
 	if po == nil {
 		return nil

@@ -29,28 +29,15 @@ func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 	return player.Name, player.Realm
 }
 
-func (s *Service) GetPlayer(ctx *gin.Context) {
-	/*resp := api_response.
-	New(ctx)*/
+func (s *Service) getPlayer(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-
-	s.logger.Infof("GetPlayer: %s %s", name, realm)
+	s.logger.Debugf("getPlayer: %s %s", name, realm)
 	sum := s.Player(ctx, name, realm)
-
-	// Implement the logic to get player information
-	/* ctx.JSON(200, gin.H{
-		"message": name + " " + realm,
-		"player":  sum,
-	})
-	*/
-	//resp.Content["message"] = name + " " + realm
-	/*	resp.Content["player"] = sum
-		resp.Success()*/
 
 	ctx.JSON(200, sum)
 }
 
-func (s *Service) GetEquipment(ctx *gin.Context) {
+func (s *Service) getEquipment(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 
 	equip := s.Equipment(ctx, name, realm)
@@ -62,7 +49,7 @@ func (s *Service) GetEquipment(ctx *gin.Context) {
 
 }
 
-func (s *Service) GetStatics(ctx *gin.Context) {
+func (s *Service) getStatics(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 
 	statics := s.Statics(ctx, name, realm)
@@ -75,7 +62,7 @@ func (s *Service) GetStatics(ctx *gin.Context) {
 
 }
 
-func (s *Service) GetPlayerBestDungeons(ctx *gin.Context) {
+func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 
 	bestDungeons := s.PlayerBestDungeons(ctx, name, realm)
