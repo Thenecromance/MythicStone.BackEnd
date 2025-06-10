@@ -41,7 +41,7 @@ func FxNew(p Params) (Result, error) {
 	m.authUrl = viper.GetString(tag + ".auth_url")
 	m.clientId = viper.GetString(tag + ".client_id")
 	m.clientSecret = viper.GetString(tag + ".client_secret")
-	requestHandler = m.do
+	//requestHandler = m.do
 
 	m.Data = data.ApiFactory(m.do)
 	m.Profile = profile.ApiFactory(m.do)

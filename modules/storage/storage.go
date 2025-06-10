@@ -184,7 +184,7 @@ func New(
 	logger.Info("storage module is loaded")
 	if compress == nil {
 		logger.Info("no compressor is set, using default JsonCompressor")
-		compress = compressor.JsonCompressor{}
+		compress = compressor.MsgPackCompressor{}
 	}
 	for i, c := range cacheProviders {
 		logger.Infof("cache %d: %s", i, c.Type())
