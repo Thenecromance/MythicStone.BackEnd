@@ -47,7 +47,7 @@ type BestDungeonHistoryDTO struct {
 	Duration          int        `json:"duration" gorm:"default:0"`
 	Level             int        `json:"level" gorm:"default:0"`
 	CompleteTimeStamp int64      `json:"complete_time_stamp" gorm:"default:0"`
-	Rating            float64    `json:"rating" gorm:"default:0"` // rating of this dungeon run
+	Rating            int        `json:"rating" gorm:"default:0"` // rating of this dungeon run
 	Affixes           []AffixDTO `json:"affixes"`
 }
 
@@ -62,7 +62,8 @@ type DungeonPeriodHistory struct {
 	Rating            float64 `json:"rating" gorm:"default:0"` // rating of this dungeon run
 }
 
-func (d *DungeonPeriodHistory) ToDTO() *DungeonPeriodHistoryDTO {
+/*
+func (d *DungeonPeriodHistory) ToDTO() *BestDungeonHistoryDTO {
 	return &DungeonPeriodHistoryDTO{
 		Period:            d.Period,
 		DungeonId:         d.DungeonId,
@@ -73,13 +74,4 @@ func (d *DungeonPeriodHistory) ToDTO() *DungeonPeriodHistoryDTO {
 		Rating:            int(d.Rating),
 	}
 }
-
-type DungeonPeriodHistoryDTO struct {
-	Period            int   `gorm:"primaryKey;autoIncrement:false" json:"period"`
-	DungeonId         int   `gorm:"primaryKey;index:idx_dungeon_period" json:"dungeon_id"` // dungeon id
-	Finished          bool  `gorm:"primaryKey;default:false" json:"finish"`                // whether the dungeon is finished
-	CompleteTimeStamp int64 `json:"complete_time_stamp" gorm:"default:0"`
-	Level             int   `json:"level" gorm:"default:0"`
-	Duration          int   `json:"duration" gorm:"default:0"`
-	Rating            int   `json:"rating" gorm:"default:0"` // rating of this dungeon run
-}
+*/

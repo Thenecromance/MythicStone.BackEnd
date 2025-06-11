@@ -6,12 +6,24 @@ import (
 	"MythicStone/modules/system/logger"
 	"context"
 	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
+	"go.uber.org/fx"
 	"net/http"
 	"time"
-
-	"github.com/gin-gonic/gin"
-	"go.uber.org/fx"
 )
+
+func MaxAllowed(n int) gin.HandlerFunc {
+	sem := make(chan struct{}, n)
+	acquire := func() { sem <- struct{}{} }
+	release := func() { <-sem }
+	return func(c *gin.Context) {
+		acquire()       // before request
+		defer release() // after request
+		c.Next()
+
+	}
+}
 
 func FxNew(lc fx.Lifecycle) *Engine {
 	e := &Engine{
@@ -28,15 +40,8 @@ func FxNew(lc fx.Lifecycle) *Engine {
 		},
 	}
 	//e.router.Use(cors.Default())
-	e.router.Use(
-		cors.New(cors.Config{
-			AllowOrigins:     []string{"http://localhost:3000"},
-			AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type"},
-			ExposeHeaders:    []string{"Content-Length"},
-			AllowCredentials: true,
-			MaxAge:           12 * time.Hour,
-		}))
+
+	//e.router.Use(MaxAllowed(20)) // temp add IP block middleware
 
 	e.api = e.router.Group("/api")
 	e.srv.Handler = e.router
@@ -46,6 +51,15 @@ func FxNew(lc fx.Lifecycle) *Engine {
 			e.logger.Info("initialize gin...")
 			e.router.Use(logger.MiddleWare())
 			e.router.Use(gin.Recovery())
+			e.router.Use(
+				cors.New(cors.Config{
+					AllowOrigins:     []string{viper.GetString("cors.allow_origin")},
+					AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+					AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type"},
+					ExposeHeaders:    []string{"Content-Length"},
+					AllowCredentials: true,
+					MaxAge:           12 * time.Hour,
+				}))
 
 			go e.Run()
 			return nil

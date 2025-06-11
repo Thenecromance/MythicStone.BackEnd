@@ -542,7 +542,7 @@ func (s *Service) dungeonHistoryToDTO(
 		Duration:          history.Duration,
 		Level:             history.Level,
 		CompleteTimeStamp: history.CompleteTimeStamp,
-		Rating:            history.Rating, // this dungeons rating
+		Rating:            int(history.Rating), // this dungeons rating
 	}
 	dto.Affixes = make([]model.AffixDTO, 0, 3)
 	for _, affixId := range []int{history.Affix1, history.Affix2, history.Affix3} {
@@ -564,13 +564,46 @@ func (s *Service) dungeonHistoryToDTO(
 	return dto
 }
 
+func (s *Service) periodDungeonToDTO(
+	ctx context.Context,
+	history *model.DungeonPeriodHistory,
+) (dto *model.BestDungeonHistoryDTO) {
+	// convert dungeon id to name
+	dto = &model.BestDungeonHistoryDTO{
+		Name:              s.converter.DungeonIdToName(history.DungeonId),
+		Finished:          history.Finished,
+		Duration:          history.Duration,
+		Level:             history.Level,
+		CompleteTimeStamp: history.CompleteTimeStamp,
+		Rating:            int(history.Rating), // this dungeons rating
+	}
+	/*	dto.Affixes = make([]model.AffixDTO, 0, 3)
+		for _, affixId := range []int{history.Affix1, history.Affix2, history.Affix3} {
+			if affixId == 0 {
+				continue // skip if affix id is 0
+			}
+			name := s.converter.AffixIdToName(affixId)
+			description := s.converter.AffixDescription(affixId)
+			asset := s.converter.AffixIdToIcon(affixId)
+
+			dto.Affixes = append(dto.Affixes, model.AffixDTO{
+				Name:        name,
+				Description: description,
+				Asset:       asset,
+			})
+
+		}*/
+
+	return dto
+}
+
 func (s *Service) onStart(ctx context.Context) error {
 	s.storage.Migrate(model.Character{})
 	s.storage.Migrate(psm.TopRating{})
 	s.storage.Migrate(psm.RoleToken{})
 
 	// no more need local storage from here
-	s.debugTestUri()
+	//s.debugTestUri()
 
 	go s.initRoleToken(context.Background()) // init role token from database
 	go s.initTopRating(context.Background())

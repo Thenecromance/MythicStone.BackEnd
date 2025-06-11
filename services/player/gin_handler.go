@@ -98,9 +98,9 @@ func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 
 	periodDungeons := s.PlayerPeriodDungeons(ctx, name, realm)
 
-	dtos := make([]*model.DungeonPeriodHistoryDTO, 0, len(periodDungeons))
+	dtos := make([]*model.BestDungeonHistoryDTO, 0, len(periodDungeons))
 	for _, dungeon := range periodDungeons {
-		dtos = append(dtos, dungeon.ToDTO())
+		dtos = append(dtos, s.periodDungeonToDTO(ctx, dungeon))
 	}
 
 	// Implement the logic to get player information
