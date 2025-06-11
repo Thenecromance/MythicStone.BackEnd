@@ -92,3 +92,17 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	// Implement the logic to get player information
 	ctx.JSON(200, dtos)
 }
+
+func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
+	name, realm := s.parseParams(ctx)
+
+	periodDungeons := s.PlayerPeriodDungeons(ctx, name, realm)
+
+	dtos := make([]*model.DungeonPeriodHistoryDTO, 0, len(periodDungeons))
+	for _, dungeon := range periodDungeons {
+		dtos = append(dtos, dungeon.ToDTO())
+	}
+
+	// Implement the logic to get player information
+	ctx.JSON(200, dtos)
+}

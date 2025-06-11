@@ -479,6 +479,21 @@ func (s *Service) AffixIdToName(id int) string {
 	return "unknown"
 }
 
+func (s *Service) AffixNameToId(name string) int {
+	s.initWG.Wait()
+	if len(s.affixes) == 0 {
+		s.logger.Error("affixes list is empty")
+		return -1
+	}
+
+	for _, affix := range s.affixes {
+		if affix.Name == name {
+			return affix.Id
+		}
+	}
+	return -1
+}
+
 func (s *Service) AffixDescription(id int) string {
 	s.initWG.Wait()
 	if len(s.affixes) == 0 {

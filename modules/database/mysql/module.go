@@ -10,6 +10,7 @@ import (
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"time"
 )
 
 func init() {
@@ -93,13 +94,20 @@ func New() database.Persistence {
 	})
 	cfg := &gorm.Config{
 		CreateBatchSize: 1000,
+		PrepareStmt:     true,
+		TranslateError:  true,
 	}
 	client, err := gorm.Open(dia, cfg)
+
 	if err != nil {
 		logger.GetLogger().Error(err)
 		return nil
 	}
-
+	sqlDB, _ := client.DB()
+	sqlDB.SetMaxIdleConns(200)  // 根据实际负载调整
+	sqlDB.SetMaxOpenConns(1000) // 略高于最大QPS预期
+	sqlDB.SetConnMaxLifetime(5 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(2 * time.Minute)
 	client.Logger = &gormLogger{
 		l: logger.GetLoggerByName("sql"),
 	}

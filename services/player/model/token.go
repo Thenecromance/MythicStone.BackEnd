@@ -10,8 +10,8 @@ type RoleToken struct {
 	Realm   string `json:"realm" gorm:"primaryKey;unique; index"`    // Realm of the token, used for uniqueness
 	RoleID  int    `json:"role_id" gorm:"primaryKey;unique; index "` // Role ID of the token
 	Token   string `json:"token" gorm:"index"`                       // Token for the role
-	Created int64  `gorm:"autoCreateTime:milli" redis:"-"`
-	Updated int64  `gorm:"autoUpdateTime:milli" redis:"-"`
+	Created int64  `gorm:"autoCreateTime:milli;<-:create" redis:"-"`
+	Updated int64  `gorm:"autoUpdateTime:milli;<-" redis:"-"`
 }
 
 func (t *RoleToken) Key() string {

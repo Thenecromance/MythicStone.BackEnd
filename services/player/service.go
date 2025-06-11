@@ -13,6 +13,9 @@ import (
 	periodservice "MythicStone/services/period"
 	psm "MythicStone/services/player/model"
 	"context"
+	"fmt"
+	"net/url"
+	"os"
 	"strconv"
 	"sync"
 	"time"
@@ -184,6 +187,7 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 // Returns:
 //   - bool: true if an update is needed, false otherwise.
 func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
+
 	// check if the summary need to be updated
 	if po.Updated == 0 {
 		s.logger.Debugf("%s-%s not found in cache", po.Name, po.Realm)
@@ -265,6 +269,9 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			target.Realm = slug
 			// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
 			err := s.storage.Get(ctx, target.Key(), target)
+
+			db := s.storage.GetDB().(*gorm.DB)
+			db.Model(target).Where("name = ? AND realm = ?", name, slug).First(target)
 
 			// hope this block code will never be triggered
 			if err != nil {
@@ -492,6 +499,38 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 	return bestDungeons
 }
 
+func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) (dungeons []*model.DungeonPeriodHistory) {
+	po := s.playerPO(ctx, name, realm)
+	if po == nil {
+		return nil
+	}
+	token := po.Token
+	periodDungeons := make([]*model.DungeonPeriodHistory, 0, 10)
+
+	s.logger.Debug("empty best dungeons from db, try to get from api")
+	d, _ := s.api.Period(ctx, token)
+
+	for _, dungeon := range d.CurrentPeriod.BestRuns {
+		history := model.DungeonPeriodHistory{
+			RoleId:            po.RoleId,
+			Period:            s.period.Period(), // current period id
+			DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
+			Duration:          dungeon.Duration,
+			Level:             dungeon.KeystoneLevel,
+			Finished:          dungeon.IsCompletedWithinTime,
+			CompleteTimeStamp: dungeon.CompletedTimestamp,
+		}
+
+		history.Rating = dungeon.MythicRating.Rating // this dungeons rating
+		// Process dungeon members
+
+		periodDungeons = append(periodDungeons, &history)
+		s.storage.Set(ctx, "", &history, global.UserCacheTime)
+	}
+
+	return periodDungeons
+}
+
 func (s *Service) dungeonHistoryToDTO(
 	ctx context.Context,
 	history *model.BestDungeonHistory,
@@ -530,7 +569,17 @@ func (s *Service) onStart(ctx context.Context) error {
 	s.storage.Migrate(psm.TopRating{})
 	s.storage.Migrate(psm.RoleToken{})
 
-	/*type Data struct {
+	// no more need local storage from here
+	s.debugTestUri()
+
+	go s.initRoleToken(context.Background()) // init role token from database
+	go s.initTopRating(context.Background())
+
+	return nil
+}
+
+func (s *Service) debugTestUri() {
+	type Data struct {
 		Name  string `gorm:"column:name"`
 		Realm string `gorm:"column:realm"`
 	}
@@ -546,14 +595,7 @@ func (s *Service) onStart(ctx context.Context) error {
 		list += uri + "\n"
 		//s.logger.Infof("\"/%s/%s\",", )
 	}
-	os.WriteFile("data.txt", []byte(list), os.ModeAppend) // append to file*/
-	// no more need local storage from here
-	/*	s.poLRU = gcache.New(1000).LRU().Build()
-		s.playerDTOLRU = gcache.New(1000).LRU().Build()*/
-	go s.initRoleToken(context.Background()) // init role token from database
-	go s.initTopRating(context.Background())
-
-	return nil
+	os.WriteFile("data.txt", []byte(list), os.ModeAppend) // append to file
 }
 
 func (s *Service) onStop(ctx context.Context) error {

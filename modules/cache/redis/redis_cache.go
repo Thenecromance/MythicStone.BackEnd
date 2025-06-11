@@ -85,6 +85,7 @@ func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
 
 	logger.GetLoggerByName("cache").Debugf("Redis Setting key: %s with TTL: %s", key, ttl)
 	cmd := r.client.Set(context.Background(), key, value, ttl)
+
 	return cmd.Err()
 }
 

@@ -29,6 +29,10 @@ func (s *Service) Handlers() []sys_models.Handlers {
 			Method:  "GET",
 			Path:    "/:realm/:name/dungeons",
 			Handler: s.getPlayerBestDungeons,
+		}, {
+			Method:  "GET",
+			Path:    "/:realm/:name/period",
+			Handler: s.getPlayerPeriodDungeons,
 		},
 	}
 
