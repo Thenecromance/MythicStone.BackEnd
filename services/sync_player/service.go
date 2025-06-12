@@ -80,7 +80,7 @@ func (s *Service) onStop(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) doUpdate() error {
+func (s *Service) doUpdate() {
 	s.logger.Debug("doUpdate called")
 	ctx := context.Background() // use background context for the initial update
 
@@ -96,23 +96,23 @@ func (s *Service) doUpdate() error {
 
 	if err := s.collector.prepare(ctx); err != nil {
 		s.logger.Errorf("Failed to prepare sync collector: %v", err)
-		return err
+		return
 	}
 
 	list, err := s.collector.getSyncList(ctx)
 	if err != nil {
 		s.logger.Errorf("Failed to get sync list: %v , sync stopped", err)
-		return err
+		return
 	}
 
 	s.logger.Infof("Sync list retrieved with %d items", len(list))
 	if err = s.syncFromRemote(ctx, list); err != nil {
 		s.logger.Errorf("Failed to sync from remote: %v", err)
-		return err
+		return
 	}
 
 	s.logger.Debug("Sync player service prepared successfully")
-	return nil
+	return
 }
 
 func (s *Service) syncFromRemote(ctx context.Context, list []*model.PrepareToSync) error {
