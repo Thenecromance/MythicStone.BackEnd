@@ -55,7 +55,8 @@ func New(
 		db:        db,
 		event:     event,
 		collector: newSyncAlive(db),
-		batches:   make(chan *model.Character, 2000), // buffered channel for batch processing
+		batches:   make(chan *model.Character, 100), // buffered channel for batch processing
+
 	}
 
 	return s
@@ -354,7 +355,7 @@ func (s *Service) updateToDB(characterList []*model.Character) error {
 func (s *Service) BatchWriter() {
 	// receive the character from the channel and store it to the db
 
-	cache := make([]*model.Character, 0, 1000)
+	cache := make([]*model.Character, 0, 100)
 	ticker := time.NewTicker(1 * time.Minute) // 每5秒批量写入一次
 	defer ticker.Stop()
 

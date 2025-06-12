@@ -49,7 +49,10 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 		ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
 	}
 	buf, _ := sonic.Marshal(sum)
-	go func() { _ = s.storage.Set(ctx, key, buf, global.UserCacheTime) }()
+	go func() {
+		_ = s.storage.Set(ctx, key, buf, global.UserCacheTime)
+
+	}()
 
 	ctx.JSON(200, sum)
 }

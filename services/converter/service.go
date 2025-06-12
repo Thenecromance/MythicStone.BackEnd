@@ -436,7 +436,7 @@ func (s *Service) ServerNameToSlug(name string) string {
 	}
 
 	for _, server := range s.servers {
-		if server.Name == name {
+		if server.Name == name || server.Slug == name {
 			return server.Slug
 		}
 	}
@@ -457,7 +457,7 @@ func (s *Service) ServerSlugToName(slug string) string {
 	}
 
 	for _, server := range s.servers {
-		if server.Slug == slug {
+		if server.Name == slug || server.Slug == slug {
 			return server.Name
 		}
 	}

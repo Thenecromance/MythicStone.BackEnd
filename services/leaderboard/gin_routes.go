@@ -12,7 +12,7 @@ func (s *Service) RouterGroups() []sys_models.Handlers {
 	return []sys_models.Handlers{
 		{
 			Method:  "GET",
-			Path:    "/leaderboard",
+			Path:    "/leaderboard_v1",
 			Handler: s.LeaderBoard,
 		},
 	}

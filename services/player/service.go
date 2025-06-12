@@ -358,7 +358,13 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 	}
 	s.storage.Get(ctx, target.Key(), &target) // get the top rating from storage
 
-	dto.TopRating = target.MaxRating // set the top rating
+	//dto.TopRating = target.MaxRating // set the top rating
+	if dto.Rating > target.MaxRating { // if the current role's rating is higher than the top rati
+		target.MaxRating = dto.Rating                                        // ng, update it
+		s.storage.Set(ctx, target.Key(), &target, global.TopRatingCacheTime) // update the top rating
+	} else {
+		dto.TopRating = target.MaxRating // set the top rating
+	}
 
 	// role in db, but might not be the user's main role
 	//mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating

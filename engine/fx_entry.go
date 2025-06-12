@@ -44,11 +44,21 @@ func FxNew(lc fx.Lifecycle) *Engine {
 	//e.router.Use(MaxAllowed(20)) // temp add IP block middleware
 
 	e.api = e.router.Group("/api")
+	e.api.Use(
+		cors.New(cors.Config{
+			AllowOrigins:     []string{viper.GetString("cors.allow_origin")},
+			AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type"},
+			ExposeHeaders:    []string{"Content-Length"},
+			AllowCredentials: true,
+			MaxAge:           12 * time.Hour,
+		}))
 	e.srv.Handler = e.router
 
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			e.logger.Info("initialize gin...")
+			e.logger.Info(viper.GetString("cors.allow_origin"))
 			e.router.Use(logger.MiddleWare())
 			e.router.Use(gin.Recovery())
 			e.router.Use(

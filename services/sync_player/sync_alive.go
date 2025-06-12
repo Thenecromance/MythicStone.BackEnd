@@ -5,11 +5,11 @@ import (
 	"MythicStone/modules/system/logger"
 	"context"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type syncAlive struct {
-	db *gorm.DB
+	db       *gorm.DB
+	syncList []*model.PrepareToSync
 }
 
 func (s *syncAlive) prepare(ctx context.Context) error {
@@ -51,9 +51,9 @@ func (s *syncAlive) collectAliveRoleFromDB() (success bool, err error) {
 	}
 	logger.GetLoggerByName("sync_alive").Infof("Found %d alive roles in DB to sync.", len(prepareToSyncList))
 	// transform the model.Character to model.PrepareToSync
-	syncList := transformToSyncModelList(prepareToSyncList)
+	s.syncList = transformToSyncModelList(prepareToSyncList)
 
-	err = s.db.
+	/*err = s.db.
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "role_id"}}, // just need to check the role_id which is unique for different players
 		}).
@@ -63,11 +63,12 @@ func (s *syncAlive) collectAliveRoleFromDB() (success bool, err error) {
 		return false, err
 	}
 
-	logger.GetLoggerByName("sync_alive").Infof("Successfully inserted %d alive roles into sync table.", len(syncList))
+	logger.GetLoggerByName("sync_alive").Infof("Successfully inserted %d alive roles into sync table.", len(syncList))*/
 	return true, nil
 }
 
 func (s *syncAlive) getSyncList(ctx context.Context) ([]*model.PrepareToSync, error) {
+	return s.syncList, nil
 	l := logger.GetLoggerByName("sync_alive")
 
 	l.Infof("Getting sync list from DB...")

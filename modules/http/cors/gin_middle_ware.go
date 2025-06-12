@@ -32,7 +32,7 @@ func (m *Module) MiddleWare() gin.HandlerFunc {
 		m.maxAge = viper.GetString("cors.max_age")
 		m.allowCredentials = viper.GetString("cors.allow_credentials")*/
 	return cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:8080"},
+		AllowOrigins:     []string{"http://localhost:3000"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{m.allowHeaders},
 		ExposeHeaders:    []string{"Content-Length"},

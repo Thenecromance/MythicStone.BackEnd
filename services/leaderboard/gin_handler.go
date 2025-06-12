@@ -29,6 +29,13 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 		}
 
 		s.cache.Percentiles = make([]model.PercentileRating, 5)
+		color := []string{
+			"text-yellow-400",
+			"text-purple-400",
+			"text-blue-400  ",
+			"text-green-400 ",
+			"text-gray-400  ",
+		}
 		for i, p := range []float64{0.1, 1, 25, 50, 75} {
 			rating, err := s.getTopPercentRating(c.Request.Context(), p)
 			if err != nil {
@@ -41,8 +48,8 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 				Percentile:    fmt.Sprintf("前%.1f%%", p),
 				Rating:        rating,
 				KeystoneLevel: -1,
-				PlayerCount:   0,                               // 这里可以根据需要设置具体的玩家数量
-				Color:         "from-yellow-400 to-yellow-600", // 这里可以根据需要设置具体的颜色
+				PlayerCount:   int(float64(s.count) / p), // 这里可以根据需要设置具体的玩家数量
+				Color:         color[i],                  // 这里可以根据需要设置具体的颜色
 			}
 
 		}
