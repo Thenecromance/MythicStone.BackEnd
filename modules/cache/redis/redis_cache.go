@@ -1,6 +1,7 @@
 package redis_cache
 
 import (
+	"MythicStone/Interface"
 	"MythicStone/modules/system/logger"
 	"context"
 	"time"
@@ -24,12 +25,13 @@ func redisConfig() {
 
 type RedisCache struct {
 	client *redis.Client
+	logger Interface.Logger
 }
 
 // Get implements Cache.
 func (r *RedisCache) Get(key string) ([]byte, error) {
 	cmd := r.client.Get(context.Background(), key)
-	logger.GetLoggerByName("redis").Debugf("trying to get key:%s from redis ", key)
+	r.logger.Debugf("trying to get key:%s from redis ", key)
 	if cmd.Err() != nil {
 		return nil, cmd.Err() // Return the error if any other error occurs
 	}
@@ -40,7 +42,7 @@ func (r *RedisCache) Delete(key string) error {
 	if key == "" {
 		return nil // No key to delete
 	}
-	logger.GetLoggerByName("cache").Debugf("Deleting key: %s", key)
+	r.logger.Debugf("Deleting key: %s", key)
 	cmd := r.client.Del(context.Background(), key)
 	if cmd.Err() != nil {
 		logger.GetLoggerByName("cache").Errorf("Failed to delete key %s: %v", key, cmd.Err())
@@ -56,7 +58,7 @@ func (r *RedisCache) MGet(keys ...string) (map[string][]byte, error) {
 
 // MSet implements Cache.
 func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
-	logger.GetLoggerByName("cache").Debugf("Setting multiple keys in Redis with TTL: %s", ttl)
+	r.logger.Debugf("Setting multiple keys in Redis with TTL: %s", ttl)
 	/*	args := make([]interface{}, 0, len(items)*2)
 		for k, v := range items {
 			args = append(args, k, v)
@@ -71,7 +73,7 @@ func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
 		pipe.Set(ctx, k, v, 0) // 可单独设置 TTL
 	}
 	_, err := pipe.Exec(ctx)
-	logger.GetLoggerByName("cache").Debugf("Executed MSet in Redis with %d items", len(items))
+	r.logger.Debugf("Executed MSet in Redis with %d items", len(items))
 	return err
 }
 
@@ -83,7 +85,7 @@ func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
 		return nil // No key to set
 	}
 
-	logger.GetLoggerByName("cache").Debugf("Redis Setting key: %s with TTL: %s", key, ttl)
+	r.logger.Debugf("Redis Setting key: %s with TTL: %s", key, ttl)
 	cmd := r.client.Set(context.Background(), key, value, ttl)
 
 	return cmd.Err()
@@ -97,17 +99,23 @@ func (r *RedisCache) Type() string {
 }
 func Redis() *RedisCache {
 	if !viper.GetBool("cache.redis.enable") {
-		logger.GetLoggerByName("cache").Info("Redis cache is not enabled")
+		logger.GetLoggerByName("redis").Info("Redis cache is not enabled")
 		return nil
 	}
+	redisopts := &redis.Options{
+		Addr: viper.GetString("cache.redis.host") + ":" + viper.GetString("cache.redis.port"),
+		/*Password: viper.GetString("cache.redis.password"),*/
+		DB: viper.GetInt("cache.redis.db"),
+	}
+	if viper.GetString("cache.redis.password") != "" {
+		logger.GetLoggerByName("redis").Infof("Using Redis with password ")
+		redisopts.Password = viper.GetString("cache.redis.password") // no password set
+	}
 
-	cli := redis.NewClient(&redis.Options{
-		Addr:     viper.GetString("cache.redis.host") + ":" + viper.GetString("cache.redis.port"),
-		Password: viper.GetString("cache.redis.password"),
-		DB:       viper.GetInt("cache.redis.db"),
-	})
+	cli := redis.NewClient(redisopts)
 
 	return &RedisCache{
 		client: cli,
+		logger: logger.GetLoggerByName("redis"),
 	}
 }

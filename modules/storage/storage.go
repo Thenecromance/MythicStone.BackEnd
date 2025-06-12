@@ -106,7 +106,7 @@ func (u *UnifiedStorage) Get(ctx context.Context, key string, out interface{}) e
 		}
 		buf, err := c.Get(key) // try to get from cache
 		if err != nil {
-			u.logger.Warnf("cache error: %v", err)
+			u.logger.Warnf("%s cache error: %v", c.Type(), err)
 			continue
 		}
 		if buf == nil {
@@ -141,7 +141,7 @@ func (u *UnifiedStorage) Set(ctx context.Context, key string, value interface{},
 		if c == nil {
 			continue
 		}
-		if err := c.Set(key, buf, u.randomDuration(ttl)); err != nil {
+		if err = c.Set(key, buf, u.randomDuration(ttl)); err != nil {
 			return err
 		}
 	}
@@ -149,7 +149,8 @@ func (u *UnifiedStorage) Set(ctx context.Context, key string, value interface{},
 	// persistence
 	go func() {
 		if u.persistence != nil {
-			if err := u.persistence.Save(ctx, value); err != nil {
+			if err = u.persistence.Save(ctx, value); err != nil {
+				u.logger.Errorf("persistence save error: %v", err)
 				return
 			}
 		}
