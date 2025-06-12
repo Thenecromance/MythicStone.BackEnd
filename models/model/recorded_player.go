@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-type PendingToSync struct {
+type PrepareToSync struct {
 	// player name
 	Name string `json:"name" gorm:"primaryKey;index"`
 	// player realm
@@ -21,20 +21,20 @@ type PendingToSync struct {
 	models.SqlBase
 }
 
-func (p *PendingToSync) Store(ctx context.Context, db *gorm.DB) error {
+func (p *PrepareToSync) Store(ctx context.Context, db *gorm.DB) error {
 	return db.Model(p).Clauses(clause.OnConflict{
 		UpdateAll: false,
 	}).Create(p).Error
 }
-func (p *PendingToSync) Get(ctx context.Context, db *gorm.DB) error {
+func (p *PrepareToSync) Get(ctx context.Context, db *gorm.DB) error {
 	return db.First(p, p).Error
 }
-func (p *PendingToSync) Update(ctx context.Context, db *gorm.DB) error {
+func (p *PrepareToSync) Update(ctx context.Context, db *gorm.DB) error {
 	return db.Model(p).Updates(p).Error
 }
-func (p *PendingToSync) Delete(ctx context.Context, db *gorm.DB) error {
+func (p *PrepareToSync) Delete(ctx context.Context, db *gorm.DB) error {
 	return db.Delete(p).Error
 }
-func (p *PendingToSync) Exists(ctx context.Context, db *gorm.DB) bool {
+func (p *PrepareToSync) Exists(ctx context.Context, db *gorm.DB) bool {
 	return db.First(p, p).RowsAffected > 0
 }

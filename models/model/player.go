@@ -103,3 +103,21 @@ func (c *Character) Delete(ctx context.Context, db *gorm.DB) error {
 func (c *Character) Exists(ctx context.Context, db *gorm.DB) bool {
 	return db.First(c, c).RowsAffected > 0
 }
+
+// --------------- gorm hook -----------------
+
+// BeforeCreate is a GORM hook that runs before saving a Character. if role id and bnet id are not set, just don't let db ignore it
+func (c *Character) BeforeCreate(tx *gorm.DB) (err error) {
+	if c.RoleId == 0 || c.BNetId == 0 {
+		return gorm.ErrInvalidData // Ensure RoleId and BNetId are set before creating
+	}
+	return nil
+}
+
+// BeforeSave is a GORM hook that runs before saving a Character. if role id and bnet id are not set, just don't let db ignore it
+func (c *Character) BeforeSave(tx *gorm.DB) (err error) {
+	if c.RoleId == 0 || c.BNetId == 0 {
+		return gorm.ErrInvalidData // Ensure RoleId and BNetId are set before saving
+	}
+	return nil
+}

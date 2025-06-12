@@ -54,7 +54,7 @@ type Result struct {
 // It performs database migration, creates the service instance, schedules a periodic job,
 // and registers lifecycle hooks for starting and stopping the service.
 func FxNew(p Params) (Result, error) {
-	p.Db.GetDB().AutoMigrate(&model.PendingToSync{}, &model.DungeonPeriodHistory{}, &model.BestDungeonHistory{})
+	p.Db.GetDB().AutoMigrate(&model.PrepareToSync{}, &model.DungeonPeriodHistory{}, &model.BestDungeonHistory{})
 	s := New(
 		p.Cn,
 		p.Playerservice,
