@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -125,37 +126,43 @@ func (s *Service) syncFromRemote(ctx context.Context, list []*model.PrepareToSyn
 	for _, role := range list {
 		// because of the NetEase's api limit policy, 2 requests must be run synchronously, I can't bypass this limit
 		s.logger.Debugf("\n\nSyncing character %s on %s with role ID %d", role.Name, role.Server, role.RoleId)
-		sum, err := s.api.CharacterSummary(ctx, role.Name, role.Server) // bugged here
-		if err != nil {
-			s.logger.Errorf("Failed to get character summary for %s on %s: %v", role.Name, role.Server, err)
-			continue
-		}
-
-		character := s.summaryToCharacter(sum, role.RoleId)
-		if character == nil {
-			s.logger.Warnf("Character summary for %s on %s is nil, skipping", role.Name, role.Server)
-			continue
-		}
-		if character.Allow { // need to sync the character's dungeon rating
-			s.logger.Debugf("Character %s on %s is allowed, syncing dungeon rating", character.Name, character.Realm)
-			dungeon, err := s.api.KeyStone(ctx, character.Token) //using token to get the character's dungeon rating
+		var wg sync.WaitGroup
+		wg.Add(1) // add a wait group to wait for the character summary to be fetched
+		go func() {
+			sum, err := s.api.CharacterSummary(ctx, role.Name, role.Server) // bugged here
 			if err != nil {
-				s.logger.Errorf("Failed to get keystone rating for %s on %s: %v", character.Name, character.Realm, err)
-				continue
+				s.logger.Errorf("Failed to get character summary for %s on %s: %v", role.Name, role.Server, err)
+				return
 			}
-			if dungeon == nil ||
-				dungeon.BestRuns == nil ||
-				len(dungeon.BestRuns) == 0 { // means this role has no dungeon rating
-				s.logger.Warnf("No dungeon rating found for %s on %s, setting rating to 0", character.Name, character.Realm)
-				character.Rating = 0
-				continue
-			}
-			s.logger.Debugf("Found dungeon rating for %s on %s, rating: %f", character.Name, character.Realm, dungeon.Rating())
-			character.Rating = dungeon.Rating() // get the character's dungeon rating
-		}
 
-		s.logger.Debugf("character %s %s sending to db batches writer", character.Name, character.Realm)
-		s.batches <- character // send the character to the batch channel for processing
+			character := s.summaryToCharacter(sum, role.RoleId)
+			if character == nil {
+				s.logger.Warnf("Character summary for %s on %s is nil, skipping", role.Name, role.Server)
+				return
+			}
+			if character.Allow { // need to sync the character's dungeon rating
+				s.logger.Debugf("Character %s on %s is allowed, syncing dungeon rating", character.Name, character.Realm)
+				dungeon, err := s.api.KeyStone(ctx, character.Token) //using token to get the character's dungeon rating
+				if err != nil {
+					s.logger.Errorf("Failed to get keystone rating for %s on %s: %v", character.Name, character.Realm, err)
+					return
+				}
+				if dungeon == nil ||
+					dungeon.BestRuns == nil ||
+					len(dungeon.BestRuns) == 0 { // means this role has no dungeon rating
+					s.logger.Warnf("No dungeon rating found for %s on %s, setting rating to 0", character.Name, character.Realm)
+					character.Rating = 0
+					return
+				}
+				s.logger.Debugf("Found dungeon rating for %s on %s, rating: %f", character.Name, character.Realm, dungeon.Rating())
+				character.Rating = dungeon.Rating() // get the character's dungeon rating
+			}
+
+			s.logger.Debugf("character %s %s sending to db batches writer", character.Name, character.Realm)
+			s.batches <- character // send the character to the batch channel for processing
+			wg.Done()              // signal that the character summary has been fetched
+		}()
+		wg.Wait() // wait for the character summary to be fetched before continuing
 	}
 
 	return nil

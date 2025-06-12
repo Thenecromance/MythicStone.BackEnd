@@ -14,6 +14,7 @@ import (
 	psm "MythicStone/services/player/model"
 	"context"
 	"fmt"
+	"gorm.io/gorm/clause"
 	"net/url"
 	"os"
 	"strconv"
@@ -438,10 +439,10 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 
 	bestDungeons := make([]*model.BestDungeonHistory, 0, 10)
 
-	s.storage.GetDB().(*gorm.DB).Where("role_id = ? ", po.RoleId).Find(&bestDungeons)
+	db := s.storage.GetDB().(*gorm.DB)
+	db.Where("role_id = ? ", po.RoleId).Find(&bestDungeons)
 
-	if len(bestDungeons) == 0 {
-		s.logger.Info("empty best dungeons from db, try to get from api")
+	updateBestDungeon := func() {
 		d, _ := s.api.KeyStone(ctx, token)
 		if d != nil && len(d.BestRuns) > 0 {
 			for _, dungeon := range d.BestRuns {
@@ -491,9 +492,29 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 				}
 
 				bestDungeons = append(bestDungeons, &history)
-				s.storage.Set(ctx, "", &history, global.UserCacheTime)
+				//s.storage.Set(ctx, "", &history, global.UserCacheTime)
+
+			}
+
+			if len(bestDungeons) != 0 {
+				db.
+					Clauses(clause.OnConflict{UpdateAll: true}).
+					//Select("duration", "level", "complete_time_stamp", "member1", "member2", "member3", "member4", "affix1", "affix2", "affix3", "rating").
+					Save(&bestDungeons) // save to database
 			}
 		}
+	}
+
+	if len(bestDungeons) > 0 {
+		lastUpdate := bestDungeons[0].Updated
+		now := time.Now().UnixMilli()
+		if now-lastUpdate > 1000*60*60*8 { // 8 hours
+			updateBestDungeon()
+		}
+	}
+	if len(bestDungeons) == 0 {
+		s.logger.Info("empty best dungeons from db, try to get from api")
+		updateBestDungeon()
 	}
 
 	return bestDungeons
@@ -506,26 +527,34 @@ func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) 
 	}
 	token := po.Token
 	periodDungeons := make([]*model.DungeonPeriodHistory, 0, 10)
+	db := s.storage.GetDB().(*gorm.DB)
+	db.Where("role_id = ? and period = ?", po.RoleId, s.period.Period()).Find(&periodDungeons)
 
-	s.logger.Debug("empty best dungeons from db, try to get from api")
-	d, _ := s.api.Period(ctx, token)
+	if len(periodDungeons) == 0 {
+		s.logger.Debug("empty best dungeons from db, try to get from api")
+		d, _ := s.api.Period(ctx, token)
 
-	for _, dungeon := range d.CurrentPeriod.BestRuns {
-		history := model.DungeonPeriodHistory{
-			RoleId:            po.RoleId,
-			Period:            s.period.Period(), // current period id
-			DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
-			Duration:          dungeon.Duration,
-			Level:             dungeon.KeystoneLevel,
-			Finished:          dungeon.IsCompletedWithinTime,
-			CompleteTimeStamp: dungeon.CompletedTimestamp,
+		for _, dungeon := range d.CurrentPeriod.BestRuns {
+			history := model.DungeonPeriodHistory{
+				RoleId:            po.RoleId,
+				Period:            s.period.Period(), // current period id
+				DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
+				Duration:          dungeon.Duration,
+				Level:             dungeon.KeystoneLevel,
+				Finished:          dungeon.IsCompletedWithinTime,
+				CompleteTimeStamp: dungeon.CompletedTimestamp,
+			}
+
+			history.Rating = dungeon.MythicRating.Rating // this dungeons rating
+			// Process dungeon members
+
+			periodDungeons = append(periodDungeons, &history)
+			/*	s.storage.Set(ctx, "", &history, global.UserCacheTime)*/
 		}
 
-		history.Rating = dungeon.MythicRating.Rating // this dungeons rating
-		// Process dungeon members
-
-		periodDungeons = append(periodDungeons, &history)
-		s.storage.Set(ctx, "", &history, global.UserCacheTime)
+		if len(periodDungeons) != 0 {
+			db.Clauses(clause.OnConflict{UpdateAll: true}).Create(&periodDungeons)
+		}
 	}
 
 	return periodDungeons
@@ -601,6 +630,8 @@ func (s *Service) onStart(ctx context.Context) error {
 	s.storage.Migrate(model.Character{})
 	s.storage.Migrate(psm.TopRating{})
 	s.storage.Migrate(psm.RoleToken{})
+	s.storage.Migrate(model.BestDungeonHistory{})
+	s.storage.Migrate(model.DungeonPeriodHistory{})
 
 	// no more need local storage from here
 	//s.debugTestUri()

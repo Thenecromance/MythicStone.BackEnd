@@ -34,6 +34,9 @@ type BestDungeonHistory struct {
 	Affix3 int
 
 	Rating float64 `json:"rating" gorm:"default:0"` // rating of this dungeon run
+
+	//Created int64 `gorm:"autoCreateTime:milli" redis:"-"`
+	Updated int64 `gorm:"autoUpdateTime:milli" redis:"-"`
 }
 
 type AffixDTO struct {
@@ -60,6 +63,7 @@ type DungeonPeriodHistory struct {
 	Level             int     `json:"level" gorm:"default:0"`
 	Duration          int     `json:"duration" gorm:"default:0"`
 	Rating            float64 `json:"rating" gorm:"default:0"` // rating of this dungeon run
+	Updated           int64   `gorm:"autoUpdateTime:milli" redis:"-"`
 }
 
 /*
