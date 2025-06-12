@@ -1,6 +1,7 @@
 # MythicStone.BackEnd
 
-MythicStone.BackEnd is a backend service for managing game character data, developed in Go, supporting high concurrency and efficient data storage.
+MythicStone.BackEnd is a backend service for managing 'World of WarCraft' character data, developed in Go, supporting
+high concurrency and efficient data storage system.
 
 ## Project Overview
 
@@ -12,7 +13,7 @@ MythicStone.BackEnd is a backend service for managing game character data, devel
 
 - Go 1.24 or above
 - Redis 6.x or above
-- (Optional) Local storage system, such as SQLite, BoltDB, etc.
+- (Optional) Local storage system, such as MySQL.
 
 ## Quick Start
 
@@ -39,7 +40,7 @@ MythicStone.BackEnd is a backend service for managing game character data, devel
 
 Since the server only has 4GB RAM, Redis is limited to 1GB max memory. Each character's data averages about 300B. Storing data for 1 million players would require about 3GB (Redis only). Therefore:
 
-- Only 10,000 to 100,000 active players' data is kept in Redis to speed up hot data access
+- Only 10K to 100K active players' data is kept in Redis to speed up hot data access
 - The rest of the player data is stored in the local storage system to reduce memory pressure
 - The Redis hot data capacity will be dynamically adjusted based on actual testing
 
@@ -93,12 +94,16 @@ Adjust these settings in `config.yaml` to match your environment and requirement
 
 ## inframe
 - [ ] use a more smart cache system to reduce memory usage
-- [ ] make Module and Service more independent, to make it more convince to develop other modules 
+- [x] make Module and Service more independent, to make it more convince to develop other modules
+- [x] just let make the gin Engine as a module, so that we can use it in other project.
+- [ ] try to make each module register their own to fx as Interface to increase the adaptions. 
 ----
 ## service 
-- [ ] rewrite the rated client service, to make it more flexible and easy to use.
-- [ ] sync system, I know I have another way to reduce request time. 
-- [ ] admin data provided. to watch the system status, and provide a way to manage the system.(see https://github.com/Thenecromance/mythic-stone-web)
+
+- [x] rewrite the rated client service, to make it more flexible and easy to use.
+- [x] sync system, I know I have another way to reduce request time. (sync service will no more need to catch all the
+  data from the remote server, only keep those roles whose last
+  login data in the last 14 days(reduce the request data from 1M to ~500K, ~50% reduce))
 - [ ] more data provided, such as character's achievement, and other data.(need to be based on the lua plugin and client, it's a heavy job...)
 
 ------
@@ -119,9 +124,7 @@ This project thanks the following excellent open source projects:
 - [spf13/cobra](https://github.com/spf13/cobra) - CLI tool
 - [uber-go/fx](https://github.com/uber-go/fx) - Application lifecycle management
 - [uber-go/zap](https://github.com/uber-go/zap) - Logging library
-- [bluele/gcache](https://github.com/bluele/gcache) - Local cache
 - [robfig/cron](https://github.com/robfig/cron) - Scheduled tasks
-- [gocolly/colly](https://github.com/gocolly/colly) - Web scraping framework
 - And more dependencies listed in go.mod
 
 Thanks to all contributors in the open source community!
