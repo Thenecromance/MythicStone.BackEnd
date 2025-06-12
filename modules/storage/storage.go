@@ -110,11 +110,13 @@ func (u *UnifiedStorage) Get(ctx context.Context, key string, out interface{}) e
 			continue
 		}
 		if buf == nil {
+			u.logger.Debugf("key %s not found in cache %s", key, c.Type())
 			continue // not found in this cache
 		}
 
-		if err := u.encoding.Unmarshal(buf, out); err != nil {
-			u.logger.Error("unmarshal error:", err)
+		if err = u.encoding.Unmarshal(buf, out); err != nil {
+			u.logger.Error("unmarshal error:", err) // wrong type or data, need to request persistence
+			break                                   // stop trying other caches
 		}
 		u.logger.Debugf("found %s in cache, no more need to request persistence", key)
 		return nil // found
@@ -183,7 +185,7 @@ func New(
 ) Storage {
 	logger.Info("storage module is loaded")
 	if compress == nil {
-		logger.Info("no compressor is set, using default JsonCompressor")
+		logger.Info("no compressor is set, using default MsgPackCompressor")
 		compress = compressor.MsgPackCompressor{}
 	}
 	for i, c := range cacheProviders {

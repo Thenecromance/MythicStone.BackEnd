@@ -999,7 +999,6 @@ local queries = {
     "/%E9%9C%9C%E7%8B%BC/%E8%BF%BD%E6%A2%A6%E7%9A%84%E4%BA%BA",
     "/%E8%BE%BE%E5%85%8B%E8%90%A8%E9%9A%86/%E5%8F%A4%E4%BB%8A%E7%AC%AC%E4%B8%80%E5%96%B7",
     "/%E8%BE%BE%E5%85%8B%E8%90%A8%E9%9A%86/%E8%89%BE%E5%8A%9B%E5%85%8B",
-
    }
 
  request = function()
