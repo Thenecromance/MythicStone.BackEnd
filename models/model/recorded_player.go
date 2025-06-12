@@ -14,8 +14,8 @@ type PrepareToSync struct {
 	// player realm
 	Server string `json:"server" gorm:"primaryKey;index"`
 
-	BnetId int `json:"b_net_id" gorm:"index:idx_bnet_realm"` // bnet id, can be nil
-	RoleId int `json:"role_id" gorm:"unique"`                // role id, can be nil
+	//BnetId int `json:"b_net_id" gorm:"index:idx_bnet_realm"` // bnet id, can be nil
+	RoleId int `json:"role_id" gorm:"unique"` // role id, can be nil
 
 	JobsIndex int `json:"jobs_index"` // index of the job, can be nil
 	models.SqlBase

@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"MythicStone/modules/system/logger"
 	"context"
 	"net/http"
 	"time"
@@ -36,9 +37,12 @@ func NewRatedClient() *RatedClient {
 func (rc *RatedClient) Do(ctx context.Context, req *http.Request) (*http.Response, error) {
 	// Wait for permission from the rate limiter.
 	if err := rc.limiter.Wait(ctx); err != nil {
+		logger.GetLoggerByName("RatedClient").Errorf("Rate limit exceeded: %v", err)
 		return nil, err
 	}
-	req.Header.Set("User-Agent", rc.agent)
+	logger.GetLoggerByName("RatedClient").Debugf("Sending request to %s with agent %s", req.URL.String(), rc.agent)
+	//req.Header.Set("User-Agent", rc.agent)
 	// Perform the HTTP request.
+
 	return rc.client.Do(req)
 }

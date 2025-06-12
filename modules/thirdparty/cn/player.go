@@ -27,10 +27,11 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 		api.RawQuery = params.Encode()
 		m.logger.Debugf("request Url is %s", api.String())
 	}
+
 	req, _ := http.NewRequest("GET", api.String(), nil)
-
+	m.logger.Debugf("prepare to reqeust %s", api.String())
 	buf := m.webApiRequest(ctx, req)
-
+	m.logger.Debugf("resp ")
 	if buf == nil {
 		return nil, ErrorResponseBufNil
 	}
@@ -43,6 +44,7 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
+
 	summary = response.Data
 	return
 }

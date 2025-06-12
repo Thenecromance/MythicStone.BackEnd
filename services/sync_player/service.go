@@ -3,7 +3,7 @@ package sync_playerservice
 
 import (
 	"MythicStone/Interface"
-	"MythicStone/global"
+	"MythicStone/models/game_models"
 	"MythicStone/models/model"
 	"MythicStone/modules/system/Events"
 	cnModule "MythicStone/modules/thirdparty/cn"
@@ -11,13 +11,16 @@ import (
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
 	"context"
+	"fmt"
 	"gorm.io/gorm"
 	"strings"
-	"sync"
+	"sync/atomic"
+	"time"
 )
 
 // Service represents the sync player service.
 type Service struct {
+	// fx modules support
 	api       *cnModule.Module
 	player    *playerservice.Service
 	converter *converterservice.Service
@@ -26,20 +29,10 @@ type Service struct {
 	db        *gorm.DB
 	event     *Events.Module
 
-	infectionMode bool
-	queue         chan model.PrepareToSync
-
-	bestDungeonsLock sync.Mutex // lock for bestDungeons and periodDungeons
-	bestDungeons     []*model.BestDungeonHistory
-
-	periodDungeonsLock sync.Mutex // lock for periodDungeons
-	periodDungeons     []*model.DungeonPeriodHistory
-
-	playersLock sync.Mutex // lock for players
-	players     []*model.Character
-	idx         int
-
-	running bool
+	// --- data control ---
+	running   atomic.Bool // indicates if the service is running
+	collector syncMethods
+	batches   chan *model.Character // channel for batch processing
 }
 
 // New creates and returns a new Service instance for syncing players.
@@ -52,446 +45,340 @@ func New(
 	db *gorm.DB,
 	event *Events.Module) *Service {
 	logger.Debug("New sync_player_service.Service called")
-	return &Service{
-		api:           cn,
-		player:        player,
-		period:        period,
-		converter:     converter,
-		logger:        logger,
-		db:            db,
-		event:         event,
-		infectionMode: true, // disable infection mode by default
-		queue:         make(chan model.PrepareToSync, 1024),
-
-		running: true,
+	s := &Service{
+		api:       cn,
+		player:    player,
+		period:    period,
+		converter: converter,
+		logger:    logger,
+		db:        db,
+		event:     event,
+		collector: newSyncAlive(db),
+		batches:   make(chan *model.Character, 2000), // buffered channel for batch processing
 	}
+
+	return s
 }
 
 // onStart initializes the sync player service and starts background goroutines.
 func (s *Service) onStart(ctx context.Context) error {
 	s.logger.Debug("onStart called")
 	s.db.AutoMigrate(&model.PrepareToSync{})
-	if s.bestDungeons == nil {
-		s.bestDungeons = make([]*model.BestDungeonHistory, 0, 1000)
-	}
-	if s.periodDungeons == nil {
-		s.periodDungeons = make([]*model.DungeonPeriodHistory, 0, 1000)
-	}
-	if s.players == nil {
-		s.players = make([]*model.Character, 0, 1000)
-	}
 
-	//go s.updatePlayers() // if uncomment this, system will sync all players in the pending db
+	s.running.Store(true)
+	go s.BatchWriter() // start the batch writer to process characters
+	// do not place the heavy logic in the onStart, it will triggerd the Fx panic (exit without error only return 1)
+	// just let it run in the background
+	go s.doUpdate() // initial update to prepare the sync list
 	return nil
 }
 
 // onStop is called to running the sync player service (currently a no-op).
 func (s *Service) onStop(ctx context.Context) error {
 	s.logger.Debug("onStop called")
-	s.running = false
+	s.running.Store(false)
 	return nil
 }
 
-// receiveMessage listens for player sync events from the event bus and processes them.
-func (s *Service) receiveMessage(ctx context.Context) {
-	s.logger.Debug("receiveMessage called")
-	s.logger.Info("sync player service started")
-	msgs, err := s.event.Subscribe(ctx, global.PlayerSearchByNameEvent)
-	if err != nil {
-		s.logger.Errorf("subscribe sync.player error: %v", err)
-		return
+func (s *Service) doUpdate() error {
+	s.logger.Debug("doUpdate called")
+	ctx := context.Background() // use background context for the initial update
+
+	//// clean up the db
+	//if err := s.db.Exec("DELETE FROM prepare_to_syncs").Error; err != nil {
+	//	s.logger.Errorf("Failed to clean up prepare_to_sync table: %v", err)
+	//	return err
+	//}
+
+	if s.collector == nil {
+		s.collector = &syncAlive{db: s.db}
 	}
-	for msg := range msgs {
-		s.logger.Debugf("sync.player UUID: %s , Payload:%s", msg.UUID, msg.Payload)
 
-		//split the payload as name and realm
+	if err := s.collector.prepare(ctx); err != nil {
+		s.logger.Errorf("Failed to prepare sync collector: %v", err)
+		return err
+	}
 
-		data := strings.Split(string(msg.Payload), "@")
-		if len(data) != 2 {
-			s.logger.Errorf("sync.player payload error: %s", msg.Payload)
-			msg.Ack()
+	list, err := s.collector.getSyncList(ctx)
+	if err != nil {
+		s.logger.Errorf("Failed to get sync list: %v , sync stopped", err)
+		return err
+	}
+
+	s.logger.Infof("Sync list retrieved with %d items", len(list))
+	if err = s.syncFromRemote(ctx, list); err != nil {
+		s.logger.Errorf("Failed to sync from remote: %v", err)
+		return err
+	}
+
+	s.logger.Debug("Sync player service prepared successfully")
+	return nil
+}
+
+func (s *Service) syncFromRemote(ctx context.Context, list []*model.PrepareToSync) error {
+	s.logger.Debug("syncFromRemote called")
+	if len(list) == 0 {
+		s.logger.Info("No players to sync from remote.")
+		return nil
+	}
+
+	for _, role := range list {
+		// because of the NetEase's api limit policy, 2 requests must be run synchronously, I can't bypass this limit
+		s.logger.Debugf("\n\nSyncing character %s on %s with role ID %d", role.Name, role.Server, role.RoleId)
+		sum, err := s.api.CharacterSummary(ctx, role.Name, role.Server) // bugged here
+		if err != nil {
+			s.logger.Errorf("Failed to get character summary for %s on %s: %v", role.Name, role.Server, err)
 			continue
 		}
 
-		p := model.PrepareToSync{
-			Name:   data[0],
-			Server: data[1],
+		character := s.summaryToCharacter(sum, role.RoleId)
+		if character == nil {
+			s.logger.Warnf("Character summary for %s on %s is nil, skipping", role.Name, role.Server)
+			continue
+		}
+		if character.Allow { // need to sync the character's dungeon rating
+			s.logger.Debugf("Character %s on %s is allowed, syncing dungeon rating", character.Name, character.Realm)
+			dungeon, err := s.api.KeyStone(ctx, character.Token) //using token to get the character's dungeon rating
+			if err != nil {
+				s.logger.Errorf("Failed to get keystone rating for %s on %s: %v", character.Name, character.Realm, err)
+				continue
+			}
+			if dungeon == nil ||
+				dungeon.BestRuns == nil ||
+				len(dungeon.BestRuns) == 0 { // means this role has no dungeon rating
+				s.logger.Warnf("No dungeon rating found for %s on %s, setting rating to 0", character.Name, character.Realm)
+				character.Rating = 0
+				continue
+			}
+			s.logger.Debugf("Found dungeon rating for %s on %s, rating: %f", character.Name, character.Realm, dungeon.Rating())
+			character.Rating = dungeon.Rating() // get the character's dungeon rating
 		}
 
-		if s.infectionMode {
-			s.queue <- p
-		} else {
-			p.Store(ctx, s.db)
-		}
-
-		msg.Ack()
+		s.logger.Debugf("character %s %s sending to db batches writer", character.Name, character.Realm)
+		s.batches <- character // send the character to the batch channel for processing
 	}
 
-	s.logger.Info("sync player service stopped")
+	return nil
 }
 
-//// prepareUpdateService initializes the service for updating players by cleaning up the pending database
-//// and preparing the in-memory data structures for tracking player data during the sync process.
-//func (s *Service) prepareUpdateService() {
-//	s.db.Delete(&model.PrepareToSync{}, "name != null") // clean up the pending db
-//	s.syncPlayerDbToPending()                           // sync players from db to pending queue
-//	if s.bestDungeons == nil {
-//		s.bestDungeons = make([]*model.BestDungeonHistory, 0, 1000)
-//	}
-//	if s.periodDungeons == nil {
-//		s.periodDungeons = make([]*model.DungeonPeriodHistory, 0, 1000)
-//	}
-//	if s.players == nil {
-//		s.players = make([]*model.Character, 0, 1000)
-//	}
-//}
-//
-//// updatePlayers consumes the queue and attempts to sync each player, logging the result.
-//func (s *Service) updatePlayers() {
-//	s.logger.Debug("updatePlayers called")
-//	s.prepareUpdateService() // prepare the service for update
-//	start := time.Now()
-//
-//	// according to the game design, we can easily know that all players contain a graph for each others,
-//	//(each player at lease has 0 edge to other players, max is 32 edges)
-//	//just use BFS to iterate all players in the pending db
-//	// 0 means this player is not allowed to show.
-//	for s.running {
-//		// request all players from pending db
-//		pending := s.getPlayerFromPendingDb()
-//		s.idx += 1
-//		if pending == nil {
-//			s.logger.Info("all players has been synced, waiting for new players cost : ", time.Since(start))
-//			s.logger.Info("synced player count: ", len(s.players))
-//			s.idx = 0 // reset index for next sync
-//			return
-//		}
-//		s.logger.Infof("start sync round %d , with %d players", s.idx, len(pending))
-//
-//		//split 100 as 1 group
-//		for i := 0; i < len(pending); i += 100 {
-//			end := i + 100
-//			if end > len(pending) {
-//				end = len(pending)
-//			}
-//			group := pending[i:end]
-//			//use goroutine to sync players in group
-//			var wg sync.WaitGroup
-//			wg.Add(len(group))
-//			for _, p := range group {
-//				go func(p *model.PrepareToSync) {
-//					defer wg.Done()
-//					s.syncPlayer(p)
-//				}(p)
-//			}
-//			wg.Wait() // wait for all goroutines to finish
-//		}
-//
-//	}
-//}
-//
-//// syncPlayer processes a single player record by retrieving and updating their character information,
-//// best dungeon runs, and period dungeon data from the API. The updated data is stored in memory buffers
-//// for batch writing to the database later.
-//func (s *Service) syncPlayer(p *model.PrepareToSync) {
-//	var wg sync.WaitGroup
-//
-//	var character model.Character
-//	summary := s.updatePlayerInfo(p.Name, p.Server)
-//	if summary == nil {
-//		return
-//	}
-//
-//	if p.RoleId == 0 || p.BnetId == 0 { // means this is a new player
-//		cc, err := s.api.SummaryFromCC(context.Background(), summary.CharacterSummary.Name, summary.CharacterSummary.Realm.Name)
-//		if err != nil {
-//			s.logger.Errorf("syncPlayerInfo error: %v", err)
-//			return
-//		}
-//		character.BNetId = cc.BnetId
-//		character.RoleId, _ = strconv.Atoi(cc.RoleId)
-//		s.logger.Infof("syncPlayerInfo: %s %s, BNetId: %d, RoleId: %d", summary.CharacterSummary.Name, summary.CharacterSummary.Realm.Name, character.BNetId, character.RoleId)
-//	} else {
-//		character.BNetId = p.BnetId
-//		character.RoleId = p.RoleId
-//	}
-//
-//	character.Name = summary.CharacterSummary.Name
-//	character.Realm = summary.CharacterSummary.Realm.Slug
-//	character.Level = summary.CharacterSummary.Level
-//	character.LastLoginTimestamp = summary.CharacterSummary.LastLoginTimestamp
-//	character.AverageItemLevel = summary.CharacterSummary.AverageItemLevel
-//	character.EquippedItemLevel = summary.CharacterSummary.EquippedItemLevel
-//	character.Allow = summary.Allow
-//	character.Class = summary.CharacterSummary.CharacterClass.Id
-//	character.Spec = s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name)
-//	character.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
-//	character.Token = summary.Token
-//	character.Rating = 0
-//	token := summary.Token
-//
-//	if character.Allow {
-//		wg.Add(2)
-//		{
-//
-//			go func() {
-//				defer wg.Done()
-//				dungeons := s.updatePlayerBestDungeons(token)
-//				if dungeons == nil {
-//					return
-//				}
-//
-//				character.Rating = float32(dungeons.MythicRating.Rating)
-//				for _, dungeon := range dungeons.BestRuns {
-//					history := model.BestDungeonHistory{
-//						RoleId:            character.RoleId,
-//						DungeonId:         dungeon.Dungeon.Id,
-//						Duration:          dungeon.Duration,
-//						Level:             dungeon.KeystoneLevel,
-//						Finished:          dungeon.IsCompletedWithinTime,
-//						CompleteTimeStamp: dungeon.CompletedTimestamp,
-//					}
-//					for i, affix := range dungeon.KeystoneAffixes {
-//						switch i {
-//						case 0:
-//							history.Affix1 = affix.Id
-//						case 1:
-//							history.Affix2 = affix.Id
-//						case 2:
-//							history.Affix3 = affix.Id
-//						default:
-//							s.logger.Warnf("Dungeon %d has more than 3 affixes, ignoring extra affixes", dungeon.Dungeon.Id)
-//						}
-//					}
-//
-//					history.Rating = dungeon.MythicRating.Rating // this dungeons rating
-//					// Process dungeon members
-//					{
-//						members := make([]int, 0, 4)
-//						for _, member := range dungeon.Members {
-//							if member.Character.Id != character.RoleId {
-//								members = append(members, member.Character.Id)
-//							}
-//						}
-//
-//						for i, member := range members {
-//							switch i {
-//							case 0:
-//								history.Member1 = member
-//							case 1:
-//								history.Member2 = member
-//							case 2:
-//								history.Member3 = member
-//							case 3:
-//								history.Member4 = member
-//							}
-//						}
-//					}
-//
-//					s.bestDungeonsLock.Lock()
-//					s.bestDungeons = append(s.bestDungeons, &history)
-//					s.bestDungeonsLock.Unlock()
-//				}
-//
-//				/*		for _, dungeon := range dungeons.BestRuns {
-//						history := model.BestDungeonHistory{
-//							RoleId:            character.RoleId,
-//							DungeonId:         dungeon.Dungeon.Id,
-//							Duration:          dungeon.Duration,
-//							Level:             dungeon.KeystoneLevel,
-//							Finished:          dungeon.IsCompletedWithinTime,
-//							CompleteTimeStamp: dungeon.CompletedTimestamp,
-//						}
-//						members := make([]int, 0, 4)
-//						for _, member := range dungeon.Members {
-//							if member.Character.Id != character.RoleId {
-//								members = append(members, member.Character.Id)
-//
-//								go s.db.Clauses(clause.OnConflict{
-//									UpdateAll: false, // when triggered conflict, do not update
-//								}).Save(&model.PrepareToSync{
-//									RoleId:    member.Character.Id,
-//									Name:      member.Character.Name,
-//									Server:    member.Character.Realm.Slug,
-//									JobsIndex: s.idx,
-//								})
-//							}
-//						}
-//
-//						for i, member := range members {
-//							switch i {
-//							case 0:
-//								history.Member1 = member
-//							case 1:
-//								history.Member2 = member
-//							case 2:
-//								history.Member3 = member
-//							case 3:
-//								history.Member4 = member
-//							}
-//						}
-//
-//						s.bestDungeonsLock.Lock()
-//						s.bestDungeons = append(s.bestDungeons, &history)
-//						s.bestDungeonsLock.Unlock()
-//					}*/
-//			}()
-//		}
-//
-//		// current period dungeon runs
-//		{ // temp disable period dungeon runs
-//			go func() {
-//				wg.Done()
-//				period := s.updatePlayerPeriodDungeons(token)
-//				if period == nil {
-//					return
-//				}
-//				for _, dungeon := range period.CurrentPeriod.BestRuns {
-//					history := model.DungeonPeriodHistory{
-//						RoleId:            character.RoleId,
-//						Period:            s.period.Period() - 1, // temp to -1 , just because the blizzard api provide the current period, not the cn last period
-//						DungeonId:         s.converter.DungeonNameToId(dungeon.Dungeon.Name),
-//						Duration:          dungeon.Duration,
-//						Level:             dungeon.KeystoneLevel,
-//						Finished:          dungeon.IsCompletedWithinTime,
-//						CompleteTimeStamp: dungeon.CompletedTimestamp,
-//					}
-//
-//					s.periodDungeonsLock.Lock()
-//					s.periodDungeons = append(s.periodDungeons, &history)
-//					s.periodDungeonsLock.Unlock()
-//				}
-//
-//			}()
-//		}
-//
-//	}
-//
-//	wg.Wait()
-//	s.playersLock.Lock()
-//	s.players = append(s.players, &character)
-//	s.playersLock.Unlock()
-//}
-//
-//// syncPlayerDbToPending retrieves eligible characters from the database and adds them to the pending sync queue.
-//// It only selects characters that are allowed, at max level, without BNet IDs, and have active names.
-//func (s *Service) syncPlayerDbToPending() {
-//
-//	characterList := make([]*model.Character, 0)
-//	border := time.Now().Add(-time.Hour * 24 * 14) // 14 days ago
-//	stamp := border.UnixMilli()
-//	s.logger.Debugf("syncPlayerDbToPending called, last login timestamp > %d", stamp)
-//	// only need to sync players that are allowed, at max level, and have a valid name
-//	//( this bug is caused by mysql, due to some name has invalid characters, it will be stored as '***' in the db)
-//
-//	err := s.db.Model(&model.Character{}).Where("allow = 1 and level = 80 and name != '***'").Find(&characterList).Error
-//	if err != nil {
-//		s.logger.Errorf("syncPlayerDbToPending error: %v", err)
-//	}
-//	s.logger.Infof("syncing %d players from db", len(characterList))
-//	pending := make([]model.PrepareToSync, 0, len(characterList))
-//	for _, p := range characterList {
-//		pending = append(pending, model.PrepareToSync{
-//			RoleId:    p.RoleId,
-//			BnetId:    p.BNetId,
-//			Name:      p.Name,
-//			Server:    p.Realm,
-//			JobsIndex: s.idx,
-//		})
-//	}
-//
-//	s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(&pending, 1000)
-//	//s.db.Commit()
-//	s.logger.Infof("syncing %d players from db done", len(characterList))
-//
-//}
-//
-//// getPlayerFromPendingDb retrieves the batch of players from the pending database that match the current job index.
-//// Returns nil if no players are found for the current batch.
-//func (s *Service) getPlayerFromPendingDb() []*model.PrepareToSync {
-//	s.logger.Debug("getPlayerFromPendingDb called")
-//	var pending []*model.PrepareToSync
-//	s.db.Where("jobs_index = ?", s.idx).Find(&pending)
-//	if len(pending) == 0 {
-//		s.logger.Warn("no pending players found in db")
-//		return nil
-//	}
-//	s.logger.Infof("found %d pending players in db", len(pending))
-//	return pending
-//
-//}
-//
-//// updatePlayerInfo retrieves a player's character summary information from the API.
-//// Returns nil if the player data cannot be retrieved or is invalid.
-//func (s *Service) updatePlayerInfo(name, realm string) *game_models.Summary {
-//	s.logger.Debugf("updatePlayerInfo called for %s %s", name, realm)
-//
-//	summary, err := s.api.CharacterSummary(context.Background(), name, realm)
-//	if err != nil {
-//		s.logger.Warnf("updatePlayerInfo [%s-%s] error: %v", name, realm, err)
-//		return nil
-//	}
-//	if summary == nil {
-//		s.logger.Warnf("updatePlayerInfo [%s-%s] summary is nil", name, realm)
-//		return nil
-//	}
-//
-//	return summary
-//}
-//
-//// updatePlayerBestDungeons retrieves a player's best dungeon runs for the current season using their auth token.
-//// Returns nil if the data cannot be retrieved.
-//func (s *Service) updatePlayerBestDungeons(token string) *game_models.DungeonSeason {
-//	dungeons, err := s.api.KeyStone(context.Background(), token)
-//	if err != nil {
-//		s.logger.Errorf("updatePlayerRating error: %v", err)
-//		return nil
-//	}
-//	s.logger.Debugf("updatePlayerRating called for token %s, dungeons: %v", token, dungeons)
-//	return dungeons
-//
-//}
-//
-//// updatePlayerPeriodDungeons retrieves a player's dungeon runs for the current period using their auth token.
-//// Returns nil if the data cannot be retrieved.
-//func (s *Service) updatePlayerPeriodDungeons(token string) *game_models.PeriodDungeon {
-//	period, err := s.api.Period(context.Background(), token)
-//	if err != nil {
-//		s.logger.Errorf("updatePlayerPeriodDungeons error: %v", err)
-//		return nil
-//	}
-//	return period
-//}
-//
-//// BatchedWriter runs in a separate goroutine to periodically flush accumulated player data
-//// to the database in batches, reducing database load and improving performance.
-//func (s *Service) BatchedWriter() {
-//	for s.running {
-//		if len(s.bestDungeons) > 0 {
-//			s.bestDungeonsLock.Lock()
-//			s.logger.Debugf("BatchedWriter: writing %d best dungeons to db", len(s.bestDungeons))
-//			s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(s.bestDungeons, 1000)
-//			s.bestDungeons = make([]*model.BestDungeonHistory, 0, 1000)
-//			s.bestDungeonsLock.Unlock()
-//
-//		}
-//		if len(s.periodDungeons) > 0 {
-//			s.periodDungeonsLock.Lock()
-//			s.logger.Debugf("BatchedWriter: writing %d period dungeons to db", len(s.periodDungeons))
-//			s.db.Clauses(clause.OnConflict{UpdateAll: true}).CreateInBatches(s.periodDungeons, 1000)
-//
-//			s.periodDungeons = make([]*model.DungeonPeriodHistory, 0, 1000)
-//			s.periodDungeonsLock.Unlock()
-//		}
-//		if len(s.players) > 0 {
-//			s.playersLock.Lock()
-//			s.logger.Debugf("BatchedWriter: writing %d players to db", len(s.players))
-//			s.db.Clauses(clause.OnConflict{UpdateAll: true}).
-//				CreateInBatches(s.players, 1000)
-//			s.players = make([]*model.Character, 0, 1000)
-//			s.playersLock.Unlock()
-//		}
-//
-//		time.Sleep(1 * time.Minute) // wait for 5 seconds before next check
-//	}
-//}
+func (s *Service) summaryToCharacter(summary *game_models.Summary, roleId int) *model.Character {
+	if summary == nil {
+		return nil
+	}
+
+	return &model.Character{
+		RoleId: roleId, // pkey
+		Allow:  summary.Allow,
+		Name:   summary.CharacterSummary.Name,
+		Realm:  summary.CharacterSummary.Realm.Slug, // only need to store the slug of the realm
+		//Level: summary.CharacterSummary.Level, // no more need to store this, just because all of the roles are level 80 which is in the syncList
+		LastLoginTimestamp: summary.CharacterSummary.LastLoginTimestamp, // important data, this value will decide whether the role is alive or not
+		AverageItemLevel:   summary.CharacterSummary.AverageItemLevel,
+		EquippedItemLevel:  summary.CharacterSummary.EquippedItemLevel,
+		Class:              summary.CharacterSummary.CharacterClass.Id,
+		Spec:               s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name),
+		Race:               s.converter.RaceNameToId(summary.CharacterSummary.Race.Name),
+		Token:              summary.Token, // important data
+	}
+}
+
+func (s *Service) updateDataByRawSQL(characterList []*model.Character) error {
+	s.logger.Debugf("updateDataByRawSQL called with %d characters", len(characterList))
+	if len(characterList) == 0 {
+		return nil // nothing to update
+	}
+	/*args := make([]any, 0, len(characterList)*12) // 12 is the number of fields in the Character model
+	var query strings.Builder
+	query.WriteString(`UPDATE characters AS c SET
+		                allow = v.allow,
+		                name = v.name,
+		                realm = v.realm,
+		                last_login_timestamp = v.last_login_timestamp,
+		                average_item_level = v.average_item_level,
+		                equipped_item_level = v.equipped_item_level,
+		                token = v.token,
+		                class = v.class,
+		                spec = v.spec,
+		                race = v.race,
+		                rating = v.rating
+		                FROM (VALUES`)
+	for i, c := range characterList {
+		args = append(
+			args,
+			c.RoleId,
+			c.Allow,
+			c.Name,
+			c.Realm,
+			c.LastLoginTimestamp,
+			c.AverageItemLevel,
+			c.EquippedItemLevel,
+			c.Token,
+			c.Class,
+			c.Spec,
+			c.Race,
+			c.Rating,
+		)
+		query.WriteString(`(?,?,?,?,?,?,?,?,?,?,?,?)`)
+		if i < len(characterList)-1 {
+			query.WriteString(",")
+		}
+	}
+	query.WriteString(`)
+		                AS
+		            v(role_id,
+		                allow,
+		                name,
+		                realm,
+		                last_login_timestamp,
+		                average_item_level,
+		                equipped_item_level,
+		                token,
+		                class,
+		                spec,
+		                race,
+		                rating)
+		                WHERE c.role_id = v.role_id;`)
+	s.logger.Info(query.String())
+	return s.db.Exec(query.String(), args...).Error*/
+
+	query := `
+    INSERT INTO characters (
+        role_id,
+        allow,
+        name,
+        realm,
+        last_login_timestamp,
+        average_item_level,
+        equipped_item_level,
+        token,
+        class,
+        spec,
+        race,
+        rating,
+    	updated
+    ) VALUES %s
+    ON DUPLICATE KEY UPDATE
+        allow = VALUES(allow),
+        name = VALUES(name),
+        realm = VALUES(realm),
+        last_login_timestamp = VALUES(last_login_timestamp),
+        average_item_level = VALUES(average_item_level),
+        equipped_item_level = VALUES(equipped_item_level),
+        token = VALUES(token),
+        class = VALUES(class),
+        spec = VALUES(spec),
+        race = VALUES(race),
+        rating = VALUES(rating),
+        updated = VALUES(updated);
+`
+	placeholders := make([]string, 0, len(characterList))
+	args := make([]any, 0, len(characterList)*12)
+	now := time.Now().UnixMilli()
+	for _, c := range characterList {
+		placeholders = append(placeholders, "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)")
+		args = append(
+			args,
+			c.RoleId,
+			c.Allow,
+			c.Name,
+			c.Realm,
+			c.LastLoginTimestamp,
+			c.AverageItemLevel,
+			c.EquippedItemLevel,
+			c.Token,
+			c.Class,
+			c.Spec,
+			c.Race,
+			c.Rating,
+			now, // updated timestamp
+		)
+	}
+	finalQuery := fmt.Sprintf(query, strings.Join(placeholders, ","))
+
+	return s.db.Exec(finalQuery, args...).Error
+
+}
+
+func (s *Service) updateToDB(characterList []*model.Character) error {
+	length := len(characterList)
+	if length == 0 {
+		return nil // nothing to flush
+	}
+	/*
+		s.logger.Debugf("Flushing %d characters to DB", len(characterList))
+		// use CreateInBatches to insert the data in batches
+		if err := s.db.
+			Clauses(gorm.Clauses{clause.OnConflict{
+				UpdateAll: true, // update all fields if there is a conflict
+			}}).
+			CreateInBatches(characterList, 1000).Error; err != nil {
+			s.logger.Errorf("Failed to flush characters to DB: %v", err)
+			return err
+		}
+
+		return nil*/
+	if err := s.updateDataByRawSQL(characterList); err != nil {
+		s.logger.Errorf("Failed to update characters to DB: %v", err)
+		//panic("updateDataByRawSQL failed, please check the database connection and the SQL syntax")
+	}
+
+	// todo:implement the batch update logic in different data size using different methods, to speed up the update process
+	/*	if length < 500 { // if the data is less than 500 , directly use Update in loop
+			for _, character := range characterList {
+				if err := s.db.Model(&model.Character{}).
+					//Where("role_id = ?", character.RoleId). // don't need this ,role_id is the primary key
+					Select("allow", "name", "realm", "last_login_timestamp",
+						"average_item_level", "equipped_item_level",
+						"token", "class", "spec", "race", "rating").
+					Updates(character).Error; err != nil {
+					s.logger.Errorf("Failed to update character %s on %s to DB: %v", character.Name, character.Realm, err)
+					return err
+				}
+			}
+		} else if length < 1000 {
+
+		} else {
+
+		}*/
+
+	return nil
+}
+
+func (s *Service) BatchWriter() {
+	// receive the character from the channel and store it to the db
+
+	cache := make([]*model.Character, 0, 1000)
+	ticker := time.NewTicker(1 * time.Minute) // 每5秒批量写入一次
+	defer ticker.Stop()
+
+	s.logger.Debug("BatchWriter started, waiting for characters to process")
+	for s.running.Load() {
+		select {
+		case character := <-s.batches:
+			cache = append(cache, character)
+			if len(cache) >= cap(cache) { // if the cache is full, write it to the db
+
+				if err := s.updateToDB(cache); err != nil {
+					s.logger.Errorf("Failed to update characters to DB: %v", err)
+					s.logger.Debugf("start to retry to write %d characters to DB", len(cache))
+
+				} else {
+					cache = cache[:0] // clear the cache after writing
+				}
+
+			}
+		case <-ticker.C:
+			if len(cache) > 0 {
+				// flush the cache to the db
+				s.logger.Debugf("Flushing %d characters to DB from cache", len(cache))
+				if err := s.updateToDB(cache); err != nil {
+					s.logger.Errorf("Failed to update characters to DB: %v", err)
+					s.logger.Debugf("start to retry to write %d characters to DB", len(cache))
+				} else {
+					cache = cache[:0] // clear the cache after writing
+				}
+
+			}
+		}
+	}
+}

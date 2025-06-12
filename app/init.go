@@ -7,7 +7,6 @@ import (
 	factory "MythicStone/modules/factories"
 	scheduleModule "MythicStone/modules/schedule"
 	"MythicStone/modules/storage"
-
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"

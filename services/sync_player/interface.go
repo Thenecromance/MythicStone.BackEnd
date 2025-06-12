@@ -1,5 +1,11 @@
 package sync_playerservice
 
+import (
+	"MythicStone/models/model"
+	"context"
+)
+
 type syncMethods interface {
-	startSync() error
+	prepare(ctx context.Context) error
+	getSyncList(ctx context.Context) ([]*model.PrepareToSync, error)
 }

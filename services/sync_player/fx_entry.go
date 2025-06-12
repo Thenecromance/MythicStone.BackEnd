@@ -64,7 +64,7 @@ func FxNew(p Params) (Result, error) {
 		p.Db.GetDB(),
 		p.Event)
 
-	p.Scheduler.AddSchedule("0 0 5 * * 3", s.updatePlayers) //every Tuesday at 5:00 AM
+	p.Scheduler.AddSchedule("0 0 5 * * 2", s.doUpdate) //every Tuesday at 5:00 AM
 
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
