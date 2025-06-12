@@ -41,7 +41,7 @@ func (rc *RatedClient) Do(ctx context.Context, req *http.Request) (*http.Respons
 		return nil, err
 	}
 	logger.GetLoggerByName("RatedClient").Debugf("Sending request to %s with agent %s", req.URL.String(), rc.agent)
-	//req.Header.Set("User-Agent", rc.agent)
+	req.Header.Set("User-Agent", rc.agent)
 	// Perform the HTTP request.
 
 	return rc.client.Do(req)

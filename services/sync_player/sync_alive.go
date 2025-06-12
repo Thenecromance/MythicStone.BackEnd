@@ -37,6 +37,7 @@ func (s *syncAlive) collectAliveRoleFromDB() (success bool, err error) {
 		Model(model.Character{}).
 		Where("allow = 1 and level = 80"). //roles must be allowed to search and level is 80
 		Where("last_login_timestamp > ?", twoWeeksAgo()).
+		Order("rating desc"). // order by rating, so the best roles will be at the top
 		Select("role_id,name,realm"). // choose what I need, to reduce the amount of data transferred
 		Find(&prepareToSyncList).
 		Error

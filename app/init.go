@@ -14,7 +14,6 @@ import (
 	mythicdungeonservice "MythicStone/services/mythic_dungeon"
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
-	syncplayerservice "MythicStone/services/sync_player"
 )
 
 var (
@@ -45,7 +44,7 @@ var (
 )
 
 var (
-	_ = (*syncplayerservice.Service)(nil)
+// _ = (*syncplayerservice.Service)(nil)
 )
 
 var (
