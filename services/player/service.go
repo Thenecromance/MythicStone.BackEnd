@@ -24,6 +24,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gorm.io/gorm"
@@ -41,6 +42,9 @@ type Service struct {
 	redis    *redis_cache.RedisCache
 	db       database.Persistence
 	encoding compressor.Compressor
+
+	batches chan *model.Character
+	running atomic.Bool
 }
 
 // requestPlayerSummary retrieves player summary information from the API.
@@ -647,12 +651,15 @@ func (s *Service) periodDungeonToDTO(
 }
 
 func (s *Service) onStart(ctx context.Context) error {
-	s.db.GetDB().AutoMigrate(model.Character{})
-	s.db.GetDB().AutoMigrate(psm.TopRating{})
-	s.db.GetDB().AutoMigrate(psm.RoleToken{})
-	s.db.GetDB().AutoMigrate(model.BestDungeonHistory{})
-	s.db.GetDB().AutoMigrate(model.DungeonPeriodHistory{})
+	s.running.Store(true) // mark the service as running
 
+	s.db.GetDB().AutoMigrate(model.Character{},
+		psm.TopRating{},
+		psm.RoleToken{},
+		model.BestDungeonHistory{},
+		model.DungeonPeriodHistory{})
+
+	go s.batchWritePlayerPO()
 	// no more need local storage from here
 	//s.debugTestUri()
 	go func() {
@@ -703,6 +710,7 @@ func (s *Service) debugTestUri() {
 
 func (s *Service) onStop(ctx context.Context) error {
 	s.logger.Info("Player service stopped")
+	s.running.Store(false) // mark the service as stopped
 	return nil
 }
 func (s *Service) initRoleToken(ctx context.Context) {
@@ -734,11 +742,19 @@ func (s *Service) initRoleToken(ctx context.Context) {
 		//		global.RoleTokenCacheTime,
 		//	) // store the role token to database
 
+		items := make(map[string][]byte, len(result)) // prepare a map to store the top ratings
 		for _, c := range result {
-			if err := s.setToRedis(c.Key(), c, global.RoleTokenCacheTime); err != nil {
-				s.logger.Errorf("error storing role token: %v", err)
+			buf, err := s.encoding.Marshal(c)
+			if err != nil {
+				continue // skip this item if marshal failed
 			}
-		}
+			items[c.Key()] = buf
+			/*if err := s.setToRedis(c.Key(), c, global.TopRatingCacheTime); err != nil {
+				s.logger.Errorf("error storing top rating: %v", err)
+			}*/
+		} //Error 1040: Too many connections
+		s.redis.MSet(items, global.RoleTokenCacheTime) // store the top rating to redis
+
 	}
 	s.logger.Infof("init role token done, %d records", len(result))
 	return
@@ -796,12 +812,20 @@ func (s *Service) initTopRating(ctx context.Context) {
 	}
 	s.logger.Infof("init top rating from database, %d records in top_ratings", count)
 	db.Model(psm.TopRating{}).Find(&result) // get all top ratings from database
-	s.logger.Infof("found %d top ratings in database", len(result))
+	s.logger.Debugf("found %d top ratings in database", len(result))
+
+	items := make(map[string][]byte, len(result)) // prepare a map to store the top ratings
 	for _, c := range result {
-		if err := s.setToRedis(c.Key(), c, global.TopRatingCacheTime); err != nil {
-			s.logger.Errorf("error storing top rating: %v", err)
+		buf, err := s.encoding.Marshal(c)
+		if err != nil {
+			continue // skip this item if marshal failed
 		}
-	}
+		items[c.Key()] = buf
+		/*if err := s.setToRedis(c.Key(), c, global.TopRatingCacheTime); err != nil {
+			s.logger.Errorf("error storing top rating: %v", err)
+		}*/
+	} //Error 1040: Too many connections
+	s.redis.MSet(items, global.TopRatingCacheTime) // store the top rating to redis
 	return
 	//err := db.
 	//	Model(&model.Character{}).
@@ -867,13 +891,25 @@ func (s *Service) loadPlayerSummaryIntoRedisAndMem() {
 		if err := s.setToMemory(dtoKey.String(), buf, global.DTOCacheTime); err != nil {
 			s.logger.Warnf("failed to store dto for %s-%s: %v", c.Name, c.Realm, err)
 		}
-
 	}
 
+	s.logger.Info("start to cache")
 	for _, c := range cache {
 		cacheDTO(c)
-		s.setToMemory(c.Key(), c, global.UserCacheTime) // store the object to cache
+		//s.setToRedis(c.Key(), c, global.UserCacheTime) // store the object to cache
 	}
+	items := make(map[string][]byte, len(cache)) // prepare a map to store the characters
+	for _, c := range cache {
+		buf, err := s.encoding.Marshal(c)
+		if err != nil {
+			s.logger.Warnf("failed to marshal character %s-%s: %v", c.Name, c.Realm, err)
+			continue // skip this item if marshal failed
+		}
+		items[c.Key()] = buf
+
+	}
+	s.redis.MSet(items, global.UserCacheTime)
+
 	s.logger.Info("load player summary into redis and mem done")
 	return
 }

@@ -5,6 +5,7 @@ package playerservice
 
 import (
 	"MythicStone/global"
+	"MythicStone/models/model"
 	mem_cache "MythicStone/modules/cache/local"
 	redis_cache "MythicStone/modules/cache/redis"
 	"MythicStone/modules/database"
@@ -58,6 +59,8 @@ func FxNew(p Params) (Result, error) {
 		redis:    p.Redis,
 		db:       p.DB,
 		encoding: p.Encoding,
+
+		batches: make(chan *model.Character, 1000),
 	}
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
