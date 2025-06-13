@@ -37,7 +37,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 
 	key := fmt.Sprintf("dto:%s-%s", name, realm)
 	var raw string
-	_ = s.storage.Get(ctx, key, &raw) // Try to get the raw JSON from cache
+	_ = s.getFromMemory(key, &raw) // Try to get the raw JSON from cache
 
 	if raw != "" { // if found, return it directly (no copy)
 		ctx.Data(200, "application/json", []byte(raw))
@@ -51,7 +51,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 	}
 	buf, _ := sonic.Marshal(sum)
 	go func() {
-		_ = s.storage.Set(ctx, key, buf, global.UserCacheTime)
+		_ = s.setToMemory(key, buf, global.UserCacheTime)
 	}()
 
 	ctx.JSON(200, sum)

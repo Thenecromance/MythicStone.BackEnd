@@ -4,6 +4,8 @@ import (
 	memcache "MythicStone/modules/cache/local"
 	rediscache "MythicStone/modules/cache/redis"
 	mysqlModule "MythicStone/modules/database/mysql"
+	"MythicStone/modules/encoding/JsonEncoding"
+	"MythicStone/modules/encoding/MsgPackEncoding"
 	factory "MythicStone/modules/factories"
 	scheduleModule "MythicStone/modules/schedule"
 	"MythicStone/modules/storage"
@@ -43,7 +45,10 @@ var (
 	_ = (*converterservice.Service)(nil)
 	_ = (*mythicdungeonservice.Service)(nil)
 )
-
+var (
+	_ = (*JsonEncoding.JsonCompressor)(nil)
+	_ = (*MsgPackEncoding.MsgPackCompressor)(nil)
+)
 var _ = (*sync_playerservice.Service)(nil)
 
 var (

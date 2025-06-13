@@ -5,6 +5,10 @@ package playerservice
 
 import (
 	"MythicStone/global"
+	mem_cache "MythicStone/modules/cache/local"
+	redis_cache "MythicStone/modules/cache/redis"
+	"MythicStone/modules/database"
+	"MythicStone/modules/encoding/MsgPackEncoding"
 	"MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
 	"MythicStone/modules/system/logger"
@@ -29,6 +33,11 @@ type Params struct {
 	Period  *periodservice.Service
 
 	Converter *converterservice.Service
+
+	Mem      *mem_cache.MemoryCache
+	Redis    *redis_cache.RedisCache
+	DB       database.Persistence
+	Encoding *MsgPackEncoding.MsgPackCompressor
 }
 
 type Result struct {
@@ -38,12 +47,17 @@ type Result struct {
 
 func FxNew(p Params) (Result, error) {
 	s := &Service{
-		logger:    logger.GetLoggerByName("PlayerService"),
-		storage:   p.Storage,
+		logger: logger.GetLoggerByName("PlayerService"),
+		//storage:   p.Storage,
 		period:    p.Period,
 		api:       p.CnApi,
 		converter: p.Converter,
 		event:     p.Event,
+
+		mem:      p.Mem,
+		redis:    p.Redis,
+		db:       p.DB,
+		encoding: p.Encoding,
 	}
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
