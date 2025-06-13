@@ -313,6 +313,9 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 		}()
 
+	} else if !po.Allow {
+		return nil
+
 	} else if s.summaryNeedToUpdate(po) { // data need to be updated
 
 		//todo: maybe flush the cache can be move to other place
@@ -388,6 +391,8 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		return
 	}
 	s.logger.Debugf("Request  %s-%s summary", name, realm)
+
+	realm = s.converter.ServerSlugToName(realm)
 
 	// the most waste time function, and we know a core problem with high concurrency will be made the data wrong? why?
 	po := s.playerPO(ctx, name, realm)

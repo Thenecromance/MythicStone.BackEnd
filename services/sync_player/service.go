@@ -130,6 +130,7 @@ func (s *Service) syncFromRemote(ctx context.Context, list []*model.PrepareToSyn
 		var wg sync.WaitGroup
 		wg.Add(1) // add a wait group to wait for the character summary to be fetched
 		go func() {
+			defer wg.Done()                                                 // ensure the wait group is done when the goroutine exits
 			sum, err := s.api.CharacterSummary(ctx, role.Name, role.Server) // bugged here
 			if err != nil {
 				s.logger.Errorf("Failed to get character summary for %s on %s: %v", role.Name, role.Server, err)
@@ -161,7 +162,6 @@ func (s *Service) syncFromRemote(ctx context.Context, list []*model.PrepareToSyn
 
 			s.logger.Debugf("character %s %s sending to db batches writer", character.Name, character.Realm)
 			s.batches <- character // send the character to the batch channel for processing
-			wg.Done()              // signal that the character summary has been fetched
 		}()
 		wg.Wait() // wait for the character summary to be fetched before continuing
 	}

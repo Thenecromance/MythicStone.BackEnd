@@ -47,6 +47,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 	sum := s.Player(ctx, name, realm)
 	if sum == nil {
 		ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
+		return
 	}
 	buf, _ := sonic.Marshal(sum)
 	go func() {

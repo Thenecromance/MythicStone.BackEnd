@@ -69,20 +69,6 @@ func (s *syncAlive) collectAliveRoleFromDB() (success bool, err error) {
 
 func (s *syncAlive) getSyncList(ctx context.Context) ([]*model.PrepareToSync, error) {
 	return s.syncList, nil
-	l := logger.GetLoggerByName("sync_alive")
-
-	l.Infof("Getting sync list from DB...")
-	syncList := make([]*model.PrepareToSync, 0)
-	err := s.db.
-		Model(&model.PrepareToSync{}).
-		Find(&syncList).
-		Error
-	if err != nil {
-		l.Errorf("Failed to get sync list: %v", err)
-		return nil, err
-	}
-	l.Infof("Successfully retrieved %d items from sync list.", len(syncList))
-	return syncList, nil
 }
 
 func newSyncAlive(db *gorm.DB) syncMethods {
