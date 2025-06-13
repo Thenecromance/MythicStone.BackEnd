@@ -71,7 +71,6 @@ func (s *Service) onStart(ctx context.Context) error {
 	go s.BatchWriter() // start the batch writer to process characters
 	// do not place the heavy logic in the onStart, it will triggerd the Fx panic (exit without error only return 1)
 	// just let it run in the background
-	go s.doUpdate() // initial update to prepare the sync list
 	return nil
 }
 

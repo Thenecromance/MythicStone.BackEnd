@@ -271,8 +271,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
 			err := s.storage.Get(ctx, target.Key(), target)
 
-			db := s.storage.GetDB().(*gorm.DB)
-			db.Model(target).Where("name = ? AND realm = ?", name, slug).First(target)
+			/*	db := s.storage.GetDB().(*gorm.DB)
+				db.Model(target).Where("name = ? AND realm = ?", name, slug).First(target)*/
 
 			// hope this block code will never be triggered
 			if err != nil {
@@ -312,9 +312,6 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			s.updateRoleToken(ctx, po) // update the role token if the player is new or has a new role
 
 		}()
-
-	} else if !po.Allow {
-		return nil
 
 	} else if s.summaryNeedToUpdate(po) { // data need to be updated
 
@@ -412,7 +409,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 
 func (s *Service) Equipment(ctx context.Context, name string, realm string) (equip *game_models.Equipment) {
 	po := s.playerPO(ctx, name, realm)
-	if po == nil {
+	if po == nil || po.Token == "" {
 		return nil
 	}
 	token := po.Token
@@ -428,7 +425,7 @@ func (s *Service) Equipment(ctx context.Context, name string, realm string) (equ
 
 func (s *Service) Statics(ctx context.Context, name string, realm string) (statics *game_models.Statistics) {
 	po := s.playerPO(ctx, name, realm)
-	if po == nil {
+	if po == nil || po.Token == "" {
 		return nil
 	}
 	token := po.Token
@@ -443,7 +440,7 @@ func (s *Service) Statics(ctx context.Context, name string, realm string) (stati
 
 func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm string) (dungeons []*model.BestDungeonHistory) {
 	po := s.playerPO(ctx, name, realm)
-	if po == nil {
+	if po == nil || po.Token == "" {
 		return nil
 	}
 	token := po.Token
@@ -533,7 +530,7 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 
 func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) (dungeons []*model.DungeonPeriodHistory) {
 	po := s.playerPO(ctx, name, realm)
-	if po == nil {
+	if po == nil || po.Token == "" {
 		return nil
 	}
 	token := po.Token
