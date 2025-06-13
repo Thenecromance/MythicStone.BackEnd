@@ -34,6 +34,7 @@ func initApp() {
 
 func RunServer(cmd *cobra.Command, args []string) {
 	gin.SetMode(gin.ReleaseMode)
+
 	gin.DisableConsoleColor()
 	if err := viper.ReadInConfig(); err != nil {
 		panic(fmt.Errorf("fail to read config: %s", err))

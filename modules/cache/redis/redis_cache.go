@@ -4,6 +4,7 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/modules/system/logger"
 	"context"
+	"errors"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -31,8 +32,11 @@ type RedisCache struct {
 // Get implements Cache.
 func (r *RedisCache) Get(key string) ([]byte, error) {
 	cmd := r.client.Get(context.Background(), key)
-	r.logger.Debugf("trying to get key:%s from redis ", key)
+	r.logger.Debugf("trying to get key [%s] from redis ", key)
 	if cmd.Err() != nil {
+		if !errors.Is(cmd.Err(), redis.Nil) {
+			return nil, nil
+		}
 		return nil, cmd.Err() // Return the error if any other error occurs
 	}
 	return cmd.Bytes()
@@ -84,7 +88,6 @@ func (r *RedisCache) Set(key string, value []byte, ttl time.Duration) error {
 	if key == "" {
 		return nil // No key to set
 	}
-
 	r.logger.Debugf("Redis Setting key: %s with TTL: %s", key, ttl)
 	cmd := r.client.Set(context.Background(), key, value, ttl)
 

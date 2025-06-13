@@ -15,16 +15,16 @@ func (s *Service) Handlers() []sys_models.Handlers {
 			Path:    "/:realm/:name",
 			Handler: s.getPlayer,
 		},
-		{
-			Method:  "GET",
-			Path:    "/:realm/:name/equipment",
-			Handler: s.getEquipment,
-		},
-		{
-			Method:  "GET",
-			Path:    "/:realm/:name/static",
-			Handler: s.getStatics,
-		},
+		/*	{
+				Method:  "GET",
+				Path:    "/:realm/:name/equipment",
+				Handler: s.getEquipment,
+			},
+			{
+				Method:  "GET",
+				Path:    "/:realm/:name/static",
+				Handler: s.getStatics,
+			},*/
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name/dungeons",

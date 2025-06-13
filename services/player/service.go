@@ -14,10 +14,12 @@ import (
 	psm "MythicStone/services/player/model"
 	"context"
 	"fmt"
+	"github.com/bytedance/sonic"
 	"gorm.io/gorm/clause"
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -366,18 +368,6 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 		dto.TopRating = target.MaxRating // set the top rating
 	}
 
-	// role in db, but might not be the user's main role
-	//mainRole := other[0] // due to the sql order by rating desc, so just take the first one this value must be the highest rating
-	/*if s.summaryNeedToUpdate(mainRole) {
-		s.logger.Debugf("%s-%s found in cache but need to update", mainRole.Name, mainRole.Realm)
-		mainRole = s.playerPO(ctx, mainRole.Name, mainRole.Realm)
-	}*/
-	// just set the current role's rating as the top rating
-	// although the current dto's rating is top rating, to avoid bugs in the future, change to TopRating
-	/*if mainRole != nil && dto.TopRating < mainRole.Rating { // to avoid if the player's data in db is lower than the current role
-		dto.TopRating = mainRole.Rating
-	}*/
-
 	return
 }
 
@@ -643,9 +633,28 @@ func (s *Service) onStart(ctx context.Context) error {
 
 	// no more need local storage from here
 	//s.debugTestUri()
-
-	go s.initRoleToken(context.Background()) // init role token from database
-	go s.initTopRating(context.Background())
+	go func() {
+		s.logger.Info("Player service initializing....")
+		defer s.logger.Info("Player service initialized")
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			s.logger.Info("init role token from database")
+			s.initRoleToken(context.Background()) // init role token from database
+			s.logger.Info("init role token done")
+		}()
+		go func() {
+			defer wg.Done()
+			s.logger.Info("init top rating from database")
+			s.initTopRating(context.Background()) // init role token from database
+			s.logger.Info("init top rating done")
+		}()
+		wg.Wait()
+		s.logger.Info("start to load player summary into redis and mem")
+		s.loadPlayerSummaryIntoRedisAndMem() // load player summary into redis and mem
+		s.logger.Info("load player summary into redis and mem done")
+	}()
 
 	return nil
 }
@@ -674,17 +683,17 @@ func (s *Service) onStop(ctx context.Context) error {
 	s.logger.Info("Player service stopped")
 	return nil
 }
-func (s *Service) initRoleToken(ctx context.Context) (err error) {
+func (s *Service) initRoleToken(ctx context.Context) {
 	db := s.storage.GetDB().(*gorm.DB)
 	result := make([]*psm.RoleToken, 0)
-	err = db.
+	err := db.
 		Model(&model.Character{}).
 		Select(" role_id, token").
 		Scan(&result).
 		Error
 	if err != nil {
 		s.logger.Errorf("error getting all bnet ids: %v", err)
-		return err
+		return
 	}
 
 	go db.CreateInBatches(result, 1000) // store the role token to database
@@ -702,40 +711,139 @@ func (s *Service) initRoleToken(ctx context.Context) (err error) {
 			) // store the role token to database
 	}
 	s.logger.Infof("init role token done, %d records", len(result))
-	return nil
+	return
 }
-func (s *Service) initTopRating(ctx context.Context) (err error) {
+
+func syncNewTopRatings(db *gorm.DB) (int, error) {
+	var count int64
+
+	// 使用事务确保操作原子性
+	err := db.Transaction(func(tx *gorm.DB) error {
+		// 创建临时表存储需要同步的数据
+		if err := tx.Exec(`
+            CREATE TEMPORARY TABLE temp_new_top_ratings AS
+            SELECT b_net_id, MAX(rating) AS max_rating
+            FROM characters
+            WHERE b_net_id NOT IN (SELECT b_net_id FROM top_ratings)
+            GROUP BY b_net_id
+        `).Error; err != nil {
+			return err
+		}
+		// 获取临时表中的记录数
+		if err := tx.Raw("SELECT COUNT(*) FROM temp_new_top_ratings").Scan(&count).Error; err != nil {
+			return err
+		}
+		// 如果有新记录，插入到目标表
+		if count > 0 {
+			if err := tx.Exec(`
+                INSERT INTO top_ratings (b_net_id, rating, created_at, updated_at)
+                SELECT b_net_id, max_rating, NOW(), NOW()
+                FROM temp_new_top_ratings
+            `).Error; err != nil {
+				return err
+			}
+		}
+		// 删除临时表
+		return tx.Exec("DROP TEMPORARY TABLE IF EXISTS temp_new_top_ratings").Error
+	})
+	if err != nil {
+		return 0, fmt.Errorf("同步失败: %v", err)
+	}
+	return int(count), nil
+}
+
+func (s *Service) initTopRating(ctx context.Context) {
+
 	result := make([]*psm.TopRating, 0)
 	db := s.storage.GetDB().(*gorm.DB)
-	err = db.
+	var count int64
+	db.Model(psm.TopRating{}).Count(&count)
+	var bnetCount int64
+	db.Model(&model.Character{}).Distinct("b_net_id").Count(&bnetCount) // count the bnet id
+	if count == 0 || count != bnetCount {
+		cnt, _ := syncNewTopRatings(db)
+		s.logger.Infof("sync %d new top ratings from characters to top_ratings", cnt)
+	}
+	s.logger.Infof("init top rating from database, %d records in top_ratings", count)
+	db.Model(psm.TopRating{}).Find(&result) // get all top ratings from database
+	s.logger.Infof("found %d top ratings in database", len(result))
+	for _, c := range result {
+		if err := s.storage.FlushCache(ctx, c.Key(), c, global.TopRatingCacheTime); err != nil {
+			s.logger.Errorf("error storing top rating: %v", err)
+		}
+	}
+	return
+	err := db.
 		Model(&model.Character{}).
 		Select("b_net_id ,MAX(rating) AS max_rating").
 		Group("b_net_id").
-		//Limit(1000). // limit to 1000 records to avoid too many data
-		//Offset(0).
 		Scan(&result).
 		Error
 	if err != nil {
 		s.logger.Errorf("error getting all bnet ids: %v", err)
-		return err
+		return
 	}
 
 	go db.CreateInBatches(result, 1000) // store the top rating to database
 
 	{ // batch sync to storage
-		temp := make([]any, 0, len(result))
+		//temp := make([]any, 0, len(result))
+		//for _, c := range result {
+		//	temp = append(temp, c)
+		//}
+		//s.storage.
+		//	BatchSet(
+		//		context.Background(),
+		//		temp,
+		//		global.TopRatingCacheTime,
+		//	) // store the top rating to database
+
 		for _, c := range result {
-			temp = append(temp, c)
+			if err = s.storage.FlushCache(ctx, c.Key(), c, global.TopRatingCacheTime); err != nil {
+				s.logger.Errorf("error storing top rating: %v", err)
+			}
 		}
-		s.storage.
-			BatchSet(
-				context.Background(),
-				temp,
-				global.TopRatingCacheTime,
-			) // store the top rating to database
 	}
 	s.logger.Infof("init top rating done, %d records", len(result))
 	/*db.CreateInBatches(result, 1000)
 	s.logger.Infof("init top rating done, %d records", len(result))*/
-	return nil
+	return
+}
+
+func (s *Service) loadPlayerSummaryIntoRedisAndMem() {
+	s.logger.Info("load player summary into redis and mem")
+	db := s.storage.GetDB().(*gorm.DB)
+	var cache []*model.Character
+	db.Model(&model.Character{}).Where("level = 80 and allow = 1").Find(&cache)
+	s.logger.Infof("found %d characters in db to load into redis and mem", len(cache))
+
+	cacheDTO := func(c *model.Character) { //write all mysql's data to redis and mem
+		var dtoKey strings.Builder
+		dtoKey.WriteString("dto:")
+		dtoKey.WriteString(c.Name)
+		dtoKey.WriteString("-")
+		dtoKey.WriteString(c.Realm)
+		dto := s.buildPlayerDTO(context.Background(), c) // build the dto from character
+		if dto == nil {
+			s.logger.Warnf("failed to build dto for %s-%s", c.Name, c.Realm)
+			return
+		}
+		buf, err := sonic.Marshal(dto)
+		if err != nil {
+			s.logger.Warnf("failed to marshal dto for %s-%s: %v", c.Name, c.Realm, err)
+			return // skip this dto if marshal failed
+		} // marshal the dto to json, this is a must for cache
+
+		if err := s.storage.FlushCache(context.Background(), dtoKey.String(), buf, global.DTOCacheTime); err != nil {
+			s.logger.Warnf("failed to store dto for %s-%s: %v", c.Name, c.Realm, err)
+		}
+
+	}
+
+	for _, c := range cache {
+		cacheDTO(c)
+		s.storage.FlushCache(context.Background(), c.Key(), c, global.UserCacheTime) // store the object to cache
+	}
+	s.logger.Info("load player summary into redis and mem done")
+	return
 }

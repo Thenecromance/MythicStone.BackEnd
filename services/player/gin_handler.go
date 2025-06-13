@@ -52,7 +52,6 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 	buf, _ := sonic.Marshal(sum)
 	go func() {
 		_ = s.storage.Set(ctx, key, buf, global.UserCacheTime)
-
 	}()
 
 	ctx.JSON(200, sum)
