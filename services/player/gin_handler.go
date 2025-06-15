@@ -48,8 +48,15 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 	total.Add(1)
 	name, realm := s.parseParams(ctx)
 	s.logger.Debugf("getPlayer: %s %s", name, realm)
+	state := s.getRoleState(name, realm)
+	if state == psm.NotAllowed ||
+		state == psm.NotExists {
+		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		return
+	}
 
 	key := fmt.Sprintf("dto:%s-%s", name, realm)
+
 	//get from cache first, if it exists, just directly response the json data
 	if value, ok := s.playerDTOPool.Get(key); ok {
 		cnt.Add(1)
@@ -84,7 +91,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 		return
 	}
 
-	state := s.getRoleState(name, realm)
+	state = s.getRoleState(name, realm)
 
 	if state == psm.Updating {
 		ctx.JSON(503, gin.H{"error": "Player is updating, please try again later"})
@@ -121,6 +128,12 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 
 func (s *Service) getEquipment(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
+	state := s.getRoleState(name, realm)
+	if state == psm.NotAllowed ||
+		state == psm.NotExists {
+		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		return
+	}
 
 	equip := s.Equipment(ctx, name, realm)
 
@@ -133,7 +146,12 @@ func (s *Service) getEquipment(ctx *gin.Context) {
 
 func (s *Service) getStatics(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-
+	state := s.getRoleState(name, realm)
+	if state == psm.NotAllowed ||
+		state == psm.NotExists {
+		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		return
+	}
 	statics := s.Statics(ctx, name, realm)
 
 	// Implement the logic to get player information
@@ -146,6 +164,12 @@ func (s *Service) getStatics(ctx *gin.Context) {
 
 func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
+	state := s.getRoleState(name, realm)
+	if state == psm.NotAllowed ||
+		state == psm.NotExists {
+		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		return
+	}
 
 	if raw, ok := s.dungeonDTOPool.Get(fmt.Sprintf("%s-%s", name, realm)); ok {
 		rawData, err := helper.Decompress(raw.compressed)
@@ -168,16 +192,24 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 
 	// Implement the logic to get player information
 	ctx.Data(200, "application/json", raw)
+	if s.getRoleState(name, realm) != psm.NeedToUpdate {
+		compressed, _ := helper.Compress(raw)
+		s.dungeonDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
+			compressed: compressed,
+			updatedAt:  time.Now().UnixMilli(),
+		}, 0, 1*time.Hour)
+	}
 
-	compressed, _ := helper.Compress(raw)
-	s.dungeonDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
-		compressed: compressed,
-		updatedAt:  time.Now().UnixMilli(),
-	}, 0, 1*time.Hour)
 }
 
 func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
+	state := s.getRoleState(name, realm)
+	if state == psm.NotAllowed ||
+		state == psm.NotExists {
+		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		return
+	}
 
 	if raw, ok := s.periodDTOPool.Get(fmt.Sprintf("%s-%s", name, realm)); ok {
 		rawData, err := helper.Decompress(raw.compressed)
@@ -199,9 +231,11 @@ func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	raw, _ := sonic.Marshal(dtos)
 	// Implement the logic to get player information
 	ctx.Data(200, "application/json", raw)
-	compressed, _ := helper.Compress(raw)
-	s.periodDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
-		compressed: compressed,
-		updatedAt:  time.Now().UnixMilli(),
-	}, 0, 1*time.Hour)
+	if s.getRoleState(name, realm) != psm.NeedToUpdate {
+		compressed, _ := helper.Compress(raw)
+		s.periodDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
+			compressed: compressed,
+			updatedAt:  time.Now().UnixMilli(),
+		}, 0, 1*time.Hour)
+	}
 }

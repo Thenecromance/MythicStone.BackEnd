@@ -511,7 +511,6 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 				//s.storage.Set(ctx, "", &history, global.UserCacheTime)
 
 			}
-
 			if len(bestDungeons) != 0 {
 				db.
 					Clauses(clause.OnConflict{UpdateAll: true}).
@@ -551,6 +550,9 @@ func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) 
 	if len(periodDungeons) == 0 {
 		s.logger.Debug("empty best dungeons from db, try to get from api")
 		d, _ := s.api.Period(ctx, token)
+		if d == nil || len(d.CurrentPeriod.BestRuns) == 0 {
+			return periodDungeons // no dungeons found, just return empty
+		}
 
 		for _, dungeon := range d.CurrentPeriod.BestRuns {
 			history := model.DungeonPeriodHistory{
