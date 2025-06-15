@@ -2,6 +2,8 @@ package storage
 
 import (
 	"MythicStone/global"
+	"fmt"
+
 	"MythicStone/modules/cache/compressor"
 	"MythicStone/modules/database"
 	factory "MythicStone/modules/factories"
@@ -42,4 +44,5 @@ func FxNew(p Params) (Result, error) {
 
 func Invoker(s Storage) {
 
+	fmt.Println("storage init")
 }

@@ -4,27 +4,27 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/enum/contextTag"
 	"MythicStone/global"
+	"MythicStone/helper"
 	"MythicStone/models/game_models"
 	"MythicStone/models/model"
-	"MythicStone/modules/cache/compressor"
-	mem_cache "MythicStone/modules/cache/local"
-	redis_cache "MythicStone/modules/cache/redis"
-	"MythicStone/modules/database"
+	"MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
 	psm "MythicStone/services/player/model"
+	"MythicStone/services/top_rating"
 	"context"
 	"fmt"
 	"github.com/bytedance/sonic"
+	"github.com/dgraph-io/ristretto/v2"
 	"gorm.io/gorm/clause"
 	"net/url"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"gorm.io/gorm"
@@ -34,17 +34,13 @@ type Service struct {
 	logger    Interface.Logger
 	api       *cnModule.Module
 	converter *converterservice.Service
-	//storage   storage.Storage
-	event  *Events.Module
-	period *periodservice.Service
+	storage   storage.Storage
+	event     *Events.Module
+	period    *periodservice.Service
 
-	mem      *mem_cache.MemoryCache
-	redis    *redis_cache.RedisCache
-	db       database.Persistence
-	encoding compressor.Compressor
+	topRating *top_rating.Service
 
-	batches chan *model.Character
-	running atomic.Bool
+	playerDTOPool *ristretto.Cache[string, CompressedDTO]
 }
 
 // requestPlayerSummary retrieves player summary information from the API.
@@ -199,7 +195,7 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 // Returns:
 //   - bool: true if an update is needed, false otherwise.
 func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
-
+	return false
 	// check if the summary need to be updated
 	if po.Updated == 0 {
 		s.logger.Debugf("%s-%s not found in cache", po.Name, po.Realm)
@@ -220,25 +216,25 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 func (s *Service) updateTopRating(ctx context.Context, po *model.Character) {
 	// update the top rating in storage
 	if po.BNetId == 0 || po.Rating == 0 {
-		s.logger.Warnf("bnet id or rating is empty for %s-%s", po.Name, po.Realm)
 		return
 	}
-	topRating := &psm.TopRating{
-		BNetID: po.BNetId,
-	}
+	_ = s.topRating.GetTopRating(po.BNetId, po.Rating) // get the top rating from storage
+	//topRating := &psm.TopRating{
+	//	BNetID: po.BNetId,
+	//}
 	//s.storage.Get(ctx, topRating.Key(), topRating) // get the top rating from storage
-	//s.getDataByKey(topRating.Key(), topRating) // get the top rating from storage
-	s.getFromRedis(topRating.Key(), topRating) // get the top rating from redis
-
-	if topRating.MaxRating < po.Rating { // if the top rating is lower than the current role's rating, we need to update it
-		topRating.MaxRating = po.Rating                                     // update the top rating
-		s.setToRedis(topRating.Key(), topRating, global.TopRatingCacheTime) // store the top rating to redis
-	}
+	//if topRating.MaxRating < po.Rating {           // if the top rating is lower than the current role's rating, we need to update it
+	//	topRating.MaxRating = po.Rating // update the top rating
+	//	if err := s.storage.Set(ctx, topRating.Key(), topRating, global.TopRatingCacheTime); err != nil {
+	//		s.logger.Errorf("error storing top rating: %v", err)
+	//	} else {
+	//		s.logger.Debugf("updated top rating for %s-%s to %f", po.Name, po.Realm, po.Rating)
+	//	}
+	//}
 }
 func (s *Service) updateRoleToken(ctx context.Context, po *model.Character) {
 	// update the role token in storage
 	if po.RoleId == 0 || po.Token == "" {
-		s.logger.Warnf("role id or token is empty for %s-%s", po.Name, po.Realm)
 		return
 	}
 	roleToken := &psm.RoleToken{
@@ -246,12 +242,14 @@ func (s *Service) updateRoleToken(ctx context.Context, po *model.Character) {
 		Realm:  po.Realm,
 		RoleID: po.RoleId,
 	}
-	//s.storage.Get(ctx, roleToken.Key(), roleToken) // get the role token from storage
-	s.getFromRedis(roleToken.Key(), roleToken) // get the role token from redis
-
-	if roleToken.Token == "" { // if the role token is not found, we need to update it
-		roleToken.Token = po.Token                                          // update the role token
-		s.setToRedis(roleToken.Key(), roleToken, global.RoleTokenCacheTime) // store the role token to redis
+	s.storage.Get(ctx, roleToken.Key(), roleToken) // get the role token from storage
+	if roleToken.Token == "" {                     // if the role token is not found, we need to update it
+		roleToken.Token = po.Token // update the role token
+		if err := s.storage.Set(ctx, roleToken.Key(), roleToken, global.RoleTokenCacheTime); err != nil {
+			s.logger.Errorf("error storing role token: %v", err)
+		} else {
+			s.logger.Debugf("updated role token for %s-%s to %s", po.Name, po.Realm, po.Token)
+		}
 	}
 }
 
@@ -273,11 +271,12 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	{
 		po = func(name, realm string) (target *model.Character) {
 			target = &model.Character{}
+			slug := s.converter.ServerNameToSlug(realm)
 			target.Name = name
-			target.Realm = s.converter.ServerNameToSlug(realm)
+			target.Realm = slug
 			// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
-			//err := s.storage.Get(ctx, target.Key(), target)
-			err := s.getDataByKey(target.Key(), target) // try to load from redis first then sql
+			err := s.storage.Get(ctx, target.Key(), target)
+
 			/*	db := s.storage.GetDB().(*gorm.DB)
 				db.Model(target).Where("name = ? AND realm = ?", name, slug).First(target)*/
 
@@ -298,7 +297,6 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 	if po == nil { // player's data not found in local
 		s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
-
 		po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
 		if po == nil {                                // player not found
 			s.logger.Debugf("%s-%s not found", name, realm)
@@ -312,12 +310,8 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		// store the object to local storage
 		go func() {
-			/*if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
+			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
-			}*/
-			if err := s.setDataByKey(po.Key(), po, global.TopRatingCacheTime); err != nil {
-				s.logger.Errorf("error storing object: %v", err)
-				return
 			}
 
 			s.updateTopRating(ctx, po) // update the top rating if the player is new or has a new role
@@ -326,38 +320,24 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}()
 
 	} else if s.summaryNeedToUpdate(po) { // data need to be updated
-		if po.Allow == false { // if the player is not allowed, we don't need to update it
-			s.setToRedis(po.Key(), po, global.TopRatingCacheTime) // store the player to memory cache
-			return
-		}
-		//todo: maybe flush the cache can be move to other place
-		_ = s.deleteDataByKey(po.Key())
 
+		//todo: maybe flush the cache can be move to other place
+		s.storage.Delete(ctx, po.Key()) // delete the old data first
 		s.logger.Debugf("%s-%s found in local storage, but need to update", po.Name, po.Realm)
 		// data exists in local storage, check role need to update or not
 		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
 
 		// update the new data to local storage
 		go func() {
-			//if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
-			//	s.logger.Errorf("error storing object: %v", err)
-			//}
-
-			if err := s.setDataByKey(po.Key(), po, global.TopRatingCacheTime); err != nil {
+			if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
 				s.logger.Errorf("error storing object: %v", err)
-				return
 			}
 
 			s.updateTopRating(ctx, po) // update the top rating if the player is new or has a new role
 			s.updateRoleToken(ctx, po) // update the role token if the player is new or has a new role
 		}()
 	} else { // flush data to cache but not update in database
-		go func() {
-			if err := s.setDataByKey(po.Key(), po, global.TopRatingCacheTime); err != nil {
-				s.logger.Errorf("error storing object: %v", err)
-				return
-			}
-		}()
+		go s.storage.FlushCache(ctx, po.Key(), po, global.UserCacheTime) // store the object to cache
 	}
 
 	return po
@@ -379,21 +359,12 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 	dto.Spec = s.converter.SpecIdToName(po.Spec)
 	dto.Race = s.converter.RaceIdToName(po.Race)
 
-	target := psm.TopRating{
+	/*target := psm.TopRating{
 		BNetID: po.BNetId, // search required
 	}
-	//s.storage.Get(ctx, target.Key(), &target) // get the top rating from storage
-	s.getFromRedis(target.Key(), &target) // get the top rating from redis
+	s.storage.Get(ctx, target.Key(), &target) // get the top rating from storage*/
 
-	//dto.TopRating = target.MaxRating // set the top rating
-	if dto.Rating > target.MaxRating { // if the current role's rating is higher than the top rati
-		target.MaxRating = dto.Rating // ng, update it
-		//s.storage.Set(ctx, target.Key(), &target, global.TopRatingCacheTime) // update the top rating
-		s.setToRedis(target.Key(), &target, global.TopRatingCacheTime) // update the top rating in redis
-	} else {
-		dto.TopRating = target.MaxRating // set the top rating
-	}
-
+	po.Rating = s.topRating.GetTopRating(po.BNetId, po.Rating) // get the top rating from storage
 	return
 }
 
@@ -403,6 +374,7 @@ func (s *Service) Player(ctx context.Context, name string, realm string) (summar
 		s.logger.Warn("name or realm is empty")
 		return
 	}
+
 	s.logger.Debugf("Request  %s-%s summary", name, realm)
 
 	realm = s.converter.ServerSlugToName(realm)
@@ -463,7 +435,7 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 
 	bestDungeons := make([]*model.BestDungeonHistory, 0, 10)
 
-	db := s.db.GetDB()
+	db := s.storage.GetDB().(*gorm.DB)
 	db.Where("role_id = ? ", po.RoleId).Find(&bestDungeons)
 
 	updateBestDungeon := func() {
@@ -551,7 +523,7 @@ func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) 
 	}
 	token := po.Token
 	periodDungeons := make([]*model.DungeonPeriodHistory, 0, 10)
-	db := s.db.GetDB()
+	db := s.storage.GetDB().(*gorm.DB)
 	db.Where("role_id = ? and period = ?", po.RoleId, s.period.Period()).Find(&periodDungeons)
 
 	if len(periodDungeons) == 0 {
@@ -651,38 +623,22 @@ func (s *Service) periodDungeonToDTO(
 }
 
 func (s *Service) onStart(ctx context.Context) error {
-	s.running.Store(true) // mark the service as running
+	s.storage.Migrate(model.Character{})
+	s.storage.Migrate(psm.RoleToken{})
+	s.storage.Migrate(model.BestDungeonHistory{})
+	s.storage.Migrate(model.DungeonPeriodHistory{})
 
-	s.db.GetDB().AutoMigrate(model.Character{},
-		psm.TopRating{},
-		psm.RoleToken{},
-		model.BestDungeonHistory{},
-		model.DungeonPeriodHistory{})
-
-	go s.batchWritePlayerPO()
 	// no more need local storage from here
 	//s.debugTestUri()
 	go func() {
 		s.logger.Info("Player service initializing....")
 		defer s.logger.Info("Player service initialized")
-		var wg sync.WaitGroup
-		wg.Add(2)
-		go func() {
-			defer wg.Done()
-			s.logger.Info("init role token from database")
-			s.initRoleToken(context.Background()) // init role token from database
-			s.logger.Info("init role token done")
-		}()
-		go func() {
-			defer wg.Done()
-			s.logger.Info("init top rating from database")
-			s.initTopRating(context.Background()) // init role token from database
-			s.logger.Info("init top rating done")
-		}()
-		wg.Wait()
-		s.logger.Info("start to load player summary into redis and mem")
-		s.loadPlayerSummaryIntoRedisAndMem() // load player summary into redis and mem
-		s.logger.Info("load player summary into redis and mem done")
+
+		s.logger.Info("init role token from database")
+		s.initRoleToken(context.Background()) // init role token from database
+		s.logger.Info("init role token done")
+
+		s.storeDTO()
 	}()
 
 	return nil
@@ -694,7 +650,7 @@ func (s *Service) debugTestUri() {
 		Realm string `gorm:"column:realm"`
 	}
 	dataList := make([]Data, 0, 1000)
-	s.db.GetDB().Model(model.Character{}).Select("name, realm").Limit(1000).Find(&dataList)
+	s.storage.GetDB().(*gorm.DB).Model(model.Character{}).Select("name, realm").Limit(1000).Find(&dataList)
 	s.logger.Infof("migrated %d characters", len(dataList))
 
 	var list string
@@ -710,11 +666,12 @@ func (s *Service) debugTestUri() {
 
 func (s *Service) onStop(ctx context.Context) error {
 	s.logger.Info("Player service stopped")
-	s.running.Store(false) // mark the service as stopped
+	s.logger.Infof("total triggered %d, cache hit %d", total.Load(), cnt.Load())
+
 	return nil
 }
 func (s *Service) initRoleToken(ctx context.Context) {
-	db := s.db.GetDB()
+	db := s.storage.GetDB().(*gorm.DB)
 	result := make([]*psm.RoleToken, 0)
 	err := db.
 		Model(&model.Character{}).
@@ -729,144 +686,24 @@ func (s *Service) initRoleToken(ctx context.Context) {
 	go db.CreateInBatches(result, 1000) // store the role token to database
 
 	{ // batch sync to storage
-
-		//temp := make([]any, 0, len(result))
-		//for _, c := range result {
-		//	temp = append(temp, c)
-		//}
-
-		//s.storage.
-		//	BatchSet(
-		//		context.Background(),
-		//		temp,
-		//		global.RoleTokenCacheTime,
-		//	) // store the role token to database
-
-		items := make(map[string][]byte, len(result)) // prepare a map to store the top ratings
+		temp := make([]any, 0, len(result))
 		for _, c := range result {
-			buf, err := s.encoding.Marshal(c)
-			if err != nil {
-				continue // skip this item if marshal failed
-			}
-			items[c.Key()] = buf
-			/*if err := s.setToRedis(c.Key(), c, global.TopRatingCacheTime); err != nil {
-				s.logger.Errorf("error storing top rating: %v", err)
-			}*/
-		} //Error 1040: Too many connections
-		s.redis.MSet(items, global.RoleTokenCacheTime) // store the top rating to redis
-
+			temp = append(temp, c)
+		}
+		s.storage.
+			BatchSet(
+				context.Background(),
+				temp,
+				global.RoleTokenCacheTime,
+			) // store the role token to database
 	}
 	s.logger.Infof("init role token done, %d records", len(result))
 	return
 }
 
-func syncNewTopRatings(db *gorm.DB) (int, error) {
-	var count int64
-
-	// 使用事务确保操作原子性
-	err := db.Transaction(func(tx *gorm.DB) error {
-		// 创建临时表存储需要同步的数据
-		if err := tx.Exec(`
-            CREATE TEMPORARY TABLE temp_new_top_ratings AS
-            SELECT b_net_id, MAX(rating) AS max_rating
-            FROM characters
-            WHERE b_net_id NOT IN (SELECT b_net_id FROM top_ratings)
-            GROUP BY b_net_id
-        `).Error; err != nil {
-			return err
-		}
-		// 获取临时表中的记录数
-		if err := tx.Raw("SELECT COUNT(*) FROM temp_new_top_ratings").Scan(&count).Error; err != nil {
-			return err
-		}
-		// 如果有新记录，插入到目标表
-		if count > 0 {
-			if err := tx.Exec(`
-                INSERT INTO top_ratings (b_net_id, rating, created_at, updated_at)
-                SELECT b_net_id, max_rating, NOW(), NOW()
-                FROM temp_new_top_ratings
-            `).Error; err != nil {
-				return err
-			}
-		}
-		// 删除临时表
-		return tx.Exec("DROP TEMPORARY TABLE IF EXISTS temp_new_top_ratings").Error
-	})
-	if err != nil {
-		return 0, fmt.Errorf("同步失败: %v", err)
-	}
-	return int(count), nil
-}
-
-func (s *Service) initTopRating(ctx context.Context) {
-
-	result := make([]*psm.TopRating, 0)
-	db := s.db.GetDB()
-	var count int64
-	db.Model(psm.TopRating{}).Count(&count)
-	var bnetCount int64
-	db.Model(&model.Character{}).Distinct("b_net_id").Count(&bnetCount) // count the bnet id
-	if count == 0 || count != bnetCount {
-		cnt, _ := syncNewTopRatings(db)
-		s.logger.Infof("sync %d new top ratings from characters to top_ratings", cnt)
-	}
-	s.logger.Infof("init top rating from database, %d records in top_ratings", count)
-	db.Model(psm.TopRating{}).Find(&result) // get all top ratings from database
-	s.logger.Debugf("found %d top ratings in database", len(result))
-
-	items := make(map[string][]byte, len(result)) // prepare a map to store the top ratings
-	for _, c := range result {
-		buf, err := s.encoding.Marshal(c)
-		if err != nil {
-			continue // skip this item if marshal failed
-		}
-		items[c.Key()] = buf
-		/*if err := s.setToRedis(c.Key(), c, global.TopRatingCacheTime); err != nil {
-			s.logger.Errorf("error storing top rating: %v", err)
-		}*/
-	} //Error 1040: Too many connections
-	s.redis.MSet(items, global.TopRatingCacheTime) // store the top rating to redis
-	return
-	//err := db.
-	//	Model(&model.Character{}).
-	//	Select("b_net_id ,MAX(rating) AS max_rating").
-	//	Group("b_net_id").
-	//	Scan(&result).
-	//	Error
-	//if err != nil {
-	//	s.logger.Errorf("error getting all bnet ids: %v", err)
-	//	return
-	//}
-	//
-	//go db.CreateInBatches(result, 1000) // store the top rating to database
-	//
-	//{ // batch sync to storage
-	//	//temp := make([]any, 0, len(result))
-	//	//for _, c := range result {
-	//	//	temp = append(temp, c)
-	//	//}
-	//	//s.storage.
-	//	//	BatchSet(
-	//	//		context.Background(),
-	//	//		temp,
-	//	//		global.TopRatingCacheTime,
-	//	//	) // store the top rating to database
-	//
-	//	for _, c := range result {
-	//		if err = s.storage.FlushCache(ctx, c.Key(), c, global.TopRatingCacheTime); err != nil {
-	//			s.logger.Errorf("error storing top rating: %v", err)
-	//		}
-	//	}
-	//}
-	//s.logger.Infof("init top rating done, %d records", len(result))
-	///*db.CreateInBatches(result, 1000)
-	//s.logger.Infof("init top rating done, %d records", len(result))*/
-	//return
-}
-
-func (s *Service) loadPlayerSummaryIntoRedisAndMem() {
+/*func (s *Service) loadPlayerSummaryIntoRedisAndMem() {
 	s.logger.Info("load player summary into redis and mem")
-	db := s.db.GetDB()
+	db := s.storage.GetDB().(*gorm.DB)
 	var cache []*model.Character
 	db.Model(&model.Character{}).Where("level = 80 and allow = 1").Find(&cache)
 	s.logger.Infof("found %d characters in db to load into redis and mem", len(cache))
@@ -888,28 +725,72 @@ func (s *Service) loadPlayerSummaryIntoRedisAndMem() {
 			return // skip this dto if marshal failed
 		} // marshal the dto to json, this is a must for cache
 
-		if err := s.setToMemory(dtoKey.String(), buf, global.DTOCacheTime); err != nil {
+		if err := s.storage.FlushCache(context.Background(), dtoKey.String(), buf, global.DTOCacheTime); err != nil {
 			s.logger.Warnf("failed to store dto for %s-%s: %v", c.Name, c.Realm, err)
 		}
+
 	}
 
-	s.logger.Info("start to cache")
 	for _, c := range cache {
 		cacheDTO(c)
-		//s.setToRedis(c.Key(), c, global.UserCacheTime) // store the object to cache
+		s.storage.FlushCache(context.Background(), c.Key(), c, global.UserCacheTime) // store the object to cache
 	}
-	items := make(map[string][]byte, len(cache)) // prepare a map to store the characters
-	for _, c := range cache {
-		buf, err := s.encoding.Marshal(c)
-		if err != nil {
-			s.logger.Warnf("failed to marshal character %s-%s: %v", c.Name, c.Realm, err)
-			continue // skip this item if marshal failed
-		}
-		items[c.Key()] = buf
-
-	}
-	s.redis.MSet(items, global.UserCacheTime)
-
 	s.logger.Info("load player summary into redis and mem done")
+	return
+}
+*/
+
+func (s *Service) storeDTO() {
+
+	s.logger.Info("load player summary into mem")
+	db := s.storage.GetDB().(*gorm.DB)
+	var cache []*model.Character
+	db.Model(&model.Character{}).Where("level = 80 and allow = 1").Find(&cache)
+	s.logger.Infof("found %d characters in db to load into mem", len(cache))
+	cacheDTO := func(c *model.Character) { //write all mysql's data to redis and mem
+		var dtoKey strings.Builder
+		dtoKey.WriteString("dto:")
+		dtoKey.WriteString(c.Name)
+		dtoKey.WriteString("-")
+		dtoKey.WriteString(c.Realm)
+		dto := s.buildPlayerDTO(context.Background(), c) // build the dto from character
+		if dto == nil {
+			s.logger.Warnf("failed to build dto for %s-%s", c.Name, c.Realm)
+			return
+		}
+		buf, err := sonic.Marshal(dto)
+		if err != nil {
+			s.logger.Warnf("failed to marshal dto for %s-%s: %v", c.Name, c.Realm, err)
+			return // skip this dto if marshal failed
+		} // marshal the dto to json, this is a must for cache
+
+		/*if err := s.storage.FlushCache(context.Background(), dtoKey.String(), buf, global.DTOCacheTime); err != nil {
+			s.logger.Warnf("failed to store dto for %s-%s: %v", c.Name, c.Realm, err)
+		}
+		*/
+		compressed, err := helper.Compress(buf) // compress the dto to save memory
+		if err != nil {
+			s.logger.Errorf("failed to compress dto for %s-%s: %v", c.Name, c.Realm, err)
+			return
+		}
+
+		s.playerDTOPool.Set(dtoKey.String(), CompressedDTO{
+			rawData:    string(buf),
+			compressed: compressed,
+			UpdatedAt:  c.Updated,
+		}, 0) // store the dto to cache
+	}
+
+	var memStatsBefore, memStatsAfter runtime.MemStats
+	runtime.ReadMemStats(&memStatsBefore)
+	for _, c := range cache {
+		cacheDTO(c)
+	}
+	runtime.ReadMemStats(&memStatsAfter)
+	used := memStatsAfter.Alloc - memStatsBefore.Alloc
+	s.logger.Infof("player dto key value map cost: %.2f MB\n", float64(used)/1024/1024)
+	fmt.Println("player dto key value map cost: ", float64(used)/1024/1024)
+	s.logger.Info("load player summary into redis and mem done")
+
 	return
 }

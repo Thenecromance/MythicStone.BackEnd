@@ -3,12 +3,14 @@
 package playerservice
 
 import (
-	"MythicStone/global"
+	"MythicStone/helper"
 	"MythicStone/models/model"
 	"fmt"
 	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
 	"net/url"
+	"sync/atomic"
+	"time"
 )
 
 type Player struct {
@@ -31,16 +33,33 @@ func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 	return player.Name, player.Realm
 }
 
+func isDataValid(UpdateAt int64) bool {
+	// 将毫秒时间戳转为 time.Time
+	t := time.UnixMilli(UpdateAt)
+	// 计算当前时间与目标时间的差值
+	return time.Since(t) > 8*time.Hour
+}
+
+var cnt atomic.Int64
+var total atomic.Int64
+
 func (s *Service) getPlayer(ctx *gin.Context) {
+	total.Add(1)
 	name, realm := s.parseParams(ctx)
 	s.logger.Debugf("getPlayer: %s %s", name, realm)
 
 	key := fmt.Sprintf("dto:%s-%s", name, realm)
-	var raw string
-	_ = s.getFromMemory(key, &raw) // Try to get the raw JSON from cache
+	if value, ok := s.playerDTOPool.Get(key); ok {
+		cnt.Add(1)
+		raw, err := helper.Decompress(value.compressed)
+		if err != nil {
+			return
+		}
+		ctx.Data(200, "application/json", raw)
 
-	if raw != "" { // if found, return it directly (no copy)
-		ctx.Data(200, "application/json", []byte(raw))
+		if isDataValid(value.UpdatedAt) {
+			// do update
+		}
 		return
 	}
 
@@ -49,10 +68,15 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 		ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
 		return
 	}
+
 	buf, _ := sonic.Marshal(sum)
-	go func() {
-		_ = s.setToMemory(key, buf, global.UserCacheTime)
-	}()
+	go func(buf []byte) {
+		compressed, _ := helper.Compress(buf)
+		s.playerDTOPool.Set(key, CompressedDTO{
+			compressed: compressed,
+			UpdatedAt:  time.Now().UnixMilli(),
+		}, 0)
+	}(buf)
 
 	ctx.JSON(200, sum)
 }

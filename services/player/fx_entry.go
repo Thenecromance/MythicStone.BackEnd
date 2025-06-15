@@ -5,17 +5,14 @@ package playerservice
 
 import (
 	"MythicStone/global"
-	"MythicStone/models/model"
-	mem_cache "MythicStone/modules/cache/local"
-	redis_cache "MythicStone/modules/cache/redis"
-	"MythicStone/modules/database"
-	"MythicStone/modules/encoding/MsgPackEncoding"
 	"MythicStone/modules/storage"
 	"MythicStone/modules/system/Events"
 	"MythicStone/modules/system/logger"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
+	"MythicStone/services/top_rating"
+	"github.com/dgraph-io/ristretto/v2"
 	"go.uber.org/fx"
 )
 
@@ -34,11 +31,7 @@ type Params struct {
 	Period  *periodservice.Service
 
 	Converter *converterservice.Service
-
-	Mem      *mem_cache.MemoryCache
-	Redis    *redis_cache.RedisCache
-	DB       database.Persistence
-	Encoding *MsgPackEncoding.MsgPackCompressor
+	TopRating *top_rating.Service
 }
 
 type Result struct {
@@ -48,20 +41,29 @@ type Result struct {
 
 func FxNew(p Params) (Result, error) {
 	s := &Service{
-		logger: logger.GetLoggerByName("PlayerService"),
-		//storage:   p.Storage,
+		logger:    logger.GetLoggerByName("PlayerService"),
+		storage:   p.Storage,
 		period:    p.Period,
 		api:       p.CnApi,
 		converter: p.Converter,
 		event:     p.Event,
 
-		mem:      p.Mem,
-		redis:    p.Redis,
-		db:       p.DB,
-		encoding: p.Encoding,
-
-		batches: make(chan *model.Character, 1000),
+		topRating: p.TopRating,
 	}
+	cache, err := ristretto.NewCache(&ristretto.Config[string, CompressedDTO]{
+		MaxCost:     350_000_000,
+		NumCounters: 1_000_000,
+		BufferItems: 64,
+		Cost: func(value CompressedDTO) int64 {
+			return int64(value.Length())
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	s.playerDTOPool = cache
+
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,
