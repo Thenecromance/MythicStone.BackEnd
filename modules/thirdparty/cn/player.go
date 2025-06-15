@@ -38,11 +38,21 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 
 	//----------------- data process -----------------
 	var response struct {
+		Code int                  `json:"code"`
 		Data *game_models.Summary `json:"data"`
 	}
 	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
+	}
+
+	if response.Code == 30004 {
+		return nil, ErrorResponseNotFound
+	} else if response.Code != 0 {
+		//20012 todo
+		err = ErrorResponseCodeNotZero
+		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+		return nil, err
 	}
 
 	summary = response.Data

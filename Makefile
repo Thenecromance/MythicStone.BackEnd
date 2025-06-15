@@ -13,7 +13,7 @@ init:
 	$(GOCMD) run $(DEVTAGS) ./app/. init
 
 server:
-	 GODEBUG=httpdebug=1 $(GOCMD) run $(DEVTAGS) ./app/. server
+	$(GOCMD) run $(DEVTAGS) ./app/. server
 
 build:
 	$(GOBUILD)  $(BUILDTAGS)  -o ./bin/server ./app/.

@@ -104,7 +104,7 @@ func (s *Service) Init() error {
 	runtime.ReadMemStats(&memStatsAfter)
 	used := memStatsAfter.Alloc - memStatsBefore.Alloc
 	s.logger.Infof("top rating key value map cost: %.2f MB\n", float64(used)/1024/1024)
-	fmt.Println("top rating dto key value map cost: ", float64(used)/1024/1024)
+	fmt.Printf("top rating key value map cost: %.2f MB\n", float64(used)/1024/1024)
 	return nil
 
 }

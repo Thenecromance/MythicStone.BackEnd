@@ -5,6 +5,7 @@ package playerservice
 import (
 	"MythicStone/helper"
 	"MythicStone/models/model"
+	psm "MythicStone/services/player/model"
 	"fmt"
 	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
@@ -49,6 +50,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 	s.logger.Debugf("getPlayer: %s %s", name, realm)
 
 	key := fmt.Sprintf("dto:%s-%s", name, realm)
+	//get from cache first, if it exists, just directly response the json data
 	if value, ok := s.playerDTOPool.Get(key); ok {
 		cnt.Add(1)
 		raw, err := helper.Decompress(value.compressed)
@@ -57,28 +59,64 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 		}
 		ctx.Data(200, "application/json", raw)
 
-		if isDataValid(value.UpdatedAt) {
+		if isDataValid(value.updatedAt) &&
+			s.getRoleState(name, realm) != psm.NotAllowed &&
+			s.getRoleState(name, realm) != psm.Updating {
+			// check if the data is valid,if it's already larger than 8 hours,then just let the system update it
+			// in this case, I can easily implement only when someone requests the player data, then the system will update it
 			// do update
+			go func() {
+				s.setRoleState(name, realm, psm.Updating)
+				dto := s.Player(ctx.Copy(), name, realm)
+				if dto == nil {
+					s.setRoleState(name, realm, psm.NotAllowed)
+					return
+				}
+				buf, _ := sonic.Marshal(dto)
+				compressed, _ := helper.Compress(buf)
+				s.playerDTOPool.Set(key, CompressedDTO{
+					compressed: compressed,
+					updatedAt:  time.Now().UnixMilli(),
+				}, 0)
+				s.setRoleState(name, realm, psm.Normal)
+			}()
 		}
 		return
 	}
 
-	sum := s.Player(ctx, name, realm)
-	if sum == nil {
-		ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
+	state := s.getRoleState(name, realm)
+
+	if state == psm.Updating {
+		ctx.JSON(503, gin.H{"error": "Player is updating, please try again later"})
+		return
+	} else if state == psm.NotAllowed {
+		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		return
+	} else if state == psm.Normal || state == psm.NotInDB {
+		s.setRoleState(name, realm, psm.Updating)     // set the state to updating
+		defer s.setRoleState(name, realm, psm.Normal) // reset the state after the request is done
+
+		sum := s.Player(ctx, name, realm)
+		if sum == nil {
+			ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
+			return
+		}
+
+		buf, _ := sonic.Marshal(sum)
+		go func(buf []byte) {
+			compressed, _ := helper.Compress(buf)
+			s.playerDTOPool.Set(key, CompressedDTO{
+				compressed: compressed,
+				updatedAt:  time.Now().UnixMilli(),
+			}, 0)
+		}(buf)
+
+		ctx.JSON(200, sum)
+
+	} else {
+		ctx.JSON(404, gin.H{"error": "Player not found"})
 		return
 	}
-
-	buf, _ := sonic.Marshal(sum)
-	go func(buf []byte) {
-		compressed, _ := helper.Compress(buf)
-		s.playerDTOPool.Set(key, CompressedDTO{
-			compressed: compressed,
-			UpdatedAt:  time.Now().UnixMilli(),
-		}, 0)
-	}(buf)
-
-	ctx.JSON(200, sum)
 }
 
 func (s *Service) getEquipment(ctx *gin.Context) {
