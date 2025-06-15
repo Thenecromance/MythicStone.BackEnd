@@ -159,7 +159,7 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *model.Character) {
 
 	summary, err := s.api.CharacterSummary(ctx, role.Name, role.Realm)
-	if err != nil {
+	if errors.Is(err, cnModule.ErrorRoleNotAllowed) {
 		s.logger.Errorf("error getting summary: %v", err)
 		s.setRoleState(role.Name, role.Realm, psm.NotAllowed) // mark the player not found
 		return
@@ -168,7 +168,7 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 		s.setRoleState(role.Name, role.Realm, psm.NotExists)
 		return
 	} else if errors.Is(err, cnModule.ErrorResponseCodeNotZero) {
-		s.setRoleState(role.Name, role.Realm, psm.Normal) // mark the player not allowed
+		s.setRoleState(role.Name, role.Realm, psm.NeedToUpdate) // mark the player not allowed
 		return
 	}
 
@@ -196,6 +196,7 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 		} else {
 			role.Rating = 0
 		}
+		s.setRoleState(role.Name, role.Realm, psm.Normal) // mark the player normal
 	} else {
 		s.setRoleState(role.Name, role.Realm, psm.NotAllowed) // mark the player not allowed
 	}
@@ -346,6 +347,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 			s.setRoleState(name, realm, psm.NotExists)
 			return nil // wrong data, don't need to be stored
 		}
+		s.setRoleState(name, realm, psm.Normal) // mark the player normal
 		// store the object to local storage
 		go storeToLocal()
 
@@ -459,7 +461,19 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 	db.Where("role_id = ? ", po.RoleId).Find(&bestDungeons)
 
 	updateBestDungeon := func() {
-		d, _ := s.api.KeyStone(ctx, token)
+		d, err := s.api.KeyStone(ctx, token)
+		if errors.Is(err, cnModule.ErrorRoleNotAllowed) {
+			s.logger.Errorf("error getting summary: %v", err)
+			s.setRoleState(name, realm, psm.NotAllowed) // mark the player not found
+			return
+		}
+		if errors.Is(err, cnModule.ErrorResponseNotFound) {
+			s.setRoleState(name, realm, psm.NotExists)
+			return
+		} else if errors.Is(err, cnModule.ErrorResponseCodeNotZero) {
+			s.setRoleState(name, realm, psm.NotAllowed) // mark the player not allowed
+			return
+		}
 		if d != nil && len(d.BestRuns) > 0 {
 			for _, dungeon := range d.BestRuns {
 				history := model.BestDungeonHistory{
@@ -508,6 +522,7 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 				}
 
 				bestDungeons = append(bestDungeons, &history)
+				s.setRoleState(name, realm, psm.Normal) // mark the player normal
 				//s.storage.Set(ctx, "", &history, global.UserCacheTime)
 
 			}
@@ -549,9 +564,23 @@ func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) 
 
 	if len(periodDungeons) == 0 {
 		s.logger.Debug("empty best dungeons from db, try to get from api")
-		d, _ := s.api.Period(ctx, token)
+		d, err := s.api.Period(ctx, token)
+
+		if errors.Is(err, cnModule.ErrorRoleNotAllowed) {
+			s.logger.Errorf("error getting summary: %v", err)
+			s.setRoleState(name, realm, psm.NotAllowed) // mark the player not found
+			return
+		} else if errors.Is(err, cnModule.ErrorResponseNotFound) {
+			s.setRoleState(name, realm, psm.NotExists)
+			return
+		} else if errors.Is(err, cnModule.ErrorResponseCodeNotZero) {
+			s.setRoleState(name, realm, psm.NotAllowed) // mark the player not allowed
+			return
+		}
+
 		if d == nil || len(d.CurrentPeriod.BestRuns) == 0 {
-			return periodDungeons // no dungeons found, just return empty
+			s.setRoleState(name, realm, psm.Normal) // mark the player normal
+			return periodDungeons                   // no dungeons found, just return empty
 		}
 
 		for _, dungeon := range d.CurrentPeriod.BestRuns {
@@ -569,6 +598,7 @@ func (s *Service) PlayerPeriodDungeons(ctx context.Context, name, realm string) 
 			// Process dungeon members
 
 			periodDungeons = append(periodDungeons, &history)
+			s.setRoleState(name, realm, psm.Normal) // mark the player normal
 			/*	s.storage.Set(ctx, "", &history, global.UserCacheTime)*/
 		}
 

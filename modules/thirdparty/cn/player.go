@@ -81,7 +81,17 @@ func (m *Module) Equipments(ctx context.Context, token string) (equipments *game
 
 	//----------------- data process -----------------
 	var response struct {
+		Code int                    `json:"code"`
 		Data *game_models.Equipment `json:"data"`
+	}
+
+	if response.Code == 30004 {
+		return nil, ErrorResponseNotFound
+	} else if response.Code != 0 {
+		//20012 todo
+		err = ErrorResponseCodeNotZero
+		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+		return nil, err
 	}
 	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -112,8 +122,22 @@ func (m *Module) Static(ctx context.Context, token string) (statics *game_models
 
 	//----------------- data process -----------------
 	var response struct {
+		Code int                     `json:"code"`
 		Data *game_models.Statistics `json:"data"`
 	}
+	if response.Code == 30004 {
+		return nil, ErrorResponseNotFound
+	} else if response.Code != 0 {
+		//20012 todo
+		err = ErrorResponseCodeNotZero
+		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+		return nil, err
+	}
+	if err = sonic.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
+	}
+
 	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
@@ -143,7 +167,20 @@ func (m *Module) Specialization(ctx context.Context, token string) (achievements
 	}
 	//----------------- data process -----------------
 	var response struct {
+		Code int                         `json:"code"`
 		Data *game_models.Specialization `json:"data"`
+	}
+	if response.Code == 30004 {
+		return nil, ErrorResponseNotFound
+	} else if response.Code != 0 {
+		//20012 todo
+		err = ErrorResponseCodeNotZero
+		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+		return nil, err
+	}
+	if err = sonic.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
 	}
 	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))

@@ -192,7 +192,9 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 
 	// Implement the logic to get player information
 	ctx.Data(200, "application/json", raw)
-	if s.getRoleState(name, realm) != psm.NeedToUpdate {
+
+	state = s.getRoleState(name, realm)
+	if state == psm.NotAllowed || state == psm.Normal {
 		compressed, _ := helper.Compress(raw)
 		s.dungeonDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
 			compressed: compressed,
@@ -231,7 +233,9 @@ func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	raw, _ := sonic.Marshal(dtos)
 	// Implement the logic to get player information
 	ctx.Data(200, "application/json", raw)
-	if s.getRoleState(name, realm) != psm.NeedToUpdate {
+
+	state = s.getRoleState(name, realm)
+	if state == psm.NotAllowed || state == psm.Normal {
 		compressed, _ := helper.Compress(raw)
 		s.periodDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
 			compressed: compressed,

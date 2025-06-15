@@ -30,7 +30,20 @@ func (m *Module) KeyStone(ctx context.Context, token string) (dungeons *game_mod
 
 	//----------------- data process -----------------
 	var response struct {
+		Code int                        `json:"code"`
 		Data *game_models.DungeonSeason `json:"data"`
+	}
+	if response.Code == 30004 {
+		return nil, ErrorResponseNotFound
+	} else if response.Code != 0 {
+		//20012 todo
+		err = ErrorResponseCodeNotZero
+		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+		return nil, err
+	}
+	if err = sonic.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
 	}
 	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
@@ -62,7 +75,20 @@ func (m *Module) Period(ctx context.Context, token string) (dungeons *game_model
 
 	//----------------- data process -----------------
 	var response struct {
+		Code int                        `json:"code"`
 		Data *game_models.PeriodDungeon `json:"data"`
+	}
+	if response.Code == 30004 {
+		return nil, ErrorResponseNotFound
+	} else if response.Code != 0 {
+		//20012 todo
+		err = ErrorResponseCodeNotZero
+		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+		return nil, err
+	}
+	if err = sonic.Unmarshal(buf, &response); err != nil {
+		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
+		return
 	}
 	if err = sonic.Unmarshal(buf, &response); err != nil {
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
