@@ -43,6 +43,9 @@ type Service struct {
 
 	playerDTOPool *ristretto.Cache[string, CompressedDTO]
 
+	dungeonDTOPool *ristretto.Cache[string, CompressedDTO]
+	periodDTOPool  *ristretto.Cache[string, CompressedDTO]
+
 	roleState sync.Map
 }
 
@@ -281,7 +284,10 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 	// try to get from cache first
 	// not found in memory, try to get from storage system
-	{
+	state := s.getRoleState(name, realm)
+	if state != psm.NeedToUpdate &&
+		state != psm.NotInDB &&
+		state != psm.NotExists { // 3 of these state must be updated from remote server , no matter it's need to update or not( need token)
 		po = func(name, realm string) (target *model.Character) {
 			target = &model.Character{}
 			slug := s.converter.ServerNameToSlug(realm)
@@ -512,6 +518,8 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 					//Select("duration", "level", "complete_time_stamp", "member1", "member2", "member3", "member4", "affix1", "affix2", "affix3", "rating").
 					Save(&bestDungeons) // save to database
 			}
+		} else {
+			s.setRoleState(name, realm, psm.NeedToUpdate)
 		}
 	}
 

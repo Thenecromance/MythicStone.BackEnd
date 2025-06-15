@@ -64,6 +64,32 @@ func FxNew(p Params) (Result, error) {
 
 	s.playerDTOPool = cache
 
+	dungeonCache, err := ristretto.NewCache(&ristretto.Config[string, CompressedDTO]{
+		NumCounters: 1e6,
+		MaxCost:     200_000, // 200MB（1 Cost ≈ 1 Byte）
+		BufferItems: 64,
+		Cost: func(value CompressedDTO) int64 {
+			return int64(value.Length())
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	s.dungeonDTOPool = dungeonCache
+	periodCache, err := ristretto.NewCache(&ristretto.Config[string, CompressedDTO]{
+		NumCounters: 1e6,
+		MaxCost:     200_000, // 200MB（1 Cost ≈ 1 Byte）
+		BufferItems: 64,
+		Cost: func(value CompressedDTO) int64 {
+			return int64(value.Length())
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+	s.periodDTOPool = periodCache
+
 	p.Lc.Append(fx.Hook{
 		OnStart: s.onStart,
 		OnStop:  s.onStop,

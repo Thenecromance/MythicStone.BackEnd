@@ -147,6 +147,16 @@ func (s *Service) getStatics(ctx *gin.Context) {
 func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 
+	if raw, ok := s.dungeonDTOPool.Get(fmt.Sprintf("%s-%s", name, realm)); ok {
+		rawData, err := helper.Decompress(raw.compressed)
+		if err != nil {
+			ctx.JSON(500, gin.H{"error": "Failed to decompress data"})
+			return
+		}
+		ctx.Data(200, "application/json", rawData)
+		return
+	}
+
 	bestDungeons := s.PlayerBestDungeons(ctx, name, realm)
 
 	dtos := make([]*model.BestDungeonHistoryDTO, 0, len(bestDungeons))
@@ -154,12 +164,30 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 		dtos = append(dtos, s.dungeonHistoryToDTO(ctx, dungeon))
 	}
 
+	raw, _ := sonic.Marshal(dtos)
+
 	// Implement the logic to get player information
-	ctx.JSON(200, dtos)
+	ctx.Data(200, "application/json", raw)
+
+	compressed, _ := helper.Compress(raw)
+	s.dungeonDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
+		compressed: compressed,
+		updatedAt:  time.Now().UnixMilli(),
+	}, 0, 1*time.Hour)
 }
 
 func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
+
+	if raw, ok := s.periodDTOPool.Get(fmt.Sprintf("%s-%s", name, realm)); ok {
+		rawData, err := helper.Decompress(raw.compressed)
+		if err != nil {
+			ctx.JSON(500, gin.H{"error": "Failed to decompress data"})
+			return
+		}
+		ctx.Data(200, "application/json", rawData)
+		return
+	}
 
 	periodDungeons := s.PlayerPeriodDungeons(ctx, name, realm)
 
@@ -168,6 +196,12 @@ func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 		dtos = append(dtos, s.periodDungeonToDTO(ctx, dungeon))
 	}
 
+	raw, _ := sonic.Marshal(dtos)
 	// Implement the logic to get player information
-	ctx.JSON(200, dtos)
+	ctx.Data(200, "application/json", raw)
+	compressed, _ := helper.Compress(raw)
+	s.periodDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
+		compressed: compressed,
+		updatedAt:  time.Now().UnixMilli(),
+	}, 0, 1*time.Hour)
 }
