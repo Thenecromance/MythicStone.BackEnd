@@ -11,7 +11,6 @@ type PercentileRating struct {
 	Percentile    string  `json:"percentile"`
 	Rating        float64 `json:"rating"`
 	KeystoneLevel int     `json:"-"`
-	PlayerCount   int     `json:"playerCount"`
 	Color         string  `json:"color"`
 	//Icon          string  `json:"icon"` // Assuming icon is a string URL or identifier
 }

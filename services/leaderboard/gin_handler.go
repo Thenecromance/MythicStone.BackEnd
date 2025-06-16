@@ -48,14 +48,10 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 				Percentile:    fmt.Sprintf("前%.1f%%", p),
 				Rating:        rating,
 				KeystoneLevel: -1,
-				PlayerCount:   int(float64(s.count) / p), // 这里可以根据需要设置具体的玩家数量
-				Color:         color[i],                  // 这里可以根据需要设置具体的颜色
+				Color:         color[i],
 			}
 
 		}
-		/*	players, err := s.getTopPlayers(c.Request.Context(), 10)
-			leader.TopPlayers = players
-			players[0].ToDTO()*/
 	}
 
 	c.JSON(200, s.cache)

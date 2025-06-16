@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/ratelimit"
 	"net/http"
 )
 
@@ -19,6 +20,7 @@ type Engine struct {
 	api           *gin.RouterGroup
 	srv           *http.Server
 	logger        Interface.Logger
+	rate_limit    ratelimit.Limiter
 }
 
 func (e *Engine) Run() {

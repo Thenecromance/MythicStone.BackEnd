@@ -171,6 +171,16 @@ func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *mode
 		s.setRoleState(role.Name, role.Realm, psm.NeedToUpdate) // mark the player not allowed
 		return
 	}
+	if summary == nil {
+		s.logger.Warnf("summary is nil for %s-%s", role.Name, role.Realm)
+		s.setRoleState(role.Name, role.Realm, psm.NotAllowed)
+		return
+	}
+	if summary.Allow == false {
+		s.logger.Warnf("character summary is nil for %s-%s", role.Name, role.Realm)
+		s.setRoleState(role.Name, role.Realm, psm.NotAllowed)
+		return
+	}
 
 	role.Name = summary.CharacterSummary.Name
 	role.Realm = summary.CharacterSummary.Realm.Slug
