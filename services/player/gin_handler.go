@@ -170,8 +170,9 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
 		return
 	}
-
-	if raw, ok := s.dungeonDTOPool.Get(fmt.Sprintf("%s-%s", name, realm)); ok {
+	key :=
+		fmt.Sprintf("%s-%s", name, realm)
+	if raw, ok := s.dungeonDTOPool.Get(key); ok {
 		rawData, err := helper.Decompress(raw.compressed)
 		if err != nil {
 			ctx.JSON(500, gin.H{"error": "Failed to decompress data"})
@@ -196,7 +197,7 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	state = s.getRoleState(name, realm)
 	if state == psm.NotAllowed || state == psm.Normal {
 		compressed, _ := helper.Compress(raw)
-		s.dungeonDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{
+		s.dungeonDTOPool.SetWithTTL(key, CompressedDTO{
 			compressed: compressed,
 			updatedAt:  time.Now().UnixMilli(),
 		}, 0, 1*time.Hour)

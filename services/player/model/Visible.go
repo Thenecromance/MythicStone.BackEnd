@@ -8,3 +8,4 @@ const (
 	NotInDB      // means this player is not exist in the remote server, so this player will not be update anymore
 	NotExists    // means this player is checked not exists, so this player will not be update anymore
 )
+

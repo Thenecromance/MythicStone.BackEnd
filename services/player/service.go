@@ -232,7 +232,7 @@ func (s *Service) summaryNeedToUpdate(po *model.Character) bool {
 
 func (s *Service) updateTopRating(ctx context.Context, po *model.Character) {
 	// update the top rating in storage
-	if po.BNetId == 0 || po.Rating == 0 {
+	if po.BNetId == 0 {
 		return
 	}
 	_ = s.topRating.GetTopRating(po.BNetId, po.Rating) // get the top rating from storage
@@ -285,7 +285,9 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 	// try to get from cache first
 	// not found in memory, try to get from storage system
+
 	state := s.getRoleState(name, realm)
+	s.logger.Infof("%s-%s state is :%s", name, realm, s.stateToString(state))
 	if state != psm.NeedToUpdate &&
 		state != psm.NotInDB &&
 		state != psm.NotExists { // 3 of these state must be updated from remote server , no matter it's need to update or not( need token)
@@ -386,7 +388,7 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 	}
 	s.storage.Get(ctx, target.Key(), &target) // get the top rating from storage*/
 
-	po.Rating = s.topRating.GetTopRating(po.BNetId, po.Rating) // get the top rating from storage
+	dto.TopRating = s.topRating.GetTopRating(po.BNetId, po.Rating) // get the top rating from storage
 	return
 }
 
@@ -474,6 +476,9 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 			s.setRoleState(name, realm, psm.NotAllowed) // mark the player not allowed
 			return
 		}
+
+		s.setRoleState(name, realm, psm.Normal)
+
 		if d != nil && len(d.BestRuns) > 0 {
 			for _, dungeon := range d.BestRuns {
 				history := model.BestDungeonHistory{
@@ -532,8 +537,6 @@ func (s *Service) PlayerBestDungeons(ctx context.Context, name string, realm str
 					//Select("duration", "level", "complete_time_stamp", "member1", "member2", "member3", "member4", "affix1", "affix2", "affix3", "rating").
 					Save(&bestDungeons) // save to database
 			}
-		} else {
-			s.setRoleState(name, realm, psm.NeedToUpdate)
 		}
 	}
 
@@ -808,6 +811,24 @@ func (s *Service) getRoleState(name, realm string) (state int) {
 	}
 	s.logger.Debugf("get role state for %s-%s: %d", name, realm, state)
 	return
+}
+func (s *Service) stateToString(state int) string {
+	switch state {
+	case psm.Normal:
+		return "normal"
+	case psm.NotExists:
+		return "not exists"
+	case psm.NotAllowed:
+		return "not allowed"
+	case psm.NeedToUpdate:
+		return "need to update"
+	case psm.Updating:
+		return "updating"
+	case psm.NotInDB:
+		return "not in db"
+	default:
+		return "unknown"
+	}
 }
 
 func (s *Service) storeDTO() {
