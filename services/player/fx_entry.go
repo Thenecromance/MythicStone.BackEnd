@@ -11,6 +11,7 @@ import (
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
 	periodservice "MythicStone/services/period"
+	"MythicStone/services/state_machine"
 	"MythicStone/services/top_rating"
 	"github.com/dgraph-io/ristretto/v2"
 	"go.uber.org/fx"
@@ -32,6 +33,7 @@ type Params struct {
 
 	Converter *converterservice.Service
 	TopRating *top_rating.Service
+	STM       *state_machine.Service
 }
 
 type Result struct {
@@ -49,6 +51,7 @@ func FxNew(p Params) (Result, error) {
 		event:     p.Event,
 
 		topRating: p.TopRating,
+		stm:       p.STM,
 	}
 	cache, err := ristretto.NewCache(&ristretto.Config[string, CompressedDTO]{
 		MaxCost:     350_000_000,

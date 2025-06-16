@@ -40,7 +40,7 @@ func (rc *RatedClient) Do(ctx context.Context, req *http.Request) (*http.Respons
 		logger.GetLoggerByName("RatedClient").Errorf("Rate limit exceeded: %v", err)
 		return nil, err
 	}
-	logger.GetLoggerByName("RatedClient").Debugf("Sending request to %s with agent %s", req.URL.String(), rc.agent)
+	logger.GetLoggerByName("RatedClient").Debugf("making request to %s", req.URL.String())
 	req.Header.Set("User-Agent", rc.agent)
 	// Perform the HTTP request.
 

@@ -4,16 +4,15 @@
 package mem_cache
 
 import (
-	"MythicStone/global"
 	factory "MythicStone/modules/factories"
 
 	"go.uber.org/fx"
 )
 
 func init() {
-	global.Providers = append(global.Providers,
+	/*	global.Providers = append(global.Providers,
 		fx.Provide(FxNew))
-	global.Invokers = append(global.Invokers, fx.Invoke(Invoke))
+	global.Invokers = append(global.Invokers, fx.Invoke(Invoke))*/
 }
 
 type Params struct {

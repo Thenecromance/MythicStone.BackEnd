@@ -441,7 +441,7 @@ func (s *Service) ServerNameToSlug(name string) string {
 		}
 	}
 	s.logger.Warnf("server name %s not found in the list", name)
-	return name
+	return ""
 }
 
 // ServerSlugToName converts a server slug to its corresponding name.
@@ -461,7 +461,7 @@ func (s *Service) ServerSlugToName(slug string) string {
 			return server.Name
 		}
 	}
-	return slug
+	return ""
 }
 
 func (s *Service) AffixIdToName(id int) string {

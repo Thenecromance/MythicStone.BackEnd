@@ -28,20 +28,16 @@ type Module struct {
 }
 
 func (m *Module) request(ctx context.Context, req *http.Request, preProcess func(buf []byte) bool) []byte {
-	m.logger.Debugf("prepare to request %s", req.URL.String())
 	resp, err := m.cli.Do(ctx, req) // tracked here
-	m.logger.Debugf("after request %s", req.URL.String())
 	if err != nil {
 		m.logger.Error("request failed: ", err)
 		return nil
 	}
-	m.logger.Debugf("check request status %s", req.URL.String())
 	if resp.StatusCode != http.StatusOK {
 		m.logger.Errorf("request failed with status code: %d", resp.StatusCode)
 		return nil
 	}
 
-	m.logger.Debugf("read response body %s", req.URL.String())
 	defer resp.Body.Close()
 	buf, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -49,7 +45,6 @@ func (m *Module) request(ctx context.Context, req *http.Request, preProcess func
 		return nil
 	}
 
-	m.logger.Debugf("start to run preProcess")
 	if preProcess(buf) {
 		return buf
 	}
@@ -58,7 +53,7 @@ func (m *Module) request(ctx context.Context, req *http.Request, preProcess func
 
 func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {
 	return m.request(ctx, req, func(buf []byte) bool {
-		m.logger.Debugf("unmarshal response")
+
 		// ==========all response will be unmarshal to model.ResponseCode ==========
 		var code responseModel.ResponseCode
 		if err := sonic.Unmarshal(buf, &code); err != nil {
@@ -163,7 +158,6 @@ func (m *Module) apiBuilder(apiName string, token string) (targetUri *url.URL, e
 		params.Add("api", apiName)
 		params.Add("token", token)
 		targetUri.RawQuery = params.Encode()
-		m.logger.Debugf("request Url is %s", targetUri.String())
 	}
 
 	return

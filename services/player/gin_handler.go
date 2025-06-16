@@ -3,6 +3,7 @@
 package playerservice
 
 import (
+	"MythicStone/enum"
 	"MythicStone/helper"
 	"MythicStone/models/model"
 	psm "MythicStone/services/player/model"
@@ -10,7 +11,7 @@ import (
 	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
 	"net/url"
-	"sync/atomic"
+	"sync"
 	"time"
 )
 
@@ -25,110 +26,119 @@ func (s *Service) parseParams(ctx *gin.Context) (string, string) {
 	if err := ctx.ShouldBindUri(&player); err != nil {
 		ctx.JSON(400, gin.H{"error": "Invalid parameters"})
 		ctx.Abort()
+		return "", ""
 	}
 	//url decoding
 
 	player.Name, _ = url.QueryUnescape(player.Name)
 	player.Realm, _ = url.QueryUnescape(player.Realm)
-
-	return player.Name, player.Realm
+	return player.Name, s.converter.ServerNameToSlug(player.Realm)
 }
 
-func isDataValid(UpdateAt int64) bool {
+func isDataInvalid(UpdateAt int64) bool {
 	// 将毫秒时间戳转为 time.Time
 	t := time.UnixMilli(UpdateAt)
 	// 计算当前时间与目标时间的差值
 	return time.Since(t) > 8*time.Hour
 }
 
-var cnt atomic.Int64
-var total atomic.Int64
+// 添加一个锁管理器，用于管理每个用户的锁
+var playerUpdateLocks sync.Map
 
 func (s *Service) getPlayer(ctx *gin.Context) {
-	total.Add(1)
 	name, realm := s.parseParams(ctx)
-	s.logger.Debugf("getPlayer: %s %s", name, realm)
-	state := s.getRoleState(name, realm)
-	if state == psm.NotAllowed ||
-		state == psm.NotExists {
+	if name == "" || realm == "" {
+		s.logger.Warn("name or realm is empty")
+		return
+	}
+
+	state := s.stm.GetRoleState(name, realm)
+	s.stm.DebugState(name, state)
+	if state == psm.NotAllowed || state == psm.NotExists {
 		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
 		return
 	}
 
-	key := fmt.Sprintf("dto:%s-%s", name, realm)
+	key := fmt.Sprintf("%s-%s", name, realm)
 
-	//get from cache first, if it exists, just directly response the json data
+	// 从缓存中获取数据
+	s.playerDTOPool.Wait()
 	if value, ok := s.playerDTOPool.Get(key); ok {
-		cnt.Add(1)
 		raw, err := helper.Decompress(value.compressed)
 		if err != nil {
 			return
 		}
 		ctx.Data(200, "application/json", raw)
 
-		if isDataValid(value.updatedAt) &&
-			s.getRoleState(name, realm) != psm.NotAllowed &&
-			s.getRoleState(name, realm) != psm.Updating {
-			// check if the data is valid,if it's already larger than 8 hours,then just let the system update it
-			// in this case, I can easily implement only when someone requests the player data, then the system will update it
-			// do update
-			go func() {
-				s.setRoleState(name, realm, psm.Updating)
+		if state == enum.StateUpdating {
+			return
+		}
+
+		// 检查数据是否需要更新
+		if isDataInvalid(value.updatedAt) || state == enum.StateNeedToUpdate {
+			// 使用双重检查锁机制，确保只有一个请求触发更新
+			lock, _ := playerUpdateLocks.LoadOrStore(key, &sync.Mutex{})
+			mutex := lock.(*sync.Mutex)
+
+			mutex.Lock() // 获取锁
+			defer mutex.Unlock()
+
+			if isDataInvalid(value.updatedAt) || state == enum.StateNeedToUpdate {
+				s.stm.SetRoleState(name, realm, enum.StateUpdating)
 				dto := s.Player(ctx.Copy(), name, realm)
-				if dto == nil {
-					s.setRoleState(name, realm, psm.NotAllowed)
-					return
-				}
+
 				buf, _ := sonic.Marshal(dto)
 				compressed, _ := helper.Compress(buf)
 				s.playerDTOPool.Set(key, CompressedDTO{
 					compressed: compressed,
 					updatedAt:  time.Now().UnixMilli(),
 				}, 0)
-				s.setRoleState(name, realm, psm.Normal)
-			}()
+				s.stm.SetRoleState(name, realm, enum.StateReady)
+			}
 		}
 		return
 	}
 
-	state = s.getRoleState(name, realm)
+	// 如果缓存中没有数据，执行正常逻辑
+	lock, _ := playerUpdateLocks.LoadOrStore(key, &sync.Mutex{})
+	mutex := lock.(*sync.Mutex)
 
-	if state == psm.Updating {
-		ctx.JSON(503, gin.H{"error": "Player is updating, please try again later"})
-		return
-	} else if state == psm.NotAllowed {
-		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
-		return
-	} else if state == psm.Normal || state == psm.NotInDB {
-		s.setRoleState(name, realm, psm.Updating)     // set the state to updating
-		defer s.setRoleState(name, realm, psm.Normal) // reset the state after the request is done
+	mutex.Lock() // 获取锁
+	defer mutex.Unlock()
 
-		sum := s.Player(ctx, name, realm)
-		if sum == nil {
-			ctx.JSON(404, gin.H{"error": "Player not found"}) // temp response simply
+	// 再次检查缓存，避免重复更新
+	s.playerDTOPool.Wait()
+	if value, ok := s.playerDTOPool.Get(key); ok {
+		raw, err := helper.Decompress(value.compressed)
+		if err != nil {
 			return
 		}
+		ctx.Data(200, "application/json", raw)
+		return
+	}
 
-		buf, _ := sonic.Marshal(sum)
-		go func(buf []byte) {
-			compressed, _ := helper.Compress(buf)
-			s.playerDTOPool.Set(key, CompressedDTO{
-				compressed: compressed,
-				updatedAt:  time.Now().UnixMilli(),
-			}, 0)
-		}(buf)
-
-		ctx.JSON(200, sum)
-
-	} else {
+	sum := s.Player(ctx, name, realm)
+	if sum == nil {
 		ctx.JSON(404, gin.H{"error": "Player not found"})
 		return
 	}
+
+	buf, _ := sonic.Marshal(sum)
+
+	ctx.Data(200, "application/json", buf)
+
+	compressed, _ := helper.Compress(buf)
+	s.playerDTOPool.Wait()
+	s.playerDTOPool.Set(key, CompressedDTO{
+		compressed: compressed,
+		updatedAt:  time.Now().UnixMilli(),
+	}, 0)
+	s.stm.SetRoleState(name, realm, enum.StateReady)
 }
 
 func (s *Service) getEquipment(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-	state := s.getRoleState(name, realm)
+	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
 		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
@@ -146,7 +156,7 @@ func (s *Service) getEquipment(ctx *gin.Context) {
 
 func (s *Service) getStatics(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-	state := s.getRoleState(name, realm)
+	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
 		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
@@ -164,14 +174,14 @@ func (s *Service) getStatics(ctx *gin.Context) {
 
 func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-	state := s.getRoleState(name, realm)
+	s.stm.WaitForUpdating(name, realm) // wait for the player to be updated
+	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
 		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
 		return
 	}
-	key :=
-		fmt.Sprintf("%s-%s", name, realm)
+	key := fmt.Sprintf("%s-%s", name, realm)
 	if raw, ok := s.dungeonDTOPool.Get(key); ok {
 		rawData, err := helper.Decompress(raw.compressed)
 		if err != nil {
@@ -194,7 +204,7 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	// Implement the logic to get player information
 	ctx.Data(200, "application/json", raw)
 
-	state = s.getRoleState(name, realm)
+	state = s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed || state == psm.Normal {
 		compressed, _ := helper.Compress(raw)
 		s.dungeonDTOPool.SetWithTTL(key, CompressedDTO{
@@ -202,12 +212,12 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 			updatedAt:  time.Now().UnixMilli(),
 		}, 0, 1*time.Hour)
 	}
-
 }
 
 func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-	state := s.getRoleState(name, realm)
+	s.stm.WaitForUpdating(name, realm) // wait for the player to be updated
+	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
 		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
@@ -235,7 +245,7 @@ func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	// Implement the logic to get player information
 	ctx.Data(200, "application/json", raw)
 
-	state = s.getRoleState(name, realm)
+	state = s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed || state == psm.Normal {
 		compressed, _ := helper.Compress(raw)
 		s.periodDTOPool.SetWithTTL(fmt.Sprintf("%s-%s", name, realm), CompressedDTO{

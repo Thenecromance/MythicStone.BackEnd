@@ -14,6 +14,7 @@ import (
 	mythicdungeonservice "MythicStone/services/mythic_dungeon"
 	periodservice "MythicStone/services/period"
 	playerservice "MythicStone/services/player"
+	"MythicStone/services/state_machine"
 	sync_playerservice "MythicStone/services/sync_player"
 	"MythicStone/services/top_rating"
 )
@@ -44,6 +45,7 @@ var (
 	_ = (*converterservice.Service)(nil)
 	_ = (*mythicdungeonservice.Service)(nil)
 )
+var _ = (*state_machine.Service)(nil)
 var _ = (*top_rating.Service)(nil)
 var _ = (*sync_playerservice.Service)(nil)
 

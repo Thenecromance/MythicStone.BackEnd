@@ -51,7 +51,7 @@ type BestDungeonHistoryDTO struct {
 	Level             int        `json:"level" gorm:"default:0"`
 	CompleteTimeStamp int64      `json:"complete_time_stamp" gorm:"default:0"`
 	Rating            int        `json:"rating" gorm:"default:0"` // rating of this dungeon run
-	Affixes           []AffixDTO `json:"affixes"`
+	Affixes           []AffixDTO `json:"affixes"`                 // affixes of this dungeon run
 }
 
 type DungeonPeriodHistory struct {
