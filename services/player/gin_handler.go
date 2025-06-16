@@ -45,6 +45,8 @@ func isDataInvalid(UpdateAt int64) bool {
 // 添加一个锁管理器，用于管理每个用户的锁
 var playerUpdateLocks sync.Map
 
+//var summaryGroup singleflight.Group
+
 func (s *Service) getPlayer(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
 	if name == "" || realm == "" {
@@ -68,34 +70,31 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 		if err != nil {
 			return
 		}
-		ctx.Data(200, "application/json", raw)
 
-		if state == enum.StateUpdating {
-			return
-		}
+		go func() {
+			_, err, _ := s.summaryGroup.Do(key, func() (any, error) {
+				if state == enum.StateUpdating {
+					return nil, nil
+				}
+				if isDataInvalid(value.updatedAt) || state == enum.StateNeedToUpdate {
+					s.stm.SetRoleState(name, realm, enum.StateUpdating)
+					dto := s.Player(ctx.Copy(), name, realm)
 
-		// 检查数据是否需要更新
-		if isDataInvalid(value.updatedAt) || state == enum.StateNeedToUpdate {
-			// 使用双重检查锁机制，确保只有一个请求触发更新
-			lock, _ := playerUpdateLocks.LoadOrStore(key, &sync.Mutex{})
-			mutex := lock.(*sync.Mutex)
-
-			mutex.Lock() // 获取锁
-			defer mutex.Unlock()
-
-			if isDataInvalid(value.updatedAt) || state == enum.StateNeedToUpdate {
-				s.stm.SetRoleState(name, realm, enum.StateUpdating)
-				dto := s.Player(ctx.Copy(), name, realm)
-
-				buf, _ := sonic.Marshal(dto)
-				compressed, _ := helper.Compress(buf)
-				s.playerDTOPool.Set(key, CompressedDTO{
-					compressed: compressed,
-					updatedAt:  time.Now().UnixMilli(),
-				}, 0)
-				s.stm.SetRoleState(name, realm, enum.StateReady)
+					buf, _ := sonic.Marshal(dto)
+					compressed, _ := helper.Compress(buf)
+					s.playerDTOPool.Set(key, CompressedDTO{
+						compressed: compressed,
+						updatedAt:  time.Now().UnixMilli(),
+					}, 0)
+					s.stm.SetRoleState(name, realm, enum.StateReady)
+				}
+				return nil, nil
+			})
+			if err != nil {
 			}
-		}
+		}()
+
+		ctx.Data(200, "application/json", raw)
 		return
 	}
 
@@ -174,13 +173,13 @@ func (s *Service) getStatics(ctx *gin.Context) {
 
 func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	name, realm := s.parseParams(ctx)
-	s.stm.WaitForUpdating(name, realm) // wait for the player to be updated
+	s.stm.WaitForUpdating(name, realm) // 阻塞直到状态更新完成
 	state := s.stm.GetRoleState(name, realm)
-	if state == psm.NotAllowed ||
-		state == psm.NotExists {
-		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+	if state != enum.StateReady { // 显式检查状态
+		ctx.JSON(500, gin.H{"error": "Player data is not ready"})
 		return
 	}
+
 	key := fmt.Sprintf("%s-%s", name, realm)
 	if raw, ok := s.dungeonDTOPool.Get(key); ok {
 		rawData, err := helper.Decompress(raw.compressed)

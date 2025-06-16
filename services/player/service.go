@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"github.com/bytedance/sonic"
 	"github.com/dgraph-io/ristretto/v2"
+	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm/clause"
 	"runtime"
 	"strconv"
@@ -45,6 +46,10 @@ type Service struct {
 	playerDTOPool  *ristretto.Cache[string, CompressedDTO]
 	dungeonDTOPool *ristretto.Cache[string, CompressedDTO]
 	periodDTOPool  *ristretto.Cache[string, CompressedDTO]
+
+	summaryGroup       singleflight.Group
+	bestDungeonGroup   singleflight.Group
+	periodDungeonGroup singleflight.Group
 
 	//roleState sync.Map
 }
