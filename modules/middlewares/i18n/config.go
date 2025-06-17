@@ -2,10 +2,7 @@
 
 package i18n
 
-
-import "github.com/spf13/viper"
-
-func init(){ 
+func init(){
 	DefaultConfig()
 }
 

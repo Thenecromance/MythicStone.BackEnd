@@ -3,7 +3,7 @@
 package jwtModule
 
 import (
-	"MythicStone/engine"
+	"MythicStone/Interface"
 	"MythicStone/global"
 	"MythicStone/modules/system/logger"
 
@@ -26,7 +26,6 @@ func FxNew(lc fx.Lifecycle) *Module {
 	})
 	return m
 }
-
-func Invoker(e *engine.Engine, m *Module) {
-	e.LoadMiddleWare(m.MiddleWare())
+func Invoker(e Interface.Engine, m *Module) {
+	e.RegisterMiddleWares(m.MiddleWare())
 }

@@ -47,7 +47,7 @@ func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) erro
 			m.logger.Error("Failed to register middlewares:", mw.Name, "Error:", err)
 			return err
 		}
-		m.logger.Info("Registered middlewares:", mw.Name)
+
 	}
 	return nil
 }
@@ -136,7 +136,7 @@ func (m *Module) GetRouteManager() Interface.RouteManager {
 // Returns a pointer to the new Module.
 func New(
 	middleWareMgr Interface.MiddleWareManager,
-	// routeMgr Interface.RouteManager,
+// routeMgr Interface.RouteManager,
 ) *Module {
 
 	m := &Module{

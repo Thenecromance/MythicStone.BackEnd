@@ -24,6 +24,7 @@ func New() *Module {
 
 // Start 模块启动逻辑
 func (m *Module) Start(ctx context.Context) error {
+	m.logger.Info("Starting RouteManager module... Version:", ModuleVersion)
 	return nil
 }
 

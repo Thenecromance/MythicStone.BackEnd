@@ -4,6 +4,8 @@
 package singleflight
 
 import (
+	"MythicStone/models/sys_models"
+	"MythicStone/utils"
 	"github.com/gin-gonic/gin"
 	"strings"
 )
@@ -29,8 +31,20 @@ func (m *Module) handler(ctx *gin.Context) {
 	}
 }
 
-func (m *Module) MiddleWare() gin.HandlerFunc {
-	return m.handler
+func (m *Module) MiddleWare() *sys_models.MiddleWare {
+	/*
+		type MiddleWare struct {
+			Name        string          `json:"name,omitempty" yaml:"name"`
+			Handler     string          `json:"handler,omitempty" yaml:"handler"`
+			HandlerFunc gin.HandlerFunc `json:"-" yaml:"-"` // Handler function for the middlewares
+		}
+
+	*/
+	return &sys_models.MiddleWare{
+		Name:        "singleflight",
+		Handler:     utils.NameOfFunction(m.handler),
+		HandlerFunc: m.handler,
+	}
 }
 
 func (m *Module) Name() string {

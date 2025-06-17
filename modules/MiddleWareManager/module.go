@@ -60,6 +60,7 @@ func New() *Module {
 
 // Start 模块启动逻辑
 func (m *Module) Start(ctx context.Context) error {
+	m.logger.Info("Starting middle ware manager module... Version:", ModuleVersion)
 	return nil
 }
 

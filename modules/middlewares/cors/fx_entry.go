@@ -3,7 +3,7 @@
 package corsModule
 
 import (
-	"MythicStone/engine"
+	"MythicStone/Interface"
 	"MythicStone/global"
 	"go.uber.org/fx"
 )
@@ -15,12 +15,13 @@ func init() {
 
 func FxNew(lc fx.Lifecycle) *Module {
 	m := New()
+
 	lc.Append(fx.Hook{
 		OnStart: m.onStart,
 	})
 	return m
 }
 
-func Invoker(engine *engine.Engine, m *Module) {
-	engine.LoadMiddleWare(m.MiddleWare())
+func Invoker(e Interface.Engine, m *Module) {
+	e.RegisterMiddleWares(m.MiddleWare())
 }
