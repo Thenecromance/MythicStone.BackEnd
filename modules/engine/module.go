@@ -95,16 +95,18 @@ func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 // Params:
 //   - group: the route group path.
 //   - route: list of routes to register.
-func (m *Module) RegisterRouteToGroup(group string, route ...sys_models.Route) error {
+func (m *Module) RegisterRouteToGroup(group string, route ...*sys_models.Route) error {
 	g := m.gin.Group(group)
 	for _, r := range route {
 		if r.HandlerFunc == nil {
 			m.logger.Error("Route handler function is nil for:", r.Path)
-			return errors.New("route handler function is nil")
+			continue
 		}
-		g.Handle(r.Method, r.Path, r.HandlerFunc)
+		m.logger.Debugf("%s required middlewares: %v", r.Path, r.RequiredMiddleWare)
+		result := m.getRequiredMiddleWares(r.RequiredMiddleWare...)
+		result = append(result, r.HandlerFunc)
 
-		m.logger.Info("Registered route:", r.Path, "on group:", group)
+		g.Handle(r.Method, r.Path, r.HandlerFunc)
 	}
 	return nil
 }

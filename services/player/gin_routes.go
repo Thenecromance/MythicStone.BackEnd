@@ -41,10 +41,10 @@ func (s *Service) Handlers() []sys_models.Handlers {
 
 func (s *Service) Routes() []*sys_models.Route {
 	routes := []*sys_models.Route{
-		sys_models.NewRoute("/:realm/:name", http.MethodGet, s.getPlayer, "jwt", "cors"),
-		sys_models.NewRoute("/:realm/:name/equipment", http.MethodGet, s.getEquipment, "jwt", "cors"),
-		sys_models.NewRoute("/:realm/:name/static", http.MethodGet, s.getStatics, "jwt", "cors"),
-		sys_models.NewRoute("/:realm/:name/dungeons", http.MethodGet, s.getPlayerBestDungeons, "jwt", "cors"),
+		sys_models.NewRoute("/api/:realm/:name", http.MethodGet, s.getPlayer, "jwt", "cors"),
+		sys_models.NewRoute("/api/:realm/:name/equipment", http.MethodGet, s.getEquipment, "jwt", "cors"),
+		sys_models.NewRoute("/api/:realm/:name/static", http.MethodGet, s.getStatics, "jwt", "cors"),
+		sys_models.NewRoute("/api/:realm/:name/dungeons", http.MethodGet, s.getPlayerBestDungeons, "jwt", "cors"),
 	}
 	return routes
 }
