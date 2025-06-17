@@ -24,6 +24,8 @@ func initApp() {
 		),
 		fx.Invoke(engine.Invoker),
 		fx.NopLogger,*/
+
+		fx.NopLogger,
 	}
 	options = append(options, global.Providers...) // Append global.Providers
 	options = append(options, global.Invokers...)  // Append global.Invokers

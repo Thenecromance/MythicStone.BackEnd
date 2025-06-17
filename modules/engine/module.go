@@ -77,6 +77,7 @@ func (m *Module) getRequiredMiddleWares(mw ...string) (mwList []gin.HandlerFunc)
 //   - routes: list of route pointers to register.
 func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 	for _, route := range routes {
+		m.logger.Debugf("%s required middlewares: %v", route.Path, route.RequiredMiddleWare)
 		result := m.getRequiredMiddleWares(route.RequiredMiddleWare...)
 		result = append(result, route.HandlerFunc)
 		m.gin.Handle(

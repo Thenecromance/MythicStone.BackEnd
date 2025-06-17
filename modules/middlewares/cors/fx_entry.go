@@ -9,8 +9,8 @@ import (
 )
 
 func init() {
-	global.Providers = append(global.Providers, fx.Provide(FxNew))
-	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+	global.Providers = append(global.Providers, fx.Provide(FxNew), fx.Invoke(Invoker))
+	//global.Invokers = append(global.Invokers)
 }
 
 func FxNew(lc fx.Lifecycle) *Module {

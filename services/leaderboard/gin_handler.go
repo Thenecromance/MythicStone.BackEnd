@@ -11,6 +11,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+var percentageSlice = []float64{0.1, 1, 25, 50, 75}
+var color = []string{
+	"text-yellow-400",
+	"text-purple-400",
+	"text-blue-400  ",
+	"text-green-400 ",
+	"text-gray-400  ",
+}
+
 func (s *Service) LeaderBoard(c *gin.Context) {
 
 	if s.cache == nil {
@@ -28,15 +37,9 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 			s.cache.TopPlayers = append(s.cache.TopPlayers, s.buildPlayerDTO(c, &p))
 		}
 
-		s.cache.Percentiles = make([]model.PercentileRating, 5)
-		color := []string{
-			"text-yellow-400",
-			"text-purple-400",
-			"text-blue-400  ",
-			"text-green-400 ",
-			"text-gray-400  ",
-		}
-		for i, p := range []float64{0.1, 1, 25, 50, 75} {
+		s.cache.Percentiles = make([]model.PercentileRating, len(percentageSlice))
+
+		for i, p := range percentageSlice {
 			rating, err := s.getTopPercentRating(c.Request.Context(), p)
 			if err != nil {
 				c.JSON(500, gin.H{

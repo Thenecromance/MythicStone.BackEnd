@@ -33,7 +33,7 @@ import (
 
 func (s *Service) Routes() []*sys_models.Route {
 	routes := []*sys_models.Route{
-		sys_models.NewRoute("/system/status", http.MethodGet, s.getSystemStatus, "auth", "logging"),
+		sys_models.NewRoute("/system/status", http.MethodGet, s.getSystemStatus, "jwt", "cors"),
 	}
 	return routes
 }
