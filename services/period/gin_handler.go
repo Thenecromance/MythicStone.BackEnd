@@ -12,7 +12,6 @@ func (s *Service) getPeriod(ctx *gin.Context) {
 	// Implement the logic to get period information
 
 	ctx.JSON(200, gin.H{
-		"message": "Get Period",
-		"period":  s.Period(),
+		"period": s.Period(),
 	})
 }

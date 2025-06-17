@@ -19,3 +19,9 @@ func (s *Service) Handlers() []sys_models.Handlers {
 
 	return handlers
 }
+
+func (s *Service) HandlersV2() []*sys_models.Route {
+	return []*sys_models.Route{
+		sys_models.NewRoute("/api/period", "GET", s.getPeriod, "jwt", "cors", "singleflight"),
+	}
+}

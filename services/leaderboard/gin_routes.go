@@ -5,7 +5,10 @@
 
 package leaderboard
 
-import "MythicStone/models/sys_models"
+import (
+	"MythicStone/models/sys_models"
+	"MythicStone/utils"
+)
 
 // RouterGroups 返回路由组配置
 func (s *Service) RouterGroups() []sys_models.Handlers {
@@ -14,6 +17,24 @@ func (s *Service) RouterGroups() []sys_models.Handlers {
 			Method:  "GET",
 			Path:    "/leaderboard_v1",
 			Handler: s.LeaderBoard,
+		},
+	}
+}
+
+func (s *Service) RouterGroupsV2() []*sys_models.Route {
+	/*
+		Path               string          `json:"path,omitempty"  yaml:"path"`                                // Relative path for the route, e.g., "/users"
+			RequiredMiddleWare []string        `json:"required_middle_ware,omitempty" yaml:"required_middle_ware"` // List of middlewares required for this route (e.g., "auth", "logging")
+			Method             string          `json:"method,omitempty" yaml:"method"`                             // HTTP method for the route (e.g., "GET", "POST", "PUT", "DELETE")
+			Handler            string          `json:"handler,omitempty" yaml:"handler"`                           // Name of the handler function to be called for this route
+			HandlerFunc        gin.HandlerFunc `json:"-" yaml:"-"`                                                 // Actual handler function for the route, can be nil if only Handler is set
+	*/
+	return []*sys_models.Route{
+		{
+			Path:        "/api/leaderboard_v1",
+			Method:      "GET",
+			Handler:     utils.NameOfFunction(s.LeaderBoard),
+			HandlerFunc: s.LeaderBoard,
 		},
 	}
 }

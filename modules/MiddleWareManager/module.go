@@ -36,7 +36,7 @@ func (m *Module) Register(middlewares ...*sys_models.MiddleWare) error {
 			m.logger.Errorf("middleWare already exists: %s, Handler: %s", mw.Name, mw.Handler)
 		}
 		m.nameToMiddleWares[mw.Name] = mw
-		m.logger.Infof("Registered middleWare: %s, Handler: %s", mw.Name, mw.Handler)
+		m.logger.Infof("Registered \nmiddleWare: %s \nHandler: %s\n", mw.Name, mw.Handler)
 	}
 	return nil
 }

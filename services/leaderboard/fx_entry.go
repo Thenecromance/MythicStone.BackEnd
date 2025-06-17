@@ -14,7 +14,7 @@ import (
 
 func init() {
 	global.Providers = append(global.Providers, fx.Provide(FxNew))
-	global.Invokers = append(global.Invokers, fx.Invoke(Invoker))
+
 }
 
 // Params 依赖参数

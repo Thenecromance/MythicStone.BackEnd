@@ -16,7 +16,7 @@ type Module struct {
 	allowMethods     []string
 	allowHeaders     []string
 	exposeHeaders    []string
-	maxAge           string
+	maxAge           int
 	allowCredentials bool
 }
 
@@ -35,7 +35,7 @@ func New() *Module {
 	m.allowMethods = viper.GetStringSlice("cors.allow_methods")
 	m.allowHeaders = viper.GetStringSlice("cors.allow_headers")
 	m.exposeHeaders = viper.GetStringSlice("cors.expose_headers")
-	m.maxAge = viper.GetString("cors.max_age")
+	m.maxAge = viper.GetInt("cors.max_age")
 	m.allowCredentials = viper.GetBool("cors.allow_credentials")
 	return m
 }

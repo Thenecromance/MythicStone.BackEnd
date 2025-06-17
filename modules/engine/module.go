@@ -60,10 +60,10 @@ func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) erro
 func (m *Module) getRequiredMiddleWares(mw ...string) (mwList []gin.HandlerFunc) {
 	mwList = make([]gin.HandlerFunc, 0, len(mw))
 	for _, name := range mw {
-		if tar, err := m.middleWareMgr.Get(name); err != nil && tar != nil {
+		if tar, err := m.middleWareMgr.Get(name); err == nil && tar != nil {
 			mwList = append(mwList, tar.HandlerFunc)
 		} else {
-			m.logger.Error("Middleware not found or error getting middlewares:", name, "Error:", err)
+			m.logger.Error("Middleware not found or error getting middlewares:", name, " Error:", err)
 			return nil
 		}
 	}
@@ -136,7 +136,7 @@ func (m *Module) GetRouteManager() Interface.RouteManager {
 // Returns a pointer to the new Module.
 func New(
 	middleWareMgr Interface.MiddleWareManager,
-// routeMgr Interface.RouteManager,
+	// routeMgr Interface.RouteManager,
 ) *Module {
 
 	m := &Module{

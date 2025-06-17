@@ -4,19 +4,23 @@
 package system_watcher
 
 import (
-	"MythicStone/Interface"
+	"MythicStone/global"
 	"MythicStone/modules/storage"
+	"MythicStone/modules/system/logger"
 
 	"go.uber.org/fx"
 )
+
+func init() {
+	global.Providers = append(global.Providers, fx.Provide(FxNew))
+}
 
 // Params 依赖参数
 type Params struct {
 	fx.In
 
 	// 基础依赖
-	LC     fx.Lifecycle
-	Logger Interface.Logger // 日志组件
+	LC fx.Lifecycle
 
 	// 数据库依赖
 	Storage storage.Storage
@@ -32,7 +36,7 @@ type Result struct {
 
 // FxNew 创建服务(Fx专用)
 func FxNew(p Params) (Result, error) {
-	s := New(p.Storage, p.Logger)
+	s := New(p.Storage, logger.GetLoggerByName("system watcher"))
 
 	// 注册生命周期钩子
 	p.LC.Append(fx.Hook{
