@@ -28,6 +28,11 @@ type Module struct {
 	server *http.Server
 }
 
+// RegisterMiddleWares registers one or more middlewares to the middlewares manager.
+// Returns an error if registration fails or the manager is not initialized.
+//
+// Params:
+//   - middlewares: list of middlewares pointers to register.
 func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) error {
 	if m.middleWareMgr == nil {
 		m.logger.Error("MiddleWareManager is not initialized")
@@ -36,30 +41,40 @@ func (m *Module) RegisterMiddleWares(middlewares ...*sys_models.MiddleWare) erro
 	for _, mw := range middlewares {
 		if mw.HandlerFunc == nil {
 			m.logger.Error("Middleware handler function is nil for:", mw.Name)
-			return errors.New("middleware handler function is nil")
+			return errors.New("middlewares handler function is nil")
 		}
 		if err := m.middleWareMgr.Register(mw); err != nil {
-			m.logger.Error("Failed to register middleware:", mw.Name, "Error:", err)
+			m.logger.Error("Failed to register middlewares:", mw.Name, "Error:", err)
 			return err
 		}
-		m.logger.Info("Registered middleware:", mw.Name)
+		m.logger.Info("Registered middlewares:", mw.Name)
 	}
 	return nil
 }
 
+// getRequiredMiddleWares retrieves the handler functions for the specified middlewares names.
+// Returns a slice of gin.HandlerFunc.
+//
+// Params:
+//   - mw: list of middlewares names.
 func (m *Module) getRequiredMiddleWares(mw ...string) (mwList []gin.HandlerFunc) {
 	mwList = make([]gin.HandlerFunc, 0, len(mw))
 	for _, name := range mw {
 		if tar, err := m.middleWareMgr.Get(name); err != nil && tar != nil {
 			mwList = append(mwList, tar.HandlerFunc)
 		} else {
-			m.logger.Error("Middleware not found or error getting middleware:", name, "Error:", err)
+			m.logger.Error("Middleware not found or error getting middlewares:", name, "Error:", err)
 			return nil
 		}
 	}
 	return mwList
 }
 
+// RegisterRoutes registers one or more routes to the gin engine.
+// Returns an error if registration fails.
+//
+// Params:
+//   - routes: list of route pointers to register.
 func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 	for _, route := range routes {
 		result := m.getRequiredMiddleWares(route.RequiredMiddleWare...)
@@ -73,6 +88,12 @@ func (m *Module) RegisterRoutes(routes ...*sys_models.Route) error {
 	return nil
 }
 
+// RegisterRouteToGroup registers one or more routes to a specific route group.
+// Returns an error if registration fails.
+//
+// Params:
+//   - group: the route group path.
+//   - route: list of routes to register.
 func (m *Module) RegisterRouteToGroup(group string, route ...sys_models.Route) error {
 	g := m.gin.Group(group)
 	for _, r := range route {
@@ -81,11 +102,14 @@ func (m *Module) RegisterRouteToGroup(group string, route ...sys_models.Route) e
 			return errors.New("route handler function is nil")
 		}
 		g.Handle(r.Method, r.Path, r.HandlerFunc)
+
 		m.logger.Info("Registered route:", r.Path, "on group:", group)
 	}
 	return nil
 }
 
+// Run starts the HTTP server and listens for incoming requests.
+// Returns an error if the server fails to start.
 func (m *Module) Run() error {
 	m.logger.Info("Starting HTTP server...")
 	if err := m.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -94,14 +118,22 @@ func (m *Module) Run() error {
 	return nil
 }
 
+// GetMiddleWareManager returns the middlewares manager instance.
 func (m *Module) GetMiddleWareManager() Interface.MiddleWareManager {
 	return m.middleWareMgr
 }
 
+// GetRouteManager returns the route manager instance.
 func (m *Module) GetRouteManager() Interface.RouteManager {
 	return m.routeMgr
 }
 
+// New creates and initializes a new Engine Module instance.
+//
+// Params:
+//   - middleWareMgr: the middlewares manager instance.
+//
+// Returns a pointer to the new Module.
 func New(
 	middleWareMgr Interface.MiddleWareManager,
 	// routeMgr Interface.RouteManager,
@@ -125,7 +157,11 @@ func New(
 	return m
 }
 
-// Start 模块启动逻辑
+// Start starts the module (asynchronously starts the HTTP server).
+// Returns an error if startup fails.
+//
+// Params:
+//   - ctx: context for controlling startup.
 func (m *Module) Start(ctx context.Context) error {
 	m.logger.Info("Starting Engine module... Version:", ModuleVersion)
 	go func() {
@@ -138,7 +174,11 @@ func (m *Module) Start(ctx context.Context) error {
 	return nil
 }
 
-// Stop 模块停止逻辑
+// Stop stops the module.
+// Returns an error if stopping fails.
+//
+// Params:
+//   - ctx: context for controlling shutdown.
 func (m *Module) Stop(ctx context.Context) error {
 	return nil
 }

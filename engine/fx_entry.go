@@ -42,7 +42,7 @@ func FxNew(lc fx.Lifecycle) *Engine {
 	}
 	//e.router.Use(cors.Default())
 
-	//e.router.Use(MaxAllowed(20)) // temp add IP block middleware
+	//e.router.Use(MaxAllowed(20)) // temp add IP block middlewares
 	e.rate_limit = ratelimit.New(1000)
 	e.api = e.router.Group("/api")
 	e.api.Use(

@@ -15,13 +15,13 @@ import (
 	"time"
 )
 
-type Player struct {
+type PlayerParams struct {
 	Realm string `uri:"realm" binding:"required"`
 	Name  string `uri:"name" binding:"required"`
 }
 
 func (s *Service) parseParams(ctx *gin.Context) (string, string) {
-	var player Player
+	var player PlayerParams
 
 	if err := ctx.ShouldBindUri(&player); err != nil {
 		ctx.JSON(400, gin.H{"error": "Invalid parameters"})
@@ -57,7 +57,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 	state := s.stm.GetRoleState(name, realm)
 	s.stm.DebugState(name, state)
 	if state == psm.NotAllowed || state == psm.NotExists {
-		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		ctx.JSON(403, gin.H{"error": "PlayerParams is not allowed to show"})
 		return
 	}
 
@@ -91,6 +91,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 				return nil, nil
 			})
 			if err != nil {
+
 			}
 		}()
 
@@ -118,7 +119,7 @@ func (s *Service) getPlayer(ctx *gin.Context) {
 
 	sum := s.Player(ctx, name, realm)
 	if sum == nil {
-		ctx.JSON(404, gin.H{"error": "Player not found"})
+		ctx.JSON(404, gin.H{"error": "PlayerParams not found"})
 		return
 	}
 
@@ -140,7 +141,7 @@ func (s *Service) getEquipment(ctx *gin.Context) {
 	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
-		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		ctx.JSON(403, gin.H{"error": "PlayerParams is not allowed to show"})
 		return
 	}
 
@@ -158,7 +159,7 @@ func (s *Service) getStatics(ctx *gin.Context) {
 	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
-		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		ctx.JSON(403, gin.H{"error": "PlayerParams is not allowed to show"})
 		return
 	}
 	statics := s.Statics(ctx, name, realm)
@@ -176,7 +177,7 @@ func (s *Service) getPlayerBestDungeons(ctx *gin.Context) {
 	s.stm.WaitForUpdating(name, realm) // 阻塞直到状态更新完成
 	state := s.stm.GetRoleState(name, realm)
 	if state != enum.StateReady { // 显式检查状态
-		ctx.JSON(500, gin.H{"error": "Player data is not ready"})
+		ctx.JSON(500, gin.H{"error": "PlayerParams data is not ready"})
 		return
 	}
 
@@ -219,7 +220,7 @@ func (s *Service) getPlayerPeriodDungeons(ctx *gin.Context) {
 	state := s.stm.GetRoleState(name, realm)
 	if state == psm.NotAllowed ||
 		state == psm.NotExists {
-		ctx.JSON(403, gin.H{"error": "Player is not allowed to show"})
+		ctx.JSON(403, gin.H{"error": "PlayerParams is not allowed to show"})
 		return
 	}
 

@@ -18,7 +18,6 @@ import (
 	"MythicStone/services/top_rating"
 	"context"
 	"errors"
-	"fmt"
 	"github.com/bytedance/sonic"
 	"github.com/dgraph-io/ristretto/v2"
 	"golang.org/x/sync/singleflight"
@@ -456,6 +455,11 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 // Returns:
 //   - *model.CharacterDTO: the player DTO.
 func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto *model.CharacterDTO) {
+	select {
+	case <-ctx.Done():
+		s.logger.Warnf("context done while building player DTO: %v", ctx.Err())
+		return nil
+	}
 	dto = po.ToDTO()
 
 	dto.Realm = s.converter.ServerSlugToName(po.Realm)
@@ -768,8 +772,8 @@ func (s *Service) onStart(ctx context.Context) error {
 	// no more need local storage from here
 	//s.debugTestUri()
 	go func() {
-		s.logger.Info("Player service initializing....")
-		defer s.logger.Info("Player service initialized")
+		s.logger.Info("PlayerParams service initializing....")
+		defer s.logger.Info("PlayerParams service initialized")
 
 		s.logger.Info("init role token from database")
 		s.initRoleToken(context.Background()) // init role token from database
@@ -782,7 +786,7 @@ func (s *Service) onStart(ctx context.Context) error {
 }
 
 func (s *Service) onStop(ctx context.Context) error {
-	s.logger.Info("Player service stopped")
+	s.logger.Info("PlayerParams service stopped")
 
 	return nil
 }
@@ -817,63 +821,6 @@ func (s *Service) initRoleToken(ctx context.Context) {
 	s.logger.Infof("init role token done, %d records", len(result))
 	return
 }
-
-/*func (s *Service) loadPlayerSummaryIntoRedisAndMem() {
-	s.logger.Info("load player summary into redis and mem")
-	db := s.storage.GetDB().(*gorm.DB)
-	var cache []*model.Character
-	db.Model(&model.Character{}).Where("level = 80 and allow = 1").Find(&cache)
-	s.logger.Infof("found %d characters in db to load into redis and mem", len(cache))
-
-	cacheDTO := func(c *model.Character) { //write all mysql's data to redis and mem
-		var dtoKey strings.Builder
-		dtoKey.WriteString(c.Name)
-		dtoKey.WriteString("-")
-		dtoKey.WriteString(c.Realm)
-		dto := s.buildPlayerDTO(context.Background(), c) // build the dto from character
-		if dto == nil {
-			s.logger.Warnf("failed to build dto for %s-%s", c.Name, c.Realm)
-			return
-		}
-		buf, err := sonic.Marshal(dto)
-		if err != nil {
-			s.logger.Warnf("failed to marshal dto for %s-%s: %v", c.Name, c.Realm, err)
-			return // skip this dto if marshal failed
-		} // marshal the dto to json, this is a must for cache
-
-		if err := s.storage.FlushCache(context.Background(), dtoKey.String(), buf, global.DTOCacheTime); err != nil {
-			s.logger.Warnf("failed to store dto for %s-%s: %v", c.Name, c.Realm, err)
-		}
-
-	}
-
-	for _, c := range cache {
-		cacheDTO(c)
-		s.storage.FlushCache(context.Background(), c.Key(), c, global.UserCacheTime) // store the object to cache
-	}
-	s.logger.Info("load player summary into redis and mem done")
-	return
-}
-*/
-
-/*func (s *Service) stateToString(state int) string {
-	switch state {
-	case psm.Normal:
-		return "normal"
-	case psm.NotExists:
-		return "not exists"
-	case psm.NotAllowed:
-		return "not allowed"
-	case psm.NeedToUpdate:
-		return "need to update"
-	case psm.Updating:
-		return "updating"
-	case psm.NotInDB:
-		return "not in db"
-	default:
-		return "unknown"
-	}
-}*/
 
 func (s *Service) storeDTO() {
 	s.logger.Info("load player summary into mem")
@@ -925,7 +872,6 @@ func (s *Service) storeDTO() {
 	runtime.ReadMemStats(&memStatsAfter)
 	used := memStatsAfter.Alloc - memStatsBefore.Alloc
 	s.logger.Infof("player dto key value map cost: %.2f MB\n", float64(used)/1024/1024)
-	fmt.Println("player dto key value map cost: ", float64(used)/1024/1024)
 	s.logger.Info("load player summary into redis and mem done")
 
 	return

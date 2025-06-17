@@ -31,7 +31,14 @@ type ModuleResult struct {
 	Engine Interface.Engine
 }
 
-// FxNew 创建模块(Fx专用)
+// FxNew creates a new engine module for Fx DI framework.
+// Registers lifecycle hooks for start and stop.
+// Params:
+//   - p: ModuleParams containing dependencies and lifecycle.
+//
+// Returns:
+//   - ModuleResult with the Engine instance.
+//   - error if creation fails.
 func FxNew(p ModuleParams) (ModuleResult, error) {
 
 	m := New(
@@ -48,6 +55,9 @@ func FxNew(p ModuleParams) (ModuleResult, error) {
 	return ModuleResult{Engine: m}, nil
 }
 
+// Invoker is a Fx invoke function for the Engine instance.
+// Params:
+//   - e: the Engine instance to be invoked.
 func Invoker(e Interface.Engine) {
 
 }
