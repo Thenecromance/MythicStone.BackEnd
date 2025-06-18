@@ -16,9 +16,11 @@ import (
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	cnModule "MythicStone/modules/thirdparty/cn"
 	converterservice "MythicStone/services/converter"
+	"MythicStone/services/leaderboard"
 	mythic_dungeonservice "MythicStone/services/mythic_dungeon"
 	periodservice "MythicStone/services/period"
 	"MythicStone/services/state_machine"
+	sync_playerservice "MythicStone/services/sync_player"
 	"MythicStone/services/system_watcher"
 	"MythicStone/services/top_rating"
 )
@@ -55,10 +57,12 @@ var (
 	_ = (*converterservice.Service)(nil)
 	_ = (*periodservice.Service)(nil)
 	_ = (*mythic_dungeonservice.Service)(nil)
+	_ = (*leaderboard.Service)(nil)
 	//_ = (*leaderboard.Service)(nil)
 
 	_ = (*state_machine.Service)(nil)
 	_ = (*top_rating.Service)(nil)
+	_ = (*sync_playerservice.Service)(nil)
 )
 
 // system service

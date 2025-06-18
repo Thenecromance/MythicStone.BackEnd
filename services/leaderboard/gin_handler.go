@@ -8,7 +8,9 @@ package leaderboard
 import (
 	"MythicStone/models/model"
 	"fmt"
+	"github.com/bytedance/sonic"
 	"github.com/gin-gonic/gin"
+	"time"
 )
 
 var percentageSlice = []float64{0.1, 1, 25, 50, 75}
@@ -22,7 +24,7 @@ var color = []string{
 
 func (s *Service) LeaderBoard(c *gin.Context) {
 
-	if s.cache == nil {
+	/*if s.cache == nil {
 		s.cache = &model.LeaderBoard{}
 		cnt, err := s.getTotalPlayerCount(c.Request.Context())
 		if err != nil {
@@ -55,7 +57,55 @@ func (s *Service) LeaderBoard(c *gin.Context) {
 			}
 
 		}
+	}*/
+
+	if val, ok := s.cache.Load("leaderboard"); ok {
+		c.Data(200, "application/json", val.([]byte))
+		return
 	}
 
-	c.JSON(200, s.cache)
+	lb := &model.LeaderBoard{}
+	cnt, err := s.getTotalPlayerCount(c.Request.Context())
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": "Failed to get player count",
+		})
+		return
+	}
+	tops, err := s.getTopPlayers(c.Request.Context(), 10)
+	lb.TotalPlayer = cnt
+	for _, p := range tops {
+		lb.TopPlayers = append(lb.TopPlayers, s.buildPlayerDTO(c, &p))
+	}
+
+	lb.Percentiles = make([]model.PercentileRating, len(percentageSlice))
+
+	for i, p := range percentageSlice {
+		rating, err := s.getTopPercentRating(c.Request.Context(), p)
+		if err != nil {
+			c.JSON(500, gin.H{
+				"error": "Failed to get player count",
+			})
+			return
+		}
+		lb.Percentiles[i] = model.PercentileRating{
+			Percentile:    fmt.Sprintf("前%.1f%%", p),
+			Rating:        rating,
+			KeystoneLevel: -1,
+			Color:         color[i],
+		}
+
+	}
+	buf, err := sonic.Marshal(lb)
+	if err != nil {
+		c.JSON(500, gin.H{
+			"error": "Failed to marshal leaderboard data",
+		})
+	}
+	s.cache.Store("leaderboard", buf)
+	time.AfterFunc(4*time.Hour, func() {
+		s.cache.Delete("leaderboard")
+	})
+
+	c.Data(200, "application/json", buf)
 }

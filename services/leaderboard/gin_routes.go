@@ -7,7 +7,6 @@ package leaderboard
 
 import (
 	"MythicStone/models/sys_models"
-	"MythicStone/utils"
 )
 
 // RouterGroups 返回路由组配置
@@ -30,11 +29,6 @@ func (s *Service) RouterGroupsV2() []*sys_models.Route {
 			HandlerFunc        gin.HandlerFunc `json:"-" yaml:"-"`                                                 // Actual handler function for the route, can be nil if only Handler is set
 	*/
 	return []*sys_models.Route{
-		{
-			Path:        "/api/leaderboard_v1",
-			Method:      "GET",
-			Handler:     utils.NameOfFunction(s.LeaderBoard),
-			HandlerFunc: s.LeaderBoard,
-		},
+		sys_models.NewRoute("/api/leaderboard_v1", "GET", s.LeaderBoard, "cors", "singleflight"),
 	}
 }

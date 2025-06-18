@@ -15,16 +15,7 @@ func (s *Service) Handlers() []sys_models.Handlers {
 			Path:    "/:realm/:name",
 			Handler: s.getPlayer,
 		},
-		/*	{
-				Method:  "GET",
-				Path:    "/:realm/:name/equipment",
-				Handler: s.getEquipment,
-			},
-			{
-				Method:  "GET",
-				Path:    "/:realm/:name/static",
-				Handler: s.getStatics,
-			},*/
+
 		{
 			Method:  "GET",
 			Path:    "/:realm/:name/dungeons",
@@ -41,10 +32,10 @@ func (s *Service) Handlers() []sys_models.Handlers {
 
 func (s *Service) Routes() []*sys_models.Route {
 	routes := []*sys_models.Route{
-		sys_models.NewRoute("/api/:realm/:name", http.MethodGet, s.getPlayer, "jwt", "cors"),
-		sys_models.NewRoute("/api/:realm/:name/equipment", http.MethodGet, s.getEquipment, "jwt", "cors"),
-		sys_models.NewRoute("/api/:realm/:name/static", http.MethodGet, s.getStatics, "jwt", "cors"),
-		sys_models.NewRoute("/api/:realm/:name/dungeons", http.MethodGet, s.getPlayerBestDungeons, "jwt", "cors"),
+		sys_models.NewRoute("/api/:realm/:name", http.MethodGet, s.getPlayer, "cors", "singleflight"),
+		sys_models.NewRoute("/api/:realm/:name/equipment", http.MethodGet, s.getEquipment, "cors", "singleflight"),
+		sys_models.NewRoute("/api/:realm/:name/static", http.MethodGet, s.getStatics, "cors", "singleflight"),
+		sys_models.NewRoute("/api/:realm/:name/dungeons", http.MethodGet, s.getPlayerBestDungeons, "cors", "singleflight"),
 	}
 	return routes
 }

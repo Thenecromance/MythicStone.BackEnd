@@ -12,8 +12,7 @@ type Achievement struct {
 	handler Handler
 }
 
-//AchievementsIndex Returns an index of achievements.
-
+// AchievementsIndex Returns an index of achievements.
 func (a *Achievement) AchievementsIndex(ctx context.Context) []byte {
 	path := "achievement/index"
 	nspc := "static"
@@ -22,7 +21,9 @@ func (a *Achievement) AchievementsIndex(ctx context.Context) []byte {
 
 // Achievement Returns an achievement by ID.
 //
-// @achievementId:The ID of the achievement.
+// Parameters:
+//
+// achievementId:The ID of the achievement.
 func (a *Achievement) Achievement(ctx context.Context,
 	achievementId int,
 ) []byte {

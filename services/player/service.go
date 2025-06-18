@@ -421,9 +421,13 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	}
 
 	if po == nil || s.summaryNeedToUpdate(po) { // player's data not found in local
-		s.logger.Debugf("%s-%s not found in local storage, try to request from remote", name, realm)
-		po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
-		if po == nil {                                // player not found
+		if po.BNetId != 0 {
+			s.requestPlayerSummaryWithoutBId(ctx, po)
+		} else {
+			po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
+		}
+
+		if po == nil { // player not found
 			s.logger.Debugf("%s-%s not found", name, realm)
 			s.stm.SetRoleState(name, realm, enum.StateNotExists)
 			return nil // just return
@@ -459,6 +463,8 @@ func (s *Service) buildPlayerDTO(ctx context.Context, po *model.Character) (dto 
 	case <-ctx.Done():
 		s.logger.Warnf("context done while building player DTO: %v", ctx.Err())
 		return nil
+	default:
+		break // continue if context is not done
 	}
 	dto = po.ToDTO()
 
@@ -860,7 +866,7 @@ func (s *Service) storeDTO() {
 			//rawData:    string(buf),
 			compressed: compressed,
 			updatedAt:  c.Updated,
-		}, 0) // store the dto to cache
+		}, 0)                                                // store the dto to cache
 		s.stm.SetRoleState(c.Name, c.Realm, enum.StateReady) // set the role state to ready
 	}
 

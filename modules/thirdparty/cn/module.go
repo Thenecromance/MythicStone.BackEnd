@@ -5,6 +5,8 @@ import (
 	"MythicStone/modules/thirdparty/cn/helper"
 	responseModel "MythicStone/modules/thirdparty/cn/model"
 	"context"
+	"fmt"
+	"golang.org/x/sync/singleflight"
 	"io"
 	"net/http"
 	"net/url"
@@ -25,30 +27,40 @@ func init() {
 type Module struct {
 	cli    *helper.RatedClient
 	logger Interface.Logger
+
+	gourp singleflight.Group
 }
 
 func (m *Module) request(ctx context.Context, req *http.Request, preProcess func(buf []byte) bool) []byte {
-	resp, err := m.cli.Do(ctx, req) // tracked here
-	if err != nil {
-		m.logger.Error("request failed: ", err)
-		return nil
-	}
-	if resp.StatusCode != http.StatusOK {
-		m.logger.Errorf("request failed with status code: %d", resp.StatusCode)
-		return nil
-	}
 
-	defer resp.Body.Close()
-	buf, err := io.ReadAll(resp.Body)
+	buf, err, _ := m.gourp.Do(req.URL.String(), func() (interface{}, error) {
+
+		resp, err := m.cli.Do(ctx, req) // tracked here
+		if err != nil {
+			m.logger.Error("request failed: ", err)
+			return nil, err
+		}
+		if resp.StatusCode != http.StatusOK {
+			m.logger.Errorf("request failed with status code: %d", resp.StatusCode)
+			return nil, fmt.Errorf("request failed with status code: %d", resp.StatusCode)
+		}
+
+		defer resp.Body.Close()
+		buf, err := io.ReadAll(resp.Body)
+		if err != nil {
+			m.logger.Error("read response body failed: ", err)
+			return nil, err
+		}
+
+		if preProcess(buf) {
+			return buf, nil
+		}
+		return nil, fmt.Errorf("preProcess failed, response: %s", string(buf))
+	})
 	if err != nil {
-		m.logger.Error("read response body failed: ", err)
 		return nil
 	}
-
-	if preProcess(buf) {
-		return buf
-	}
-	return nil
+	return buf.([]byte)
 }
 
 func (m *Module) webApiRequest(ctx context.Context, req *http.Request) []byte {

@@ -50,6 +50,4 @@ type Api struct{
 {{range .Apis}} {{.ApiGroupName}}
 {{end}}
 }
-
-
 `

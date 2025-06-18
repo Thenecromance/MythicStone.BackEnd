@@ -6,7 +6,9 @@ import (
 	profile "MythicStone/modules/thirdparty/blizzard/api/wow/ProfileService"
 	"MythicStone/modules/thirdparty/blizzard/helper"
 	"context"
+	"errors"
 	"fmt"
+	"golang.org/x/sync/singleflight"
 	"net/http"
 	"sync"
 )
@@ -36,6 +38,8 @@ type Module struct {
 
 	Data    *data.Api
 	Profile *profile.Api
+
+	flightGroup singleflight.Group
 }
 
 func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc string) *http.Request {
@@ -62,16 +66,23 @@ func (m *Module) makeRequest(ctx context.Context, region, locale, path, nspc str
 }
 
 func (m *Module) do(ctx context.Context, path, nspc string) []byte {
-	req := m.makeRequest(ctx, m.region, m.locale, path, nspc)
+	buf, err, _ := m.flightGroup.Do(path+nspc, func() (interface{}, error) {
+		req := m.makeRequest(ctx, m.region, m.locale, path, nspc)
+		buf, err := m.cli.Do(req)
+		if err != nil {
+			m.logger.Error(err)
+			return nil, err
+		}
+		if buf == nil {
+			m.logger.Error("request blizzard api error")
+			return nil, errors.New("request blizzard api error")
+		}
 
-	buf, err := m.cli.Do(req)
+		return buf, nil
+	})
+
 	if err != nil {
-		m.logger.Error(err)
 		return nil
 	}
-	if buf == nil {
-		m.logger.Error("request blizzard api error")
-		return nil
-	}
-	return buf
+	return buf.([]byte)
 }

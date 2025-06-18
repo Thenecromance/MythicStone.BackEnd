@@ -10,6 +10,7 @@ import (
 	converterservice "MythicStone/services/converter"
 	"context"
 	"gorm.io/gorm"
+	"sync"
 	"time"
 )
 
@@ -26,7 +27,8 @@ type Service struct {
 	converter *converterservice.Service
 	count     int64
 
-	cache *lmodel.LeaderBoard
+	//cache *lmodel.LeaderBoard
+	cache sync.Map
 }
 
 // New 创建服务实例

@@ -25,7 +25,6 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 		params.Add("realm_slug", realmSlug)
 		params.Add("role_name", roleName)
 		api.RawQuery = params.Encode()
-		m.logger.Debugf("request Url is %s", api.String())
 	}
 
 	req, _ := http.NewRequest("GET", api.String(), nil)
@@ -235,7 +234,6 @@ func (m *Module) SummaryFromCC(ctx context.Context, roleName string, realmSlug s
 		params.Add("roleName", roleName)
 		params.Add("serverName", realmSlug)
 		api.RawQuery = params.Encode()
-		m.logger.Debugf("request Url is %s", api.String())
 	}
 	req, _ := http.NewRequest("GET", api.String(), nil)
 	buf := m.ccRequest(ctx, req)
