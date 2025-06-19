@@ -69,7 +69,7 @@ func (s *Service) onStart(ctx context.Context) error {
 
 	s.running.Store(true)
 	go s.BatchWriter() // start the batch writer to process characters
-	go s.doUpdate()
+	//go s.doUpdate()
 	// do not place the heavy logic in the onStart, it will triggerd the Fx panic (exit without error only return 1)
 	// just let it run in the background
 	return nil

@@ -40,7 +40,7 @@ func (s *Service) HandlersV2() []*sys_models.Route {
 			Handler: utils.NameOfFunction(s.getSeasonDungeon),
 
 		},*/
-		sys_models.NewRoute("/api/dungeon/season", "GET", s.getSeasonDungeon, "jwt", "cors", "singleflight"),
-		sys_models.NewRoute("/api/dungeon", "GET", s.getAllDungeons, "jwt", "cors", "singleflight"),
+		sys_models.NewRoute("/api/dungeon/season", "GET", s.getSeasonDungeon, "cors", "singleflight"),
+		sys_models.NewRoute("/api/dungeon", "GET", s.getAllDungeons, "cors", "singleflight"),
 	}
 }

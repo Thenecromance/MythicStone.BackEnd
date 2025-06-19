@@ -88,6 +88,10 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 		case 0: // success
 			s.stm.SetRoleState(name, slug, enum.StateReady) // mark the player updating
 		}
+		if summary == nil {
+			s.stm.SetRoleState(name, slug, enum.StateNotExists) // mark the player not found
+			return
+		}
 
 		c.Name = summary.CharacterSummary.Name
 		c.Realm = summary.CharacterSummary.Realm.Slug
@@ -812,7 +816,7 @@ func (s *Service) storeDTO() {
 			//rawData:    string(buf),
 			compressed: compressed,
 			updatedAt:  c.Updated,
-		}, 0)                                                // store the dto to cache
+		}, 0) // store the dto to cache
 		s.stm.SetRoleState(c.Name, c.Realm, enum.StateReady) // set the role state to ready
 	}
 
