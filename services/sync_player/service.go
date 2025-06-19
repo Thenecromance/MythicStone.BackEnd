@@ -69,6 +69,7 @@ func (s *Service) onStart(ctx context.Context) error {
 
 	s.running.Store(true)
 	go s.BatchWriter() // start the batch writer to process characters
+	go s.doUpdate()
 	// do not place the heavy logic in the onStart, it will triggerd the Fx panic (exit without error only return 1)
 	// just let it run in the background
 	return nil
@@ -129,8 +130,8 @@ func (s *Service) syncFromRemote(ctx context.Context, list []*model.PrepareToSyn
 		var wg sync.WaitGroup
 		wg.Add(1) // add a wait group to wait for the character summary to be fetched
 		go func() {
-			defer wg.Done()                                                 // ensure the wait group is done when the goroutine exits
-			sum, err := s.api.CharacterSummary(ctx, role.Name, role.Server) // bugged here
+			defer wg.Done()                                                    // ensure the wait group is done when the goroutine exits
+			sum, err, _ := s.api.CharacterSummary(ctx, role.Name, role.Server) // bugged here
 			if err != nil {
 				s.logger.Errorf("Failed to get character summary for %s on %s: %v", role.Name, role.Server, err)
 				return

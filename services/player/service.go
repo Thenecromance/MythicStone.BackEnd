@@ -73,11 +73,20 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 	go func() {
 		defer wg.Done()
 		slug := s.converter.ServerNameToSlug(realm)
-		summary, err := s.api.CharacterSummary(ctx, name, slug)
-		if err != nil {
-			ctx = context.WithValue(ctx, contextTag.PlayerSearchError, contextTag.PlayerErrorFailedToSearch)
-			s.logger.Warnf("error getting summary: %v", err)
+		summary, _, code := s.api.CharacterSummary(ctx, name, slug)
+
+		switch code {
+		case 30004: // not found
+			s.stm.SetRoleState(name, slug, enum.StateNotExists) // mark the player not found
 			return
+		case 20012: // too many requests
+			s.logger.Warnf("too many requests for %s-%s, please try again later", name, slug)
+			return
+		case 30003: // not allowed
+			s.stm.SetRoleState(name, slug, enum.StateNotAllowed) // mark the player not allowed
+			return
+		case 0: // success
+			s.stm.SetRoleState(name, slug, enum.StateReady) // mark the player updating
 		}
 
 		c.Name = summary.CharacterSummary.Name
@@ -161,58 +170,55 @@ func (s *Service) requestPlayerSummary(ctx context.Context, name, realm string) 
 //   - role: *model.Character - the existing character model to update.
 func (s *Service) requestPlayerSummaryWithoutBId(ctx context.Context, role *model.Character) {
 
-	summary, err := s.api.CharacterSummary(ctx, role.Name, role.Realm)
-	if errors.Is(err, cnModule.ErrorRoleNotAllowed) {
-		s.logger.Errorf("error getting summary: %v", err)
-		s.stm.SetRoleState(role.Name, role.Realm, enum.StateNotAllowed) // mark the player not found
-		return
-	}
-	if errors.Is(err, cnModule.ErrorResponseNotFound) {
-		s.stm.SetRoleState(role.Name, role.Realm, enum.StateNotExists)
-		return
-	} else if errors.Is(err, cnModule.ErrorResponseCodeNotZero) {
-		s.stm.SetRoleState(role.Name, role.Realm, enum.StateNeedToUpdate) // mark the player not allowed
-		return
-	}
-	if summary == nil {
-		s.logger.Warnf("summary is nil for %s-%s", role.Name, role.Realm)
+	summary, _, code := s.api.CharacterSummary(ctx, role.Name, role.Realm)
+
+	switch code {
+	case 30004: // not found
 		s.stm.SetRoleState(role.Name, role.Realm, enum.StateNotExists) // mark the player not found
 		return
+	case 20012: // too many requests
+		s.logger.Warnf("too many requests for %s-%s, please try again later", role.Name, role.Realm)
+		return
+	case 30003: // not allowed
+		s.stm.SetRoleState(role.Name, role.Realm, enum.StateNotAllowed) // mark the player not allowed
+		return
+	case 0: // success
+		s.stm.SetRoleState(role.Name, role.Realm, enum.StateReady) // mark the player updating
 	}
+
+	//  this code no more needed, because we already check the summary is nil
 	if summary.Allow == false {
 		s.logger.Warnf("character summary is nil for %s-%s", role.Name, role.Realm)
 		s.stm.SetRoleState(role.Name, role.Realm, enum.StateNotAllowed)
 		return
+	}
+
+	{
+		role.Name = summary.CharacterSummary.Name
+		role.Realm = summary.CharacterSummary.Realm.Slug
+		role.Level = summary.CharacterSummary.Level
+		role.LastLoginTimestamp = summary.CharacterSummary.LastLoginTimestamp
+		role.AverageItemLevel = summary.CharacterSummary.AverageItemLevel
+		role.EquippedItemLevel = summary.CharacterSummary.EquippedItemLevel
+		role.Allow = summary.Allow
+		role.Token = summary.Token
+		role.Class = summary.CharacterSummary.CharacterClass.Id
+		role.Spec = s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name)
+		role.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
+	}
+
+	dungeons, err := s.api.KeyStone(ctx, role.Token)
+	if err != nil {
+		s.logger.Errorf("error getting keystone: %v", err)
+		return
+	}
+
+	if dungeons != nil {
+		role.Rating = dungeons.Rating()
 	} else {
-		s.stm.SetRoleState(role.Name, role.Realm, enum.StateReady) // mark the player normal
+		role.Rating = 0
 	}
-
-	role.Name = summary.CharacterSummary.Name
-	role.Realm = summary.CharacterSummary.Realm.Slug
-	role.Level = summary.CharacterSummary.Level
-	role.LastLoginTimestamp = summary.CharacterSummary.LastLoginTimestamp
-	role.AverageItemLevel = summary.CharacterSummary.AverageItemLevel
-	role.EquippedItemLevel = summary.CharacterSummary.EquippedItemLevel
-	role.Allow = summary.Allow
-	role.Token = summary.Token
-	role.Class = summary.CharacterSummary.CharacterClass.Id
-	role.Spec = s.converter.SpecNameToId(summary.CharacterSummary.ActiveSpec.Name)
-	role.Race = s.converter.RaceNameToId(summary.CharacterSummary.Race.Name)
-
-	if role.Allow {
-		dungeons, err := s.api.KeyStone(ctx, role.Token)
-		if err != nil {
-			s.logger.Errorf("error getting keystone: %v", err)
-			return
-		}
-
-		if dungeons != nil {
-			role.Rating = dungeons.Rating()
-		} else {
-			role.Rating = 0
-		}
-
-	}
+	return
 }
 
 // summaryNeedToUpdate checks whether the player summary in cache needs to be refreshed.
@@ -295,87 +301,6 @@ func (s *Service) updateRoleToken(ctx context.Context, po *model.Character) {
 func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.Character) {
 	po = nil // prevent nil pointer dereference
 
-	// try to get from cache first
-	// not found in memory, try to get from storage system
-
-	//state := s.stm.GetRoleState(name, realm)
-	//s.logger.Infof("%s-%s state is :%s", name, realm, s.stateToString(state))
-	//if state != psm.NeedToUpdate &&
-	//	state != psm.NotInDB &&
-	//	state != psm.NotExists { // 3 of these state must be updated from remote server , no matter it's need to update or not( need token)
-	//	po = func(name, realm string) (target *model.Character) {
-	//		target = &model.Character{}
-	//		slug := s.converter.ServerNameToSlug(realm)
-	//		target.Name = name
-	//		target.Realm = slug
-	//		// exists, err := s.storage.Exists(ctx, target) // try to load from redis first then sql
-	//		//err := s.storage.Get(ctx, target.Key(), target)
-	//
-	//		// now just directly query the database
-	//		err := s.storage.GetDB().(*gorm.DB).Where("name = ? AND realm = ?", name, slug).First(target).Error
-	//
-	//		/*	db := s.storage.GetDB().(*gorm.DB)
-	//			db.Model(target).Where("name = ? AND realm = ?", name, slug).First(target)*/
-	//
-	//		// hope this block code will never be triggered
-	//		if err != nil {
-	//			s.logger.Debugf("player %s-%s not found in local storage, error: %v", name, realm, err)
-	//			return nil
-	//		}
-	//
-	//		// another check to avoid wrong data
-	//		if target.BNetId == 0 && target.RoleId == 0 {
-	//			return nil
-	//		}
-	//
-	//		return
-	//	}(name, realm)
-	//}
-	//
-	//storeToLocal := func() {
-	//	if s.stm.GetRoleState(name, realm) == psm.Updating {
-	//		s.logger.Debugf("%s-%s is updating, skip storing to local", name, realm)
-	//		return // don't store if the player is updating
-	//
-	//	}
-	//	if err := s.storage.Set(ctx, po.Key(), po, global.UserCacheTime); err != nil {
-	//		s.logger.Errorf("error storing object: %v", err)
-	//	}
-	//
-	//	s.updateTopRating(ctx, po) // update the top rating if the player is new or has a new role
-	//	//s.updateRoleToken(ctx, po) // update the role token if the player is new or has a new role
-	//}
-	//
-	//if po == nil { // player's data not found in local
-	//	s.logger.Debugf("%s-%s not found in local, try to request from remote", name, realm)
-	//	po = s.requestPlayerSummary(ctx, name, realm) // reqeust with bid and role  id
-	//	if po == nil {                                // player not found
-	//		s.logger.Debugf("%s-%s not found", name, realm)
-	//		s.setRoleState(name, realm, psm.NotExists)
-	//		return nil // just return
-	//	}
-	//
-	//	// request failed, don't need to be stored
-	//	if po.BNetId == 0 || po.LastLoginTimestamp == 0 {
-	//		s.logger.Infof("%s-%s invalid", name, realm)
-	//		s.setRoleState(name, realm, psm.NotExists)
-	//		return nil // wrong data, don't need to be stored
-	//	}
-	//	s.setRoleState(name, realm, psm.Normal) // mark the player normal
-	//	// store the object to local storage
-	//	go storeToLocal()
-	//
-	//} else if s.summaryNeedToUpdate(po) { // data need to be updated
-	//	s.logger.Debugf("%s-%s found in local storage, but need to update", po.Name, po.Realm)
-	//	// data exists in local storage, check role need to update or not
-	//	go func() {
-	//		s.requestPlayerSummaryWithoutBId(ctx, po) // update without bnet id
-	//
-	//		// update the new data to local storage
-	//		storeToLocal()
-	//	}()
-	//}
-
 	state := s.stm.GetRoleState(name, realm)
 
 	if state == enum.StateReady { // 3 of these state must be updated from remote server , no matter it's need to update or not( need token)
@@ -420,7 +345,28 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		//s.updateRoleToken(ctx, po) // update the role token if the player is new or has a new role
 	}
 
-	if po == nil || s.summaryNeedToUpdate(po) { // player's data not found in local
+	if po == nil { // player's data not found in local
+		po = s.requestPlayerSummary(ctx, name, realm)
+		if po == nil { // player not found
+			s.logger.Debugf("%s-%s not found", name, realm)
+			s.stm.SetRoleState(name, realm, enum.StateNotExists)
+			return nil // just return
+		}
+
+		// request failed, don't need to be stored
+		if po.BNetId == 0 || po.LastLoginTimestamp == 0 {
+			s.logger.Infof("%s-%s invalid", name, realm)
+			s.stm.SetRoleState(name, realm, enum.StateNotExists)
+			return nil // wrong data, don't need to be stored
+		}
+		if po.Allow == false {
+			s.stm.SetRoleState(name, realm, enum.StateNotAllowed) // mark the player not allowed
+		} else {
+			s.stm.SetRoleState(name, realm, enum.StateReady) // mark the player normal
+		}
+		// store the object to local storage
+		go storeToLocal() //sync to database
+	} else if s.summaryNeedToUpdate(po) {
 		if po.BNetId != 0 {
 			s.requestPlayerSummaryWithoutBId(ctx, po)
 		} else {
@@ -434,7 +380,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		}
 		// request failed, don't need to be stored
 		if po.BNetId == 0 || po.LastLoginTimestamp == 0 {
-			s.logger.Infof("%s-%s invalid", name, realm)
+			s.logger.Infof("%s-%s not found", name, realm)
 			s.stm.SetRoleState(name, realm, enum.StateNotExists)
 			return nil // wrong data, don't need to be stored
 		}

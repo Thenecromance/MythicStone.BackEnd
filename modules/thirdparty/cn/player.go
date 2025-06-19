@@ -10,7 +10,7 @@ import (
 	"github.com/bytedance/sonic"
 )
 
-func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *game_models.Summary, err error) {
+func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlug string) (summary *game_models.Summary, err error, code int) {
 	if roleName == "" || realmSlug == "" {
 		err = ErrorArgsMissing
 		m.logger.Error(err)
@@ -30,7 +30,7 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 	req, _ := http.NewRequest("GET", api.String(), nil)
 	buf := m.webApiRequest(ctx, req)
 	if buf == nil {
-		return nil, ErrorResponseBufNil
+		return nil, ErrorResponseBufNil, 0
 	}
 
 	//----------------- data process -----------------
@@ -39,19 +39,21 @@ func (m *Module) CharacterSummary(ctx context.Context, roleName string, realmSlu
 		Data *game_models.Summary `json:"data"`
 	}
 	if err = sonic.Unmarshal(buf, &response); err != nil {
+		code = -1
 		m.logger.Errorf("unmarshal response failed: %v, response: %s", err, string(buf))
 		return
 	}
+	//
+	//if response.Code == 30004 {
+	//	return nil, ErrorResponseNotFound, 0
+	//} else if response.Code != 0 {
+	//	//20012 todo
+	//	err = ErrorResponseCodeNotZero
+	//	m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
+	//	return nil, err, 0
+	//}
 
-	if response.Code == 30004 {
-		return nil, ErrorResponseNotFound
-	} else if response.Code != 0 {
-		//20012 todo
-		err = ErrorResponseCodeNotZero
-		m.logger.Errorf("request failed with code: %d, response: %s", response.Code, string(buf))
-		return nil, err
-	}
-
+	code = response.Code
 	summary = response.Data
 	return
 }

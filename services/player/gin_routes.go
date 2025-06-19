@@ -36,6 +36,7 @@ func (s *Service) Routes() []*sys_models.Route {
 		sys_models.NewRoute("/api/:realm/:name/equipment", http.MethodGet, s.getEquipment, "cors", "singleflight"),
 		sys_models.NewRoute("/api/:realm/:name/static", http.MethodGet, s.getStatics, "cors", "singleflight"),
 		sys_models.NewRoute("/api/:realm/:name/dungeons", http.MethodGet, s.getPlayerBestDungeons, "cors", "singleflight"),
+		sys_models.NewRoute("/api/:realm/:name/period", http.MethodGet, s.getPlayerPeriodDungeons, "cors", "singleflight"),
 	}
 	return routes
 }
