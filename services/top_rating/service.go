@@ -111,9 +111,7 @@ func (s *Service) Init() error {
 
 // onStart 服务启动逻辑
 func (s *Service) onStart(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
+	
 	go s.Init()
 
 	return nil
