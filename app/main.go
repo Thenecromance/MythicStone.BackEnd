@@ -4,12 +4,10 @@ import (
 	"MythicStone/global"
 	"fmt"
 	"github.com/gin-gonic/gin"
-	"log"
-	"net/http"
-
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
+	"log"
 
 	_ "net/http/pprof"
 )
@@ -41,7 +39,7 @@ func RunServer(cmd *cobra.Command, args []string) {
 		panic(fmt.Errorf("fail to read config: %s", err))
 	}
 	initApp()
-	defer func() { _ = viper.WriteConfig() }()
+	defer viper.WriteConfig()
 	if err := app.Err(); err != nil {
 		log.Fatal(err)
 	}
@@ -50,9 +48,9 @@ func RunServer(cmd *cobra.Command, args []string) {
 }
 
 func main() {
-	go func() {
+	/*	go func() {
 		_ = http.ListenAndServe(":6060", nil)
-	}()
+	}()*/
 
 	if err := global.RootCmd.Execute(); err != nil {
 		fmt.Println(err)

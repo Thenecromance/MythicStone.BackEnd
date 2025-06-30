@@ -820,7 +820,7 @@ func (s *Service) storeDTO() {
 			//rawData:    string(buf),
 			compressed: compressed,
 			updatedAt:  c.Updated,
-		}, 0)                                                // store the dto to cache
+		}, 0) // store the dto to cache
 		s.stm.SetRoleState(c.Name, c.Realm, enum.StateReady) // set the role state to ready
 	}
 
