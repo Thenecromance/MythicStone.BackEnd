@@ -292,7 +292,7 @@ func (s *Service) updateRoleToken(ctx context.Context, po *model.Character) {
 	}
 }
 
-// PlayerPO retrieves a player's character data, first attempting to load from cache/storage,
+// playerPO retrieves a player's character data, first attempting to load from cache/storage,
 // and if necessary, falling back to a remote API request.
 //
 // Parameters:
@@ -404,7 +404,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 	return po
 }
 
-// BuildPlayerDTO creates a Data Transfer Object (DTO) for the player with additional enhanced data.
+// buildPlayerDTO creates a Data Transfer Object (DTO) for the player with additional enhanced data.
 //
 // Parameters:
 //   - ctx: context.Context - for database operations.
@@ -820,7 +820,7 @@ func (s *Service) storeDTO() {
 			//rawData:    string(buf),
 			compressed: compressed,
 			updatedAt:  c.Updated,
-		}, 0) // store the dto to cache
+		}, 0)                                                // store the dto to cache
 		s.stm.SetRoleState(c.Name, c.Realm, enum.StateReady) // set the role state to ready
 	}
 

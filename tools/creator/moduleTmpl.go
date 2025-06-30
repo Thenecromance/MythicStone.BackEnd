@@ -101,7 +101,7 @@ package {{.PackageName}}_test
 import (
 	"context"
 	"testing"
-
+	"go.uber.org/zap"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
 	"github.com/stretchr/testify/assert"
