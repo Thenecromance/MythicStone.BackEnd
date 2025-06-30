@@ -29,6 +29,6 @@ func (s *Service) RouterGroupsV2() []*sys_models.Route {
 			HandlerFunc        gin.HandlerFunc `json:"-" yaml:"-"`                                                 // Actual handler function for the route, can be nil if only Handler is set
 	*/
 	return []*sys_models.Route{
-		sys_models.NewRoute("/api/leaderboard_v1", "GET", s.LeaderBoard, "cors", "singleflight"),
+		sys_models.NewRoute("/api/leaderboard", "GET", s.LeaderBoard, "cors", "singleflight"),
 	}
 }

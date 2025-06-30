@@ -58,21 +58,20 @@ func (s *Service) getTotalPlayerCount(ctx context.Context) (int64, error) {
 	if s.count > 0 {
 		return s.count, nil
 	}
-
 	err := s.db.GetDB().(*gorm.DB).Raw("SELECT COUNT(*) FROM characters").Scan(&s.count).Error
-
 	return s.count, err
 }
 
-func (s *Service) getTopPlayers(ctx context.Context, limit int) ([]lmodel.Character, error) {
-	if limit <= 10 {
-		limit = 10 // default limit
-	} else if limit > 100 {
-		limit = 100 // max limit
+// GetTopPlayers will return the top players based on the given percent.
+func (s *Service) getTopPlayers(ctx context.Context, count int) ([]lmodel.Character, error) {
+	if count <= 10 {
+		count = 10 // default count
+	} else if count > 100 {
+		count = 100 // max count
 	}
 
-	list := make([]lmodel.Character, 0, limit)
-	err := s.db.GetDB().(*gorm.DB).Raw("SELECT * FROM characters ORDER BY rating DESC LIMIT ?", limit).Scan(&list).Error
+	list := make([]lmodel.Character, 0, count)
+	err := s.db.GetDB().(*gorm.DB).Raw("SELECT * FROM characters ORDER BY rating DESC LIMIT ?", count).Scan(&list).Error
 	return list, err
 }
 

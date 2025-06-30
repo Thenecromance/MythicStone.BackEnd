@@ -390,3 +390,39 @@ func (s *Service) BatchWriter() {
 		}
 	}
 }
+
+func (s *Service) UpdatePlayers(ctx context.Context, list []*model.Character) error {
+	s.logger.Debugf("UpdatePlayers called with %d characters", len(list))
+	if len(list) == 0 {
+		s.logger.Info("No characters to update, skipping")
+		return nil // nothing to update
+	}
+	//// split the list into batches of 100 characters
+	//if len(list) > 100 {
+	//	s.logger.Debugf("Splitting %d characters into batches of 100", len(list))
+	//	for i := 0; i < len(list); i += 100 {
+	//		end := i + 100
+	//		if end > len(list) {
+	//			end = len(list)
+	//		}
+	//		batch := list[i:end]
+	//		s.logger.Debugf("Processing batch from %d to %d", i, end)
+	//		if err := s.updateToDB(batch); err != nil {
+	//			s.logger.Errorf("Failed to update batch of characters to DB: %v", err)
+	//			return err
+	//		}
+	//	}
+	//} else {
+	//	s.logger.Debugf("Updating %d characters directly", len(list))
+	//	if err := s.updateToDB(list); err != nil {
+	//		s.logger.Errorf("Failed to update characters to DB: %v", err)
+	//		return err
+	//	}
+	//}
+
+	if len(list) <= 100 {
+
+	}
+
+	return nil
+}

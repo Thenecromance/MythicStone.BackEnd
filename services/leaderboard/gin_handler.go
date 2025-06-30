@@ -24,41 +24,6 @@ var color = []string{
 
 func (s *Service) LeaderBoard(c *gin.Context) {
 
-	/*if s.cache == nil {
-		s.cache = &model.LeaderBoard{}
-		cnt, err := s.getTotalPlayerCount(c.Request.Context())
-		if err != nil {
-			c.JSON(500, gin.H{
-				"error": "Failed to get player count",
-			})
-			return
-		}
-		tops, err := s.getTopPlayers(c.Request.Context(), 10)
-		s.cache.TotalPlayer = cnt
-		for _, p := range tops {
-			s.cache.TopPlayers = append(s.cache.TopPlayers, s.buildPlayerDTO(c, &p))
-		}
-
-		s.cache.Percentiles = make([]model.PercentileRating, len(percentageSlice))
-
-		for i, p := range percentageSlice {
-			rating, err := s.getTopPercentRating(c.Request.Context(), p)
-			if err != nil {
-				c.JSON(500, gin.H{
-					"error": "Failed to get player count",
-				})
-				return
-			}
-			s.cache.Percentiles[i] = model.PercentileRating{
-				Percentile:    fmt.Sprintf("前%.1f%%", p),
-				Rating:        rating,
-				KeystoneLevel: -1,
-				Color:         color[i],
-			}
-
-		}
-	}*/
-
 	if val, ok := s.cache.Load("leaderboard"); ok {
 		c.Data(200, "application/json", val.([]byte))
 		return

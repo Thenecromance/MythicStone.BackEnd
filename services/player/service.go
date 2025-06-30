@@ -354,6 +354,9 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 		if po == nil { // player not found
 			s.logger.Debugf("%s-%s not found", name, realm)
 			s.stm.SetRoleState(name, realm, enum.StateNotExists)
+
+			s.storage.GetDB().(*gorm.DB).Model(model.Character{}).Delete(model.Character{Name: name, Realm: realm})
+
 			return nil // just return
 		}
 
@@ -379,6 +382,7 @@ func (s *Service) playerPO(ctx context.Context, name, realm string) (po *model.C
 
 		if po == nil { // player not found
 			s.logger.Debugf("%s-%s not found", name, realm)
+			s.storage.GetDB().(*gorm.DB).Model(model.Character{}).Delete(model.Character{Name: name, Realm: realm})
 			s.stm.SetRoleState(name, realm, enum.StateNotExists)
 			return nil // just return
 		}
