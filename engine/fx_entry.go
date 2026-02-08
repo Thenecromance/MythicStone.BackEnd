@@ -1,17 +1,19 @@
-//go:build fx
+//go:build legacy_engine && fx
+// +build legacy_engine,fx
 
 package engine
 
 import (
 	"MythicStone/modules/system/logger"
 	"context"
+	"net/http"
+	"time"
+
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	"go.uber.org/fx"
 	"go.uber.org/ratelimit"
-	"net/http"
-	"time"
 )
 
 func MaxAllowed(n int) gin.HandlerFunc {

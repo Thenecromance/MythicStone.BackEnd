@@ -6,11 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
+
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"time"
 )
 
 func init() {
@@ -23,13 +24,12 @@ type Module struct {
 
 // BatchDelete implements Persistence.
 func (m *Module) BatchDelete(ctx context.Context, keys ...string) error {
-	panic("unimplemented")
+	return errors.New("batch delete is not implemented")
 }
 
 // BatchGet implements Persistence.
 func (m *Module) BatchGet(ctx context.Context, keys []string) (map[string][]byte, error) {
-	// m.db.FindInBatches()
-	panic("unimplemented")
+	return nil, errors.New("batch get is not implemented")
 }
 
 // BatchSet implements Persistence.

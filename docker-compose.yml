@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        http_proxy: "http://host.docker.internal:7890"
+        https_proxy: "http://host.docker.internal:7890"
+        no_proxy: "localhost,127.0.0.1"
+    container_name: mythic_stone_backend_dev
+    volumes:
+      - .:/app
+      - jetbrains-backend-cache:/root/.cache/JetBrains
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  jetbrains-backend-cache:
+    external: true # 建议设置为 external，这样即使删除了这个项目，卷还会保留给其他项目用

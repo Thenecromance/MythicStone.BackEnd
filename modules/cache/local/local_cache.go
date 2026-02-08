@@ -51,7 +51,16 @@ func (m *MemoryCache) Delete(key string) error {
 
 // MGet implements Cache.
 func (m *MemoryCache) MGet(keys ...string) (map[string][]byte, error) {
-	panic("unimplemented")
+	results := make(map[string][]byte, len(keys))
+	for _, key := range keys {
+		if key == "" {
+			continue
+		}
+		if value, ok := m.cache.Get(key); ok {
+			results[key] = value
+		}
+	}
+	return results, nil
 }
 
 // MSet implements Cache.

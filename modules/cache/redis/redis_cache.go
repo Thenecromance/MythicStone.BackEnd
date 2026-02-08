@@ -4,7 +4,7 @@ import (
 	"MythicStone/Interface"
 	"MythicStone/modules/system/logger"
 	"context"
-	"errors"
+	"fmt"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -33,11 +33,8 @@ type RedisCache struct {
 func (r *RedisCache) Get(key string) ([]byte, error) {
 	cmd := r.client.Get(context.Background(), key)
 	r.logger.Debugf("trying to get key [%s] from redis ", key)
-	if cmd.Err() != nil {
-		if !errors.Is(cmd.Err(), redis.Nil) {
-			return nil, nil
-		}
-		return nil, cmd.Err() // Return the error if any other error occurs
+	if err := cmd.Err(); err != nil {
+		return nil, err
 	}
 	return cmd.Bytes()
 }
@@ -57,7 +54,29 @@ func (r *RedisCache) Delete(key string) error {
 
 // MGet implements Cache.
 func (r *RedisCache) MGet(keys ...string) (map[string][]byte, error) {
-	panic("unimplemented")
+	if len(keys) == 0 {
+		return map[string][]byte{}, nil
+	}
+	values, err := r.client.MGet(context.Background(), keys...).Result()
+	if err != nil {
+		return nil, err
+	}
+	results := make(map[string][]byte, len(keys))
+	for i, raw := range values {
+		if raw == nil {
+			continue
+		}
+		key := keys[i]
+		switch v := raw.(type) {
+		case []byte:
+			results[key] = v
+		case string:
+			results[key] = []byte(v)
+		default:
+			return nil, fmt.Errorf("unexpected redis value type %T for key %s", raw, key)
+		}
+	}
+	return results, nil
 }
 
 // MSet implements Cache.
@@ -74,7 +93,7 @@ func (r *RedisCache) MSet(items map[string][]byte, ttl time.Duration) error {
 	pipe := r.client.Pipeline()
 	ctx := context.Background()
 	for k, v := range items {
-		pipe.Set(ctx, k, v, 0) // 可单独设置 TTL
+		pipe.Set(ctx, k, v, ttl)
 	}
 	_, err := pipe.Exec(ctx)
 	r.logger.Debugf("Executed MSet in Redis with %d items", len(items))

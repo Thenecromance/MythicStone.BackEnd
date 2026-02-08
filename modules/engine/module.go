@@ -10,9 +10,10 @@ import (
 	"MythicStone/modules/system/logger"
 	"context"
 	"errors"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 const ModuleVersion = "0.1.0"
@@ -183,5 +184,9 @@ func (m *Module) Start(ctx context.Context) error {
 // Params:
 //   - ctx: context for controlling shutdown.
 func (m *Module) Stop(ctx context.Context) error {
-	return nil
+	if m.server == nil {
+		return nil
+	}
+	m.logger.Info("Stopping HTTP server...")
+	return m.server.Shutdown(ctx)
 }
