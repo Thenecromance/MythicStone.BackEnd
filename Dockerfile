@@ -48,6 +48,8 @@ ENV GOPATH="/go"
 ENV PATH="${GOPATH}/bin:${PATH}"
 ENV GO111MODULE=on
 ENV GOPROXY=https://goproxy.cn,direct
+ENV GOMODCACHE="/go/pkg/mod"
+ENV GOCACHE="/go/cache"
 
 # Copy Go binaries from the builder stage
 COPY --from=builder /usr/local/go /usr/local/go

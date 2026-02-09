@@ -13,6 +13,11 @@ services:
     volumes:
       - .:/app
       - jetbrains-backend-cache:/root/.cache/JetBrains
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/go/cache
+    environment:
+      GOMODCACHE: /go/pkg/mod
+      GOCACHE: /go/cache
     ports:
       - "8080:80"
     restart: unless-stopped
@@ -20,3 +25,5 @@ services:
 volumes:
   jetbrains-backend-cache:
     external: true # 建议设置为 external，这样即使删除了这个项目，卷还会保留给其他项目用
+  go-mod-cache:
+  go-build-cache:
