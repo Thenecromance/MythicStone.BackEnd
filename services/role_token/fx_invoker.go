@@ -5,10 +5,6 @@
 
 package role_token
 
-import (
-	"context"
-)
-
 // Invoker 服务调用器
 func Invoker(s *Service) {
 }

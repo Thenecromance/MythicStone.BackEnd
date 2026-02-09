@@ -7,6 +7,7 @@ package rated_client
 
 import (
 	"MythicStone/Interface"
+
 	"go.uber.org/fx"
 )
 

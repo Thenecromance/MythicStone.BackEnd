@@ -9,8 +9,9 @@ import (
 	"MythicStone/modules/storage"
 	blizzardModule "MythicStone/modules/thirdparty/blizzard"
 	"context"
-	"github.com/bytedance/sonic"
 	"time"
+
+	"github.com/bytedance/sonic"
 )
 
 const ServiceVersion = "0.1.0"
@@ -55,7 +56,7 @@ func (s *Service) UpdateEncounters(ctx context.Context, encounterId int) error {
 	var encounter game_models.Encounter
 	sonic.Unmarshal(buf, &encounter)
 
-	s.api.Data.Item.Item(ctx, encounter.ItemID)
+	// s.api.Data.Item.Item(ctx, encounter.Id)
 
 	return nil
 }
